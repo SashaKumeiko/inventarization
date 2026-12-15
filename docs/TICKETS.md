@@ -40,7 +40,7 @@
 
 ## SETUP-01 Каркас: Vite, React 19, TypeScript strict, React Compiler
 
-**Статус:** ⬜ не почато
+**Статус:** ✅ готово
 
 **Залежить від:** —
 
@@ -49,15 +49,15 @@
 **Опис:** Порожній проєкт, на якому будується все інше: Vite, React 19, TypeScript у режимі strict і React Compiler (`babel-plugin-react-compiler`). Структура папок відповідає CLAUDE.md.
 
 **Критерії готовності:**
-- [ ] `npm run dev` відкриває сторінку з українським заголовком
-- [ ] `tsconfig`: `strict: true`; збірка без помилок і попереджень TypeScript
-- [ ] React Compiler увімкнений у `vite.config.ts`; у React DevTools компонент стартової сторінки позначений як скомпільований
-- [ ] Створено папки `src/app`, `src/modules`, `src/shared/{firebase,models,ui,utils,i18n}`
-- [ ] `.gitignore` містить `node_modules`, `dist`, `.env.local`, `.env*.local` і логи емуляторів (`*-debug.log`)
-- [ ] Версія Node зафіксована (`.nvmrc`), Netlify використовуватиме ту саму
-- [ ] Тести: — (з'являються в SETUP-03)
-- [ ] `npm run build` проходить (`fmt` і `lint` з'являються в SETUP-02, `test` — у SETUP-03)
-- [ ] Оновлено статус тікета
+- [x] `npm run dev` відкриває сторінку з українським заголовком
+- [x] `tsconfig`: `strict: true`; збірка без помилок і попереджень TypeScript
+- [x] React Compiler увімкнений у `vite.config.ts` (ADR-012); у React DevTools компонент стартової сторінки позначений як скомпільований — перевірено без браузера: `App` у dev і в production-збірці використовує кеш мемоізації з `react/compiler-runtime`
+- [x] Створено папки `src/app`, `src/modules`, `src/shared/{firebase,models,ui,utils,i18n}`
+- [x] `.gitignore` містить `node_modules`, `dist`, `.env.local`, `.env*.local` і логи емуляторів (`*-debug.log`)
+- [x] Версія Node зафіксована (`.nvmrc`), Netlify використовуватиме ту саму
+- [x] Тести: — (з'являються в SETUP-03)
+- [x] `npm run build` проходить (`fmt` і `lint` з'являються в SETUP-02, `test` — у SETUP-03)
+- [x] Оновлено статус тікета
 
 ## SETUP-02 Oxlint (type-aware) і Oxfmt
 
