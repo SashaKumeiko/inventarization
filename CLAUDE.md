@@ -8,6 +8,7 @@
 - vite-plugin-pwa (маніфест, service worker, офлайн)
 - Firebase: Firestore (дані, офлайн-кеш, синхронізація в реальному часі) + Authentication
 - Zustand — сховища стану (stores)
+- UI: власні компоненти в `shared/ui`, CSS-модулі + CSS-змінні, іконки `lucide-react`. Без бібліотек компонентів і Tailwind (ADR-011)
 - Oxlint — лінтер (з type-aware правилами), Oxfmt — форматування. ESLint і Prettier не використовуються
 - Хостинг — Netlify (статичні файли)
 
