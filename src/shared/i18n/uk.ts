@@ -1,5 +1,5 @@
 export const uk = {
   app: {
-    title: 'Домашні запаси',
+    title: "Домашні запаси",
   },
-} as const
+} as const;

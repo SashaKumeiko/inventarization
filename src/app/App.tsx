@@ -1,4 +1,4 @@
-import { uk } from '../shared/i18n/uk.ts'
+import { uk } from "../shared/i18n/uk.ts";
 
 export function App() {
   return (
@@ -6,5 +6,5 @@ export function App() {
       <title>{uk.app.title}</title>
       <h1>{uk.app.title}</h1>
     </main>
-  )
+  );
 }
