@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { RouteObject } from "react-router";
 
 /** Пункт нижньої навігації, як його описує модуль. */
-export interface ModuleNavEntry {
+interface ModuleNavEntry {
   /** Шлях, на який веде пункт; має збігатися з одним із маршрутів модуля. */
   path: string;
   /** Підпис з `shared/i18n/uk.ts`. */

@@ -4,6 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <!-- Опис, назва під іконкою і <title> повторюють uk.app у src/shared/i18n/uk.ts. -->
+    <meta name="description" content="Спільний облік домашніх запасів і список покупок." />
+    <!-- Колір рядка стану: як шапка (--color-surface) у світлій і темній темі. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1f24" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- iOS: іконка на початковому екрані і запуск без панелей Safari (REQ-IOS-03, ADR-016). -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" sizes="180x180" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Запаси" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Домашні запаси</title>
   </head>
   <body>

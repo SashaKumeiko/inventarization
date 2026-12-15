@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!--
+    Джерело іконки застосунку (ADR-016). Фон на весь квадрат, малюнок у безпечній зоні maskable
+    (коло радіусом 40% у центрі). PNG і favicon генерує `npm run icons`.
+    Малюнок: аркуш обліку з трьома рядками кольорів статусів (є, мало, купити терміново).
+  -->
+  <rect width="512" height="512" fill="#1a62c9"/>
+  <rect x="146" y="126" width="220" height="270" rx="28" fill="#ffffff"/>
+  <rect x="211" y="104" width="90" height="44" rx="16" fill="#dce8fb"/>
+  <circle cx="196" cy="206" r="19" fill="#1e8e3e"/>
+  <rect x="232" y="196" width="104" height="20" rx="10" fill="#c3cfde"/>
+  <circle cx="196" cy="266" r="19" fill="#d49b00"/>
+  <rect x="232" y="256" width="104" height="20" rx="10" fill="#c3cfde"/>
+  <circle cx="196" cy="326" r="19" fill="#d93025"/>
+  <rect x="232" y="316" width="104" height="20" rx="10" fill="#c3cfde"/>
+</svg>

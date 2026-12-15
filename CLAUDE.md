@@ -20,6 +20,7 @@
 - `npm run lint` — `oxlint --type-aware`
 - `npm run fmt` — `oxfmt` (форматує всі файли)
 - `npm run fmt:check` — `oxfmt --check` (лише перевірка)
+- `npm run icons` — перегенерувати PNG-іконки PWA з `assets/icon.svg` (ADR-016)
 - `npm run test` — Vitest
 - `firebase emulators:start` — локальні емулятори Firestore і Auth для розробки й тестів
 
@@ -40,6 +41,7 @@
 ```
 src/
   app/              # маршрути, навігація, реєстрація модулів, захист маршрутів (вхід)
+    pwa/            # service worker і підказка оновлення (шари api/stores/viewmodels/components)
   modules/
     auth/           # вхід, вихід, профіль
     household/      # домогосподарство, запрошення, учасники
@@ -63,6 +65,7 @@ firestore.rules     # правила безпеки
 
 - Модуль не імпортує внутрішні файли іншого модуля — лише його `index.ts` або `shared/`.
 - Новий модуль додається новою папкою в `modules/` з тими ж шарами і реєстрацією в `app/`, без змін в інших модулях.
+- Наскрізні функції всередині `app/` (наприклад, `app/pwa/`) мають ті самі папки шарів, що й модулі: `api/`, `stores/`, `viewmodels/`, `components/`.
 
 ## Шари модуля
 

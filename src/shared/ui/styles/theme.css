@@ -3,6 +3,10 @@
  * Тема — за системними налаштуваннями (prefers-color-scheme), без перемикача в застосунку.
  * Статуси названо як значення типу Status: ok — є, low — мало, urgent — купити терміново.
  * Для кожного статусу: основний колір (іконка, рамка), м'який фон і текст на цьому фоні.
+ *
+ * Кольори --color-surface і --color-bg повторено поза CSS — змінюючи їх, онови й там:
+ * - index.html: <meta name="theme-color"> (світла й темна тема);
+ * - vite.config.ts: theme_color і background_color маніфесту (світла тема).
  */
 :root {
   color-scheme: light dark;
@@ -15,7 +19,11 @@
   --color-accent: #1a62c9;
   --color-accent-soft: #dce8fb;
   --color-pressed: #e7eaee;
-  --color-focus: #1a62c9;
+  --color-focus: var(--color-accent);
+  /* Текст і іконки на заливці --color-accent (основна кнопка). */
+  --color-on-accent: #ffffff;
+  /* Тінь елементів над вмістом (підказка оновлення). */
+  --shadow-overlay: 0 4px 16px rgb(0 0 0 / 16%);
 
   --color-status-ok: #1e8e3e;
   --color-status-ok-bg: #e2f4e7;
@@ -37,7 +45,6 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 24px;
 
   --radius-sm: 8px;
   --radius-pill: 999px;
@@ -58,7 +65,8 @@
     --color-accent: #7cb0ff;
     --color-accent-soft: #23364f;
     --color-pressed: #2a2f36;
-    --color-focus: #7cb0ff;
+    --color-on-accent: #0d1b2e;
+    --shadow-overlay: 0 4px 16px rgb(0 0 0 / 50%);
 
     --color-status-ok: #4cc26e;
     --color-status-ok-bg: #173523;

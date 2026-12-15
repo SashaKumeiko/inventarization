@@ -285,7 +285,7 @@
 - Порядок пунктів задає число `order` (з кроком 10), а не позиція в масиві: новий модуль стає на своє місце, не зсуваючи інших.
 - React Router 8 у режимі data router: `createBrowserRouter` і `RouterProvider`. Маршрути модулів вкладені в макет `AppLayout` (шапка, `<Outlet>`, нижня панель), невідома адреса веде на `/`. Адреси — звичайні шляхи (History API), тож на Netlify потрібен SPA-redirect (SETUP-07). Тести беруть те саме дерево `appRoutes` через `createMemoryRouter`.
 - Активний пункт позначає `NavLink` атрибутом `aria-current="page"`, і стиль прив'язаний до нього: виділення формою (заливка під іконкою), товщою іконкою і жирним підписом, а не лише кольором.
-- Глобальних стилів лише два: `src/shared/ui/styles/theme.css` (змінні) і `base.css` (скидання, типографіка, поля вводу не менше 16px). Їх підключає `main.tsx`, а решта стилів — CSS-модулі. Назви змінних: `--color-*`; статуси названо як значення типу `Status`: `--color-status-{ok|low|urgent}` (іконка, рамка), `-bg` (м'який фон), `-text` (текст на ньому); також `--space-1…5`, `--radius-*`, `--font-size-*`, `--touch-target-min`, `--header-height`, `--nav-height`. Тема визначається лише системою (`prefers-color-scheme`), перемикача немає.
+- Глобальних стилів лише два: `src/shared/ui/styles/theme.css` (змінні) і `base.css` (скидання, типографіка, поля вводу не менше 16px). Їх підключає `main.tsx`, а решта стилів — CSS-модулі. Назви змінних: `--color-*`; статуси названо як значення типу `Status`: `--color-status-{ok|low|urgent}` (іконка, рамка), `-bg` (м'який фон), `-text` (текст на ньому); також `--space-1…4`, `--radius-*`, `--font-size-*`, `--touch-target-min`, `--header-height`, `--nav-height`. Тема визначається лише системою (`prefers-color-scheme`), перемикача немає.
 - В Oxlint `import/no-unassigned-import` дозволяє імпорт `**/*.css` без змінної.
 
 **Причини:**
@@ -300,3 +300,38 @@
 - Щоб підключити модуль, треба експортувати маршрути з його `index.ts` і додати один запис в `appModules`.
 - Додаткові екрани модуля (наприклад, картка позиції) — це ще маршрути в його `routes`, без окремого пункту на панелі. Екрани поза макетом (вхід, онбординг) і захист маршрутів (AUTH-01) додаються в `src/app/routes.tsx`.
 - Нові кольори додаються змінними в `theme.css` для обох тем; компоненти не задають кольорів напряму.
+
+## ADR-016 PWA: service worker з оновленням за підказкою, іконки з SVG
+
+**Статус:** Прийнято · 2026-12-15
+**Контекст:** SETUP-05 робить застосунок встановлюваним і доступним офлайн (vite-plugin-pwa, REQ-TECH-02). Оновлення не має перезавантажувати сторінку посеред інвентаризації. Іконки потрібні в кількох розмірах PNG. На машині розробки Windows Smart App Control блокує деякі нативні модулі (ADR-013): він заблокував `@rollup/rollup-win32-x64-msvc` 4.71.1, через який `workbox-build` збирає `sw.js`.
+**Рішення:**
+
+- `vite-plugin-pwa` 2.0 (офіційно підтримує Vite 8) у режимі `generateSW`, `registerType: 'prompt'`. Налаштування — у `vite.config.ts`, назви в маніфесті беруться з `uk.ts`. Явно задано лише те, що відрізняється від типових значень плагіна: опції, що з ними збігаються (`scope`, `navigateFallback`, `cleanupOutdatedCaches`, `globPatterns`, `injectRegister`), не повторюються. Плагін сам не вставляє скрипт реєстрації, бо застосунок імпортує `virtual:pwa-register`.
+- Кешується оболонка: JS, CSS, `index.html`, іконки й маніфест (precache). Будь-яка адреса застосунку офлайн відкривається з `index.html` (типовий `navigateFallback`), старі кеші прибираються (типовий `cleanupOutdatedCaches`). Виняток — адреси `/__/…` (`navigateFallbackDenylist`): службові сторінки Firebase Auth `/__/auth/*` завжди йдуть у мережу, інакше service worker підмінив би сторінку входу на `index.html` (AUTH-02). Кешування запитів під час роботи немає: дані офлайн дає кеш Firestore (ADR-002).
+- Оновлення: нова версія завантажується у фоні й чекає. Унизу з'являється підказка «Доступна нова версія» з кнопками «Оновити» і «Пізніше». Лише «Оновити» активує нову версію (`SKIP_WAITING`) і перезавантажує сторінку. «Пізніше» ховає підказку до наступної нової версії або наступного запуску. Код у `src/app/pwa/` у тих самих папках шарів, що й модулі: `api/serviceWorkerApi` (єдине місце з `virtual:pwa-register`) → `stores/updateStore` (Zustand, один `status`: `idle` | `available` | `dismissed` | `updating`) → `viewmodels/useUpdatePromptViewModel` (чиста функція `getUpdatePromptView`) → `components/UpdatePrompt` у `AppLayout`. Реєстрацію один раз запускає `main.tsx`, поза React.
+- Перевірка нової версії: браузер шукає її під час запуску, а `serviceWorkerApi` ще й викликає `registration.update()`, коли застосунок повертається на екран (`visibilitychange` → `visible`), не частіше ніж раз на годину і лише з мережею. Рішення ухвалює чиста функція `shouldCheckForUpdate` (`api/updateCheck.ts`).
+- Іконки: джерело — `assets/icon.svg` (фон на весь квадрат, малюнок у безпечній зоні maskable). `npm run icons` (`scripts/generate-icons.ts`) растеризує його через `@resvg/resvg-wasm` у `public/`: `pwa-192x192.png` і `pwa-512x512.png` (заокруглені, `any`), `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png` (квадрат без прозорості) і `favicon.svg`. Готові файли комітяться.
+- `overrides` у `package.json` підміняє `rollup` у залежностях `workbox-build` (`"workbox-build": { "rollup": … }`) на офіційну WebAssembly-збірку `@rollup/wasm-node`. Інші пакети перевизначення не зачіпає.
+- iOS: `apple-touch-icon`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-title`, `apple-mobile-web-app-status-bar-style: default`.
+- У `npm run dev` service worker вимкнений (типове `devOptions`). PWA перевіряється на `npm run build` + `npm run preview`.
+- Під Vitest віртуальний модуль `virtual:pwa-register` не завантажується, а тест макета рендерить `UpdatePrompt` з усім ланцюжком до `serviceWorkerApi`. Тому `test.alias` підставляє заглушку `src/test/virtualPwaRegister.ts` з типом справжнього `registerSW`. Тести логіки оновлення підміняють сам `serviceWorkerApi`.
+
+**Причини:**
+
+- `prompt` замість `autoUpdate`: автоматичне перезавантаження могло б перервати введення чи інвентаризацію.
+- Реєстрація з `main.tsx`, а не з ефекту, відбувається рівно один раз (StrictMode викликає ефекти двічі), а store тримає стан, доки відкрито застосунок.
+- Встановлений застосунок на телефоні тижнями лишається у фоні без перезапуску, тож без перевірки під час повернення на екран нова версія до нього не дійшла б. Година — компроміс між свіжістю і зайвими запитами.
+- `@resvg/resvg-wasm` не має нативного модуля, тому Smart App Control його не блокує. `@vite-pwa/assets-generator` використовує `sharp` з нативним модулем. Одне SVG-джерело простіше редагувати, ніж набір PNG.
+- WebAssembly-збірка Rollup працює на будь-якій машині й на Netlify. Підбирати нативну версію, яку пропускає Smart App Control, ненадійно: блокування залежить від репутації кожного релізу.
+- `status-bar-style: default` дає рядок стану з темним текстом на світлому тлі. З `black-translucent` текст завжди білий і зливається зі світлою шапкою.
+
+**Наслідки:**
+
+- Нові dev-залежності: `vite-plugin-pwa` (з ним `workbox-window`), `@resvg/resvg-wasm`. Залежність застосунку: `zustand` (перший store, ADR-004). `npm audit` показує 4 попередження середнього рівня в `glob`/`minimatch` усередині `workbox-build`. Вони працюють лише під час збірки й у застосунок не потрапляють.
+- Перед оновленням `vite-plugin-pwa` чи `workbox-build` треба перевірити, чи потрібне ще перевизначення `rollup` і чи збігається його мажорна версія.
+- Застосунок, що довго відкритий у фоні, побачить нову версію, коли користувач повернеться до нього (не раніше ніж через годину після попередньої перевірки).
+- Netlify має віддавати `sw.js` і `index.html` з `Cache-Control: no-cache` (SETUP-07), інакше оновлення затримуються.
+- AUTH-02: якщо Netlify проксіює `/__/auth/*` до Firebase, service worker уже пропускає ці адреси в мережу (`navigateFallbackDenylist`). Інші адреси застосунку не мають починатися з `/__/`.
+- Підказка оновлення живе в `AppLayout`, тож на екранах поза макетом (вхід, онбординг) її не видно. Після входу підказка з'явиться в макеті.
+- Нова іконка: змінити `assets/icon.svg`, запустити `npm run icons` і закомітити `public/`.
