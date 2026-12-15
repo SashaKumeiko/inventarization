@@ -74,6 +74,7 @@
 - [ ] На рівні `error` увімкнені `typescript/no-floating-promises`, `typescript/no-misused-promises`, правила хуків React і правила React Compiler
 - [ ] Імпорт `useMemo`, `useCallback` і `memo` з `react` дає помилку лінтера з поясненням (`no-restricted-imports`)
 - [ ] Є `.oxfmtrc.json`; скрипти `lint`, `fmt`, `fmt:check` відповідають CLAUDE.md
+- [ ] `.gitattributes` з `* text=auto eol=lf`, щоб Git на Windows не перетворював переноси рядків на CRLF; наявні файли перенормалізовано (`git add --renormalize .`), попереджень LF/CRLF під час коміту немає
 - [ ] Перевірено вручну, без коміту: тимчасовий файл із промісом без `await` дає помилку `npm run lint`
 - [ ] Тести: — (з'являються в SETUP-03)
 - [ ] `npm run fmt`, `npm run lint`, `npm run build` проходять
