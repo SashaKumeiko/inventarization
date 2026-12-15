@@ -1,0 +1,73 @@
+/*
+ * Змінні теми (ADR-015). Компоненти беруть кольори й розміри лише звідси.
+ * Тема — за системними налаштуваннями (prefers-color-scheme), без перемикача в застосунку.
+ * Статуси названо як значення типу Status: ok — є, low — мало, urgent — купити терміново.
+ * Для кожного статусу: основний колір (іконка, рамка), м'який фон і текст на цьому фоні.
+ */
+:root {
+  color-scheme: light dark;
+
+  --color-bg: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-text: #1b1f24;
+  --color-text-muted: #5a6370;
+  --color-border: #d8dce2;
+  --color-accent: #1a62c9;
+  --color-accent-soft: #dce8fb;
+  --color-pressed: #e7eaee;
+  --color-focus: #1a62c9;
+
+  --color-status-ok: #1e8e3e;
+  --color-status-ok-bg: #e2f4e7;
+  --color-status-ok-text: #14532d;
+  --color-status-low: #d49b00;
+  --color-status-low-bg: #fff3c9;
+  --color-status-low-text: #5f4500;
+  --color-status-urgent: #d93025;
+  --color-status-urgent-bg: #fde3e0;
+  --color-status-urgent-text: #8a1c14;
+
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-size-small: 0.75rem;
+  --font-size-title: 1.5rem;
+  /* Менше 16px — і Safari на iOS масштабує сторінку при фокусі на полі (REQ-IOS-04). */
+  --font-size-input: 16px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+
+  /* Мінімальна зона дотику (CLAUDE.md, REQ-UX-01). */
+  --touch-target-min: 44px;
+  --header-height: 48px;
+  --nav-height: 64px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #121417;
+    --color-surface: #1c1f24;
+    --color-text: #e8eaed;
+    --color-text-muted: #a3abb6;
+    --color-border: #343a42;
+    --color-accent: #7cb0ff;
+    --color-accent-soft: #23364f;
+    --color-pressed: #2a2f36;
+    --color-focus: #7cb0ff;
+
+    --color-status-ok: #4cc26e;
+    --color-status-ok-bg: #173523;
+    --color-status-ok-text: #b8f0c9;
+    --color-status-low: #f2c94c;
+    --color-status-low-bg: #3b3011;
+    --color-status-low-text: #ffe6a1;
+    --color-status-urgent: #ff6b5e;
+    --color-status-urgent-bg: #4a1d1a;
+    --color-status-urgent-text: #ffc9c3;
+  }
+}

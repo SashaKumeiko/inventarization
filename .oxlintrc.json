@@ -34,6 +34,10 @@
     // Новий JSX-трансформ (tsconfig "jsx": "react-jsx") не потребує React в області видимості.
     "react/react-in-jsx-scope": "off",
 
+    // Глобальні стилі теми підключаються імпортом без змінної (src/main.tsx, ADR-015).
+    // Для інших модулів імпорт без змінної, як і раніше, дає попередження.
+    "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }],
+
     "no-restricted-imports": [
       "error",
       {

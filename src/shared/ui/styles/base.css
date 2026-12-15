@@ -1,0 +1,46 @@
+/*
+ * Базові стилі елементів. Глобальні лише скидання й типографіка;
+ * стилі компонентів — у CSS-модулях поруч із компонентами (ADR-011, ADR-015).
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 1rem;
+  line-height: 1.5;
+  /* Сірий спалах при дотику в Safari замінюють власні стани :active. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Не менше 16px навіть за меншого базового шрифту (REQ-IOS-04). */
+input,
+select,
+textarea {
+  font-size: max(var(--font-size-input), 1rem);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

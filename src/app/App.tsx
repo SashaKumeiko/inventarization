@@ -1,10 +1,8 @@
-import { uk } from "../shared/i18n/uk.ts";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { appRoutes } from "./routes.tsx";
+
+const router = createBrowserRouter(appRoutes);
 
 export function App() {
-  return (
-    <main>
-      <title>{uk.app.title}</title>
-      <h1>{uk.app.title}</h1>
-    </main>
-  );
+  return <RouterProvider router={router} />;
 }
