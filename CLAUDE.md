@@ -57,6 +57,7 @@ src/
     models/         # спільні типи (Item, Status, MaintenanceTask, Household)
     ui/             # спільні компоненти (кнопки, картки, статус-бейдж)
     utils/          # дати, форматування
+  test/             # налаштування тестового середовища Vitest (ADR-014)
 firestore.rules     # правила безпеки
 ```
 
@@ -159,6 +160,7 @@ firestore.rules     # правила безпеки
 - stores: дії з підміненим api (завантаження, помилки, оновлення даних).
 - api і `firestore.rules`: тести на Firebase Emulator (`@firebase/rules-unit-testing`); обов'язково перевір, що чужий користувач не має доступу.
 - components: лише ключові сценарії (перемикання статусу, відмітка «куплено») з підміненим viewmodel.
+- Тестовий файл лежить поруч із кодом: `dates.ts` → `dates.test.ts` (`.test.tsx` для JSX). API Vitest імпортуй явно (`import { describe, expect, it } from "vitest"`). Тести йдуть у часовому поясі `Europe/Kyiv` (ADR-014).
 
 ## Як працювати
 
