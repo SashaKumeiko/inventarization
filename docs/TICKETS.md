@@ -175,7 +175,7 @@
 
 ## SETUP-07 Деплой на Netlify і реальний Firebase-проєкт
 
-**Статус:** ⬜ не почато
+**Статус:** 🔄 в роботі
 
 **Залежить від:** SETUP-05, SETUP-06
 
@@ -185,16 +185,16 @@
 
 **Критерії готовності:**
 
-- [ ] `netlify.toml`: команда збірки, папка `dist`, версія Node, SPA-redirect `/* → /index.html 200`, заголовок `Cache-Control: no-cache` для `sw.js` і `index.html`
-- [ ] Автодеплой лише з гілки `main`; deploy previews і branch deploys вимкнені (ADR-007)
-- [ ] Firebase-проєкт створено, Firestore увімкнено, змінні `VITE_FIREBASE_*` додано в Netlify
-- [ ] Правила публікуються командою з інструкції (`firebase deploy --only firestore:rules`) з явним реальним проєктом (`--project <id>` або аліас `prod` у `.firebaserc`): типовий проєкт у `.firebaserc` — demo
-- [ ] Збірка на Netlify падає, якщо бракує `VITE_FIREBASE_*`: перевірка у `vite.config.ts` лише на CI (наприклад, `process.env.NETLIFY === "true"`) через `loadEnv` і `readFirebaseEnv`. Інакше задеплоїться непрацездатний застосунок, у якому не зареєструється й підказка оновлення
-- [ ] Домен Netlify додано в Authorized domains Firebase Auth
+- [x] `netlify.toml`: команда збірки, папка `dist`, версія Node, SPA-redirect `/* → /index.html 200`, заголовок `Cache-Control: no-cache` для `sw.js` і `index.html`
+- [ ] Автодеплой лише з гілки `main`; deploy previews і branch deploys вимкнені (ADR-007) — кроки в GUIDE, налаштування в інтерфейсі Netlify — крок власника
+- [x] Firebase-проєкт створено, Firestore увімкнено, змінні `VITE_FIREBASE_*` додано в Netlify — проєкт `inventarization-d70af`, веб-застосунок «Домашні запаси», Firestore в `eur3`; змінні — у проєкті Netlify `inventarization-tlkv`
+- [x] Правила публікуються командою з інструкції з явним реальним проєктом, бо типовий проєкт у `.firebaserc` — demo: `npm run deploy:rules` (`firebase deploy --only firestore:rules --project prod`, аліас `prod` → `inventarization-d70af`). Правила з репозиторію (deny all) опубліковано
+- [x] Збірка на Netlify падає, якщо бракує `VITE_FIREBASE_*`: перевірка у `vite.config.ts` лише на CI (`process.env.NETLIFY === "true"`) через `readFirebaseEnv`. Інакше задеплоїться непрацездатний застосунок, у якому не зареєструється й підказка оновлення (ADR-020)
+- [ ] Домен Netlify додано в Authorized domains Firebase Auth — кроки в GUIDE; домен додає власник
 - [ ] Застосунок відкривається за HTTPS і встановлюється на Android (Chrome) та iPhone (Safari)
-- [ ] `docs/GUIDE.md`: розділи «Створення проєкту Firebase» і «Деплой на Netlify» (включно з Authorized domains)
-- [ ] Тести: — (конфігурація)
-- [ ] `npm run fmt`, `lint`, `test`, `build` проходять
+- [x] `docs/GUIDE.md`: розділи «Створення проєкту Firebase» і «Деплой на Netlify» (включно з Authorized domains)
+- [x] Тести: — (конфігурація)
+- [x] `npm run fmt`, `lint`, `test`, `build` проходять
 - [ ] Оновлено `docs/GUIDE.md` і статус тікета
 
 ## SETUP-08 Український екран помилки

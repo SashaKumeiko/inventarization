@@ -1,0 +1,26 @@
+# Деплой на Netlify (ADR-007, ADR-020)
+
+[build]
+command = "npm run build"
+publish = "dist"
+
+[build.environment]
+# Як engines у package.json і .nvmrc.
+NODE_VERSION = "26"
+
+# SPA: шляхи без файлу віддають index.html
+[[redirects]]
+from = "/*"
+to = "/index.html"
+status = 200
+
+# Явно, поверх типового max-age=0 Netlify: service worker і index.html завжди перевіряються
+[[headers]]
+for = "/sw.js"
+[headers.values]
+Cache-Control = "no-cache"
+
+[[headers]]
+for = "/index.html"
+[headers.values]
+Cache-Control = "no-cache"

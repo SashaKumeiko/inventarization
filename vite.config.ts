@@ -4,7 +4,13 @@ import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { readFirebaseEnv } from "./src/shared/firebase/config.ts";
 import { uk } from "./src/shared/i18n/uk.ts";
+
+// На Netlify збірка без змінних Firebase падає, а не публікує непрацездатний застосунок (ADR-020).
+if (process.env.NETLIFY === "true") {
+  readFirebaseEnv(process.env);
+}
 
 export default defineConfig({
   plugins: [

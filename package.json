@@ -14,6 +14,7 @@
     "fmt:check": "oxfmt --check",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run --config vitest.rules.config.ts\"",
+    "deploy:rules": "firebase deploy --only firestore:rules --project prod",
     "icons": "node scripts/generate-icons.ts"
   },
   "dependencies": {

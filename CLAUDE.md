@@ -25,6 +25,7 @@
 - `npm run icons` — перегенерувати PNG-іконки PWA з `assets/icon.svg` (ADR-016)
 - `npm run test` — Vitest (без Java й емуляторів)
 - `npm run test:rules` — тести `firestore.rules` (`tests/rules/`) на емуляторі Firestore через `firebase emulators:exec`: емулятор запускається і зупиняється сам; потрібна Java 21+ (ADR-017)
+- `npm run deploy:rules` — опублікувати `firestore.rules` у реальний проєкт через аліас `prod`; потрібен `npx firebase login` (ADR-020)
 
 Після кожної зміни запускай `npm run fmt`, `npm run lint`, `npm run test` і `npm run build`, а якщо змінено `firestore.rules`, модель даних чи `tests/rules/` — ще й `npm run test:rules`. Задача не завершена, поки вони не проходять без помилок і попереджень.
 
@@ -70,7 +71,8 @@ src/
   test/             # налаштування тестового середовища Vitest (ADR-014)
 firestore.rules     # правила безпеки
 tests/rules/        # тести firestore.rules на емуляторі (npm run test:rules, ADR-017)
-firebase.json       # емулятори (порти); .firebaserc — demo-проєкт demo-inventarization
+firebase.json       # емулятори (порти); .firebaserc — demo-проєкт demo-inventarization, аліас prod → inventarization-d70af
+netlify.toml        # деплой на Netlify (ADR-020)
 ```
 
 - Модуль не імпортує внутрішні файли іншого модуля — лише його `index.ts` або `shared/`.

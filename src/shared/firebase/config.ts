@@ -1,5 +1,7 @@
+// Його імпортує vite.config.ts, тому тут не має бути імпортів (інакше конфіг Vite потягне Firebase SDK).
+
 /**
- * Читає конфіг Firebase зі змінних середовища (`import.meta.env`, REQ-SEC-02).
+ * Читає конфіг Firebase зі змінних середовища `VITE_FIREBASE_*` (REQ-SEC-02).
  * Якщо якоїсь змінної бракує, кидає помилку з її назвою, щоб у конфіг не потрапило `undefined`.
  */
 export function readFirebaseEnv(env: Readonly<Record<string, unknown>>) {
@@ -23,8 +25,8 @@ export function readFirebaseEnv(env: Readonly<Record<string, unknown>>) {
   if (missing.length > 0) {
     throw new Error(
       `Firebase не налаштовано: бракує змінних середовища ${missing.join(", ")}. ` +
-        "Локально: скопіюйте .env.example у .env.local і заповніть його " +
-        "або запустіть `npm run dev:emulators` (docs/GUIDE.md).",
+        "Задайте їх у .env.local або в змінних середовища Netlify (docs/GUIDE.md); " +
+        "для емуляторів — `npm run dev:emulators`.",
     );
   }
 

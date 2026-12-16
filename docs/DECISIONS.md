@@ -338,12 +338,12 @@
 
 ## ADR-017 Firebase: `getFirebase()` у `shared/firebase`, конфіг зі змінних середовища, емулятори й окремий набір тестів правил
 
-**Статус:** Прийнято · 2026-12-16
+**Статус:** Прийнято · 2026-12-16 · частково змінено ADR-020 (перевірка змінних під час збірки на Netlify)
 **Контекст:** SETUP-06 підключає Firebase (ADR-002) і локальні емулятори. Конфіг має йти зі змінних `VITE_FIREBASE_*` (REQ-SEC-02), а помилка конфігу — бути зрозумілою. Тестам правил потрібен емулятор Firestore, а йому — Java. Наявні тести Vitest працюють у jsdom без IndexedDB і Firebase не потребують.
 **Рішення:**
 
 - `src/shared/firebase/firebase.ts` — єдине місце ініціалізації: `getFirebase()` повертає `{ db, auth }`. Перший виклик створює застосунок (`initializeApp`), Firestore (`initializeFirestore` з `persistentLocalCache` і `persistentMultipleTabManager`) і `getAuth`, наступні повертають ті самі екземпляри. Шари `api/` беруть `db` і `auth` звідси. Ініціалізація не відбувається під час імпорту, тож тести, які не викликають `getFirebase()`, SDK не запускають.
-- `main.tsx` викликає `getFirebase()` під час старту. Чиста функція `readFirebaseEnv` (`config.ts`) читає 4 змінні: `VITE_FIREBASE_API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `APP_ID`. Якщо якоїсь бракує, вона кидає помилку з назвами змінних, а `main.tsx` показує текст помилки на сторінці замість порожнього екрана. `storageBucket`, `messagingSenderId` і `measurementId` не читаються: Storage, FCM і Analytics не використовуються. Перевірки під час збірки немає, щоб `npm run build` проходив без секретів.
+- `main.tsx` викликає `getFirebase()` під час старту. Чиста функція `readFirebaseEnv` (`config.ts`) читає 4 змінні: `VITE_FIREBASE_API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `APP_ID`. Якщо якоїсь бракує, вона кидає помилку з назвами змінних, а `main.tsx` показує текст помилки на сторінці замість порожнього екрана. `storageBucket`, `messagingSenderId` і `measurementId` не читаються: Storage, FCM і Analytics не використовуються. Перевірки під час збірки немає, щоб `npm run build` проходив без секретів (на Netlify — є, змінено ADR-020).
 - Емулятори підключаються лише в режимі Vite `emulators` (`import.meta.env.MODE === "emulators"` у `firebase.ts`). Vite підставляє `MODE` під час збірки, тож у production-збірці (типовий режим) гілки з емуляторами немає взагалі. Режим `emulators` (`npm run dev:emulators`, `npm run build -- --mode emulators`) бере закомічений `.env.emulators` з несекретними demo-значеннями, а `.env.local` (шаблон `.env.example`, не комітиться) лишається для реального проєкту. `.env.emulators` має вищий пріоритет за `.env.local`, тому в режимі емуляторів застосунок не звернеться до реального проєкту.
 - Demo-проєкт `demo-inventarization` (`.firebaserc`, `.env.emulators`). З префіксом `demo-` емулятори не потребують входу у Firebase і не звертаються до справжніх сервісів. Порти: Auth 9099, Firestore 8080, UI 4000 на `127.0.0.1` (`firebase.json`; адреси у `firebase.ts` мають з ними збігатися). Банер емулятора Auth вимкнено, бо він закриває нижню навігацію.
 - Тести правил — окремий набір: `tests/rules/*.test.ts`, конфіг `vitest.rules.config.ts` (середовище `node`, файли по черзі). `npm run test:rules` запускає їх через `firebase emulators:exec --only firestore`: емулятор стартує і зупиняється сам, а `projectId` і адресу тести беруть зі змінних, які задає `emulators:exec`. `npm run test` їх не запускає.
@@ -423,3 +423,23 @@
 - Порядок overrides важливий: `src/shared/firebase/**` стоїть після `src/shared/**`.
 - Перевірка йде за рядком імпорту, а не за розв'язаним шляхом. Файли в корені модуля, крім `index.ts`, і в корені `app/` правила шарів не захищають. Імпорти без `../` (`main.tsx`, корінь `app/`) межу модулів не перевіряють. Шар з іншою назвою — зміна regex.
 - Конфіг на TypeScript потребує Node ≥ 22.18 (у проєкті 26).
+
+## ADR-020 Деплой: `netlify.toml`, перевірка змінних Firebase на Netlify, аліас `prod`
+
+**Статус:** Прийнято · 2026-12-16 · частково змінює ADR-017
+**Контекст:** SETUP-07 публікує застосунок на Netlify (ADR-007) і підключає реальний Firebase-проєкт `inventarization-d70af`. ADR-017 свідомо не перевіряє змінні `VITE_FIREBASE_*` під час збірки, щоб `npm run build` проходив без секретів. Але якщо змінних бракує на Netlify, задеплоїться застосунок, який показує лише помилку конфігу і не реєструє service worker, тож і підказки оновлення не буде. Типовий проєкт у `.firebaserc` — demo, і `firebase deploy` без явного проєкту не має потрапити в реальний.
+**Рішення:**
+
+- `netlify.toml` задає збірку, SPA-redirect і кешування. Гілки автодеплою (лише `main`, без deploy previews і branch deploys) налаштовуються в інтерфейсі Netlify.
+- `vite.config.ts` перевіряє змінні лише коли `NETLIFY=true` (Netlify задає її під час збірки): `readFirebaseEnv(process.env)` з `src/shared/firebase/config.ts`, при нестачі збірка падає з назвами змінних. `.env`-файлів на Netlify немає, тож `loadEnv` не потрібен. `config.ts` не має імпортів, тож конфіг Vite не тягне Firebase SDK.
+- `.firebaserc`: `default` лишається `demo-inventarization`, аліас `prod` → `inventarization-d70af`. Правила публікує `npm run deploy:rules` (`firebase deploy --only firestore:rules --project prod`).
+
+**Причини:**
+
+- Перевірка на CI ловить забуті змінні до публікації, а локальна збірка й надалі не потребує секретів.
+- Явний `--project prod` в одному скрипті: інші команди `firebase` без прапорця працюють з demo-проєктом і реальних даних не торкаються.
+
+**Наслідки:**
+
+- Інші CI, крім Netlify, перевірки не мають: їх треба додати в умову.
+- Публікація правил потребує `npx firebase login` під акаунтом власника проєкту.

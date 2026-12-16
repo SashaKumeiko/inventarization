@@ -1,10 +1,10 @@
 # Інструкція
 
-Практичні кроки для власника: встановлення, налаштування й публікація застосунку. Розділи додаються разом із тікетами: Firebase і емулятори — SETUP-06, деплой на Netlify — SETUP-07.
+Практичні кроки для власника: встановлення на телефон, локальний запуск з емуляторами, [створення проєкту Firebase](#створення-проєкту-firebase) і [деплой на Netlify](#деплой-на-netlify).
 
 ## Встановлення на телефон
 
-Застосунок встановлюється з браузера, без магазину застосунків. Потрібна адреса застосунку з HTTPS (з'явиться після деплою, SETUP-07). Після першого відкриття з мережею застосунок запускається й без інтернету.
+Застосунок встановлюється з браузера, без магазину застосунків. Потрібна адреса застосунку з HTTPS — домен Netlify (див. [Деплой на Netlify](#деплой-на-netlify)). Після першого відкриття з мережею застосунок запускається й без інтернету.
 
 ### Android (Chrome)
 
@@ -56,7 +56,7 @@ Chrome може й сам запропонувати встановлення б
 ### Змінні середовища
 
 - Для емуляторів нічого налаштовувати не треба: `npm run dev:emulators` бере demo-значення з файлу `.env.emulators`.
-- `.env.local` потрібен лише для реального Firebase-проєкту (SETUP-07): скопіюйте `.env.example` у `.env.local` і заповніть значення з Firebase Console. `.env.local` не комітиться.
+- `.env.local` потрібен лише для реального Firebase-проєкту: див. [Запуск з реальним проєктом](#запуск-з-реальним-проєктом). `.env.local` не комітиться.
 - Якщо змінної бракує, застосунок замість екрана показує повідомлення з її назвою.
 
 ### Команди
@@ -70,3 +70,80 @@ Chrome може й сам запропонувати встановлення б
 ### Тести правил безпеки
 
 `npm run test:rules` сам запускає емулятор Firestore, проганяє тести `firestore.rules` (`tests/rules/`) і зупиняє його. Окремо запускати емулятори не треба, але Java потрібна. Звичайні тести (`npm run test`) працюють без Java й емуляторів.
+
+## Створення проєкту Firebase
+
+Реальний проєкт уже створено: **`inventarization-d70af`** (аліас `prod` у `.firebaserc`). **Не виконуйте `npx firebase use prod`**: тоді емулятори й тести правил працюватимуть з реальним проєктом. Кроки нижче — у [Firebase Console](https://console.firebase.google.com/), проєкт `inventarization-d70af`.
+
+### Веб-застосунок і конфіг
+
+1. **Project settings** (шестерня) → **General** → **Your apps** → **Add app** → **Web** (`</>`).
+2. Назва — будь-яка (наприклад, «Запаси»). **Firebase Hosting не вмикайте**: хостинг — Netlify.
+3. З показаного `firebaseConfig` потрібні 4 значення: `apiKey`, `authDomain`, `projectId`, `appId`. Їх завжди можна знову побачити в **Project settings → Your apps → SDK setup and configuration → Config**.
+
+### Firestore
+
+1. **Build → Firestore Database → Create database**, редакція **Standard**.
+2. Розташування — `eur3` (мультирегіон Європа; база проєкту вже створена в ньому). **Змінити його потім не можна.**
+3. Режим — **production**: усе закрито, поки не опубліковано правила з репозиторію (наступний крок).
+
+### Authentication
+
+1. **Build → Authentication → Get started**.
+2. **Sign-in method → Google → Enable**, оберіть **Project support email** → **Save**.
+
+### Публікація правил
+
+Правила з `firestore.rules` публікуються вручну після кожної їх зміни (після того, як Firestore створено):
+
+1. Один раз: `npx firebase login` під акаунтом власника проєкту.
+2. `npm run deploy:rules` — публікує лише правила Firestore у проєкт `prod` (`inventarization-d70af`).
+
+Перед публікацією правил проганяйте `npm run test:rules`.
+
+### Запуск з реальним проєктом
+
+1. Скопіюйте `.env.example` у `.env.local` (він не комітиться).
+2. Заповніть усі змінні з `.env.example` значеннями з конфігу веб-застосунку.
+3. `npm run dev`: застосунок працює з реальними даними. `localhost` уже є в Authorized domains, тож вхід через Google працює локально.
+
+## Деплой на Netlify
+
+Застосунок — статичні файли. Netlify збирає їх з приватного репозиторію GitHub і публікує за HTTPS. Налаштування збірки, SPA-redirect і заголовки кешування — у `netlify.toml`; решту налаштовують в інтерфейсі Netlify один раз. Деплої витрачають кредити безкоштовного тарифу, тому публікується лише `main` (ADR-007).
+
+### Підключення репозиторію
+
+1. [Netlify](https://app.netlify.com/) → **Add new project → Import an existing project → GitHub**.
+2. Дайте застосунку Netlify на GitHub доступ до приватного репозиторію `SashaKumeiko/inventarization` (можна лише до нього).
+3. Гілка — `main`. Команду збірки, папку й версію Node Netlify бере з `netlify.toml`: поля не змінюйте.
+4. До першого деплою додайте змінні (розділ нижче). Без них збірка впаде з повідомленням, яких змінних бракує: це навмисна перевірка у `vite.config.ts`.
+
+### Лише `main`: без deploy previews і branch deploys
+
+**Project configuration → Build & deploy → Continuous deployment → Branches and deploy contexts → Configure**:
+
+- **Production branch:** `main`.
+- **Branch deploys:** **Deploy only the production branch**.
+- **Deploy Previews:** **Don't deploy pull requests**.
+
+Натисніть **Save**. Тепер кожен push у `main` публікує нову версію, інші гілки й pull request не збираються.
+
+### Змінні Firebase
+
+**Project configuration → Environment variables → Add a variable** — ті самі чотири змінні, що в `.env.example`, зі значеннями з `.env.local`.
+
+Область (scope) — щонайменше **Builds**, значення однакові для всіх контекстів. **Не позначайте їх як «Contains secret values»**: конфіг Firebase вбудовується у збірку й видимий у браузері (захищають дані правила Firestore), а сканер секретів Netlify зупинить збірку, знайшовши значення в `dist`. Якщо збірка все одно зупиняється через сканер (він може впізнати ключ `AIza…` сам), додайте змінну `SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES`, значення якої — сам ключ (те саме, що у `VITE_FIREBASE_API_KEY`, рядок `AIza…`). Крайній варіант — вимкнути цю перевірку змінною `SECRETS_SCAN_SMART_DETECTION_ENABLED` зі значенням `false`.
+
+Після зміни змінних перезапустіть збірку: **Deploys → Trigger deploy**.
+
+### Authorized domains у Firebase Auth
+
+Вхід через Google працює лише на доменах зі списку Firebase:
+
+1. Адреса сайту — в Netlify, **Project overview** (вигляду `назва.netlify.app`). Назву можна змінити в **Project configuration → General → Project details → Change project name**: тоді змініть і домен у Firebase.
+2. Firebase Console → **Authentication → Settings → Authorized domains → Add domain** → точний домен `назва.netlify.app`, без `https://`. Шаблони на кшталт `*.netlify.app` Firebase не підтримує.
+
+### Перевірка
+
+1. Відкрийте `https://назва.netlify.app`: застосунок відкривається, вхід через Google працює.
+2. Встановіть застосунок на Android і iPhone — див. [Встановлення на телефон](#встановлення-на-телефон). На iPhone перевірте вхід саме у встановленому застосунку (AUTH-02).
