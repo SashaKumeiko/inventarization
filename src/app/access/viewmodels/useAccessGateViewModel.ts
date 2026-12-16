@@ -1,16 +1,21 @@
+import { useLocation } from "react-router";
+import { useAuthStore } from "../../../modules/auth/index.ts";
+import { uk } from "../../../shared/i18n/uk.ts";
 import type { AccessLevel } from "../../registry/types.ts";
-
-/**
- * Заглушка до AUTH-01: входу ще немає, тож кожен вважається учасником домогосподарства.
- * AUTH-01 і HOUSE-02 замінять її станом сесії й домогосподарства.
- */
-const STUB_VIEWER_ACCESS: AccessLevel = "member";
+import { decideAccess, type GateDecision } from "./accessLogic.ts";
 
 export interface AccessGateViewModel {
-  allowed: boolean;
+  decision: GateDecision;
+  splashTitle: string;
 }
 
 /** Маршрут бачить лише користувач саме в тому стані, для якого маршрут призначено (ADR-018). */
 export function useAccessGateViewModel(access: AccessLevel): AccessGateViewModel {
-  return { allowed: STUB_VIEWER_ACCESS === access };
+  const status = useAuthStore((state) => state.status);
+  const location = useLocation();
+
+  return {
+    decision: decideAccess({ status, routeAccess: access, location }),
+    splashTitle: uk.app.title,
+  };
 }

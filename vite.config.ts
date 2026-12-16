@@ -1,9 +1,9 @@
-/// <reference types="vitest/config" />
 import { fileURLToPath } from "node:url";
 import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { configDefaults } from "vitest/config";
 import { readFirebaseEnv } from "./src/shared/firebase/config.ts";
 import { uk } from "./src/shared/i18n/uk.ts";
 
@@ -66,6 +66,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    // Тести api на емуляторі запускає `npm run test:rules` (vitest.rules.config.ts, ADR-021).
+    exclude: [...configDefaults.exclude, "src/**/*.emulator.test.ts"],
     setupFiles: ["src/test/setup.ts"],
     // Віртуальний модуль vite-plugin-pwa під Vitest не завантажується — підставляємо заглушку.
     alias: {

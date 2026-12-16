@@ -1,0 +1,13 @@
+.splash {
+  composes: screen from "../../../shared/ui/standaloneScreen.module.css";
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}

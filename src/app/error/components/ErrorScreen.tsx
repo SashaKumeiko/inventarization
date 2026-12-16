@@ -1,4 +1,5 @@
 import { Button } from "../../../shared/ui/Button.tsx";
+import screen from "../../../shared/ui/standaloneScreen.module.css";
 import { UpdatePrompt } from "../../pwa/index.ts";
 import styles from "./ErrorScreen.module.css";
 import { useErrorScreenViewModel } from "../viewmodels/useErrorScreenViewModel.ts";
@@ -14,8 +15,8 @@ export function ErrorScreen() {
   return (
     <>
       <main className={styles.screen}>
-        <h1 className={styles.title}>{title}</h1>
-        <p className={styles.message}>{message}</p>
+        <h1 className={screen.title}>{title}</h1>
+        <p className={screen.message}>{message}</p>
         <div className={styles.actions}>
           <Button onClick={onRetry}>{retryLabel}</Button>
           <Button variant="secondary" onClick={onGoHome}>

@@ -1,21 +1,22 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useAuthStore } from "../modules/auth/index.ts";
 import { uk } from "../shared/i18n/uk.ts";
-import { START_PATH } from "./paths.ts";
+import { LOGIN_PATH, START_PATH } from "./paths.ts";
 import promptStyles from "./pwa/components/UpdatePrompt.module.css";
 import { useUpdateStore } from "./pwa/stores/updateStore.ts";
 import type { AppModule } from "./registry/types.ts";
 import { appRoutes } from "./routes.tsx";
 
-// Справжній реєстр поки порожній, тож оболонку перевіряємо на тестових модулях:
-// публічний екран без нижньої панелі, екран учасника з пунктом на панелі й екран, що падає.
+// Оболонку перевіряємо на тестових модулях: екран входу без нижньої панелі, екран учасника
+// з пунктом на панелі й екран, що падає.
 vi.mock("./registry/appModules.ts", async () => {
   const { List } = await import("lucide-react");
   const appModules: AppModule[] = [
     {
       id: "auth",
-      routes: [{ path: "/welcome", access: "public", Component: () => "Екран входу" }],
+      routes: [{ path: "/login", access: "public", Component: () => "Екран входу" }],
       settingsSection: () => "Секція профілю",
     },
     {
@@ -50,6 +51,11 @@ function updatePromptRegion(): Element | null {
   return screen.getByText(uk.update.available).closest("[aria-live]");
 }
 
+// Стан входу без Firebase: store не запускаємо, а задаємо його стан напряму.
+beforeEach(() => {
+  useAuthStore.setState({ status: "signedIn" });
+});
+
 afterEach(() => {
   useUpdateStore.setState(useUpdateStore.getInitialState(), true);
   vi.restoreAllMocks();
@@ -72,11 +78,36 @@ describe("оболонка застосунку", () => {
     ).toBeNull();
   });
 
-  it("публічний екран учаснику не показується", () => {
-    // Заглушка до AUTH-01 вважає кожного учасником домогосподарства.
-    renderAt("/welcome");
+  it("поки сесія відновлюється — splash замість екрана", () => {
+    useAuthStore.setState({ status: "loading" });
+    const router = renderAt("/items");
+
+    screen.getByText(uk.app.title);
+    expect(screen.queryByText("Екран позицій")).toBeNull();
+    expect(router.state.location.pathname).toBe("/items");
+  });
+
+  it("гостя веде на вхід, а після входу повертає на сторінку, з якої перенаправили", () => {
+    useAuthStore.setState({ status: "signedOut" });
+    const router = renderAt("/items");
+
+    screen.getByText("Екран входу");
+    expect(router.state.location.pathname).toBe(LOGIN_PATH);
+    expect(router.state.historyAction).toBe("REPLACE");
+
+    act(() => {
+      useAuthStore.setState({ status: "signedIn" });
+    });
+
+    screen.getByText("Екран позицій");
+    expect(router.state.location.pathname).toBe("/items");
+  });
+
+  it("екран входу учаснику не показується", () => {
+    const router = renderAt(LOGIN_PATH);
 
     expect(screen.queryByText("Екран входу")).toBeNull();
+    expect(router.state.location.pathname).toBe(START_PATH);
   });
 
   it("«Налаштування» складаються із секцій модулів у порядку реєстрації", () => {
@@ -87,8 +118,9 @@ describe("оболонка застосунку", () => {
   });
 
   it("підказка оновлення видна на маршруті без нижньої панелі", () => {
+    useAuthStore.setState({ status: "signedOut" });
     useUpdateStore.setState({ status: "available" });
-    renderAt("/welcome");
+    renderAt(LOGIN_PATH);
 
     expect(screen.queryByRole("navigation")).toBeNull();
     screen.getByRole("button", { name: uk.update.action });

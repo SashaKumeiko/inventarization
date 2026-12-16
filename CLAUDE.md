@@ -24,10 +24,10 @@
 - `npm run fmt:check` — `oxfmt --check` (лише перевірка)
 - `npm run icons` — перегенерувати PNG-іконки PWA з `assets/icon.svg` (ADR-016)
 - `npm run test` — Vitest (без Java й емуляторів)
-- `npm run test:rules` — тести `firestore.rules` (`tests/rules/`) на емуляторі Firestore через `firebase emulators:exec`: емулятор запускається і зупиняється сам; потрібна Java 21+ (ADR-017)
+- `npm run test:rules` — тести на емуляторах Firestore і Auth через `firebase emulators:exec`: `firestore.rules` (`tests/rules/`) і api-модулів (`*.emulator.test.ts`); емулятори запускаються і зупиняються самі; потрібна Java 21+ (ADR-017, ADR-021)
 - `npm run deploy:rules` — опублікувати `firestore.rules` у реальний проєкт через аліас `prod`; потрібен `npx firebase login` (ADR-020)
 
-Після кожної зміни запускай `npm run fmt`, `npm run lint`, `npm run test` і `npm run build`, а якщо змінено `firestore.rules`, модель даних чи `tests/rules/` — ще й `npm run test:rules`. Задача не завершена, поки вони не проходять без помилок і попереджень.
+Після кожної зміни запускай `npm run fmt`, `npm run lint`, `npm run test` і `npm run build`, а якщо змінено `firestore.rules`, модель даних, `tests/rules/` чи `api/` — ще й `npm run test:rules`. Задача не завершена, поки вони не проходять без помилок і попереджень.
 
 ## Лінтинг і форматування
 
@@ -173,7 +173,8 @@ netlify.toml        # деплой на Netlify (ADR-020)
 
 - viewmodels: чисті функції логіки — обов'язково; хуки — через `renderHook` з підміненим store або зі справжнім store над підміненим api.
 - stores: дії з підміненим api (завантаження, помилки, оновлення даних).
-- api і `firestore.rules`: тести на Firebase Emulator (`@firebase/rules-unit-testing`); обов'язково перевір, що чужий користувач не має доступу.
+- `firestore.rules`: тести на Firebase Emulator з `@firebase/rules-unit-testing`; обов'язково перевір, що чужий користувач не має доступу.
+- api: фабрика `createXxxApi(db/auth)` і тест `*.emulator.test.ts` на емуляторі зі звичайним Firebase SDK (ADR-021).
 - components: лише ключові сценарії (перемикання статусу, відмітка «куплено») з підміненим viewmodel.
 - Тестовий файл лежить поруч із кодом: `dates.ts` → `dates.test.ts` (`.test.tsx` для JSX). API Vitest імпортуй явно (`import { describe, expect, it } from "vitest"`). Тести йдуть у часовому поясі `Europe/Kyiv` (ADR-014).
 

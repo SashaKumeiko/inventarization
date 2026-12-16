@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SETTINGS_PATH } from "../paths.ts";
+import { LOGIN_PATH, SETTINGS_PATH } from "../paths.ts";
 import { appModules } from "./appModules.ts";
 
 /** Найбільше пунктів на нижній панелі. */
@@ -14,6 +14,10 @@ describe("реєстр застосунку", () => {
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).not.toContain("/");
     expect(paths).not.toContain(SETTINGS_PATH);
+  });
+
+  it("екран входу — публічний маршрут: туди захист маршрутів веде гостя", () => {
+    expect(routes).toContainEqual(expect.objectContaining({ path: LOGIN_PATH, access: "public" }));
   });
 
   it("нижня панель разом з «Налаштуваннями» — до 5 пунктів, кожен веде на екран учасника", () => {

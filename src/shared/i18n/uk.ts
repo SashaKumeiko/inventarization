@@ -16,6 +16,10 @@ export const uk = {
     ariaLabel: "Основні розділи",
     settings: "Налаштування",
   },
+  auth: {
+    loginDocumentTitle: "Вхід · Домашні запаси",
+    loginMessage: "Увійдіть, щоб вести облік запасів разом.",
+  },
   settings: {
     title: "Налаштування",
     documentTitle: "Налаштування · Домашні запаси",
