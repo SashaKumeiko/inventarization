@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { uk } from "../shared/i18n/uk.ts";
@@ -9,7 +9,7 @@ import type { AppModule } from "./registry/types.ts";
 import { appRoutes } from "./routes.tsx";
 
 // Справжній реєстр поки порожній, тож оболонку перевіряємо на тестових модулях:
-// публічний екран без нижньої панелі й екран учасника з пунктом на панелі.
+// публічний екран без нижньої панелі, екран учасника з пунктом на панелі й екран, що падає.
 vi.mock("./registry/appModules.ts", async () => {
   const { List } = await import("lucide-react");
   const appModules: AppModule[] = [
@@ -23,6 +23,18 @@ vi.mock("./registry/appModules.ts", async () => {
       routes: [{ path: "/items", access: "member", Component: () => "Екран позицій" }],
       nav: { path: "/items", label: "Позиції", icon: List, order: 10 },
       settingsSection: () => "Секція коду",
+    },
+    {
+      id: "broken",
+      routes: [
+        {
+          path: "/broken",
+          access: "member",
+          Component: () => {
+            throw new Error("Технічна деталь");
+          },
+        },
+      ],
     },
   ];
   return { appModules };
@@ -40,6 +52,7 @@ function updatePromptRegion(): Element | null {
 
 afterEach(() => {
   useUpdateStore.setState(useUpdateStore.getInitialState(), true);
+  vi.restoreAllMocks();
 });
 
 describe("оболонка застосунку", () => {
@@ -78,6 +91,33 @@ describe("оболонка застосунку", () => {
     renderAt("/welcome");
 
     expect(screen.queryByRole("navigation")).toBeNull();
+    screen.getByRole("button", { name: uk.update.action });
+    expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
+  });
+
+  it("помилка рендеру екрана показує український екран помилки без технічних деталей", () => {
+    // Помилку в консоль пишуть React Router і React; у тесті приглушуємо вивід.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const router = renderAt("/broken");
+
+    screen.getByRole("heading", { level: 1, name: uk.error.title });
+    screen.getByText(uk.error.message);
+    screen.getByRole("button", { name: uk.error.retry });
+    expect(screen.queryByText(/Технічна деталь/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: uk.error.home }));
+
+    expect(router.state.location.pathname).toBe(START_PATH);
+    expect(router.state.historyAction).toBe("REPLACE");
+    screen.getByRole("heading", { level: 1, name: uk.settings.title });
+  });
+
+  it("підказка оновлення видна й на екрані помилки", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    useUpdateStore.setState({ status: "available" });
+    renderAt("/broken");
+
+    screen.getByRole("heading", { level: 1, name: uk.error.title });
     screen.getByRole("button", { name: uk.update.action });
     expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
   });

@@ -47,6 +47,7 @@ src/
     layout/         # кореневий макет (підказка оновлення) і макет з нижньою панеллю (шари viewmodels/components)
     access/         # захист маршрутів за рівнем доступу (шари viewmodels/components)
     settings/       # екран «Налаштування» із секцій модулів (шари viewmodels/components)
+    error/          # екран помилки рендеру на кореневому маршруті (шари viewmodels/components)
     pwa/            # service worker і підказка оновлення (шари api/stores/viewmodels/components)
   modules/
     auth/           # вхід, вихід, профіль
