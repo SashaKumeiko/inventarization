@@ -5,15 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:emulators": "vite --mode emulators",
+    "emulators": "firebase emulators:start",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "oxlint --type-aware",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore \"vitest run --config vitest.rules.config.ts\"",
     "icons": "node scripts/generate-icons.ts"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "lucide-react": "^1.92.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -22,6 +26,7 @@
   },
   "devDependencies": {
     "@babel/core": "^8.1.8",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@rolldown/plugin-babel": "^0.3.2",
     "@testing-library/dom": "^10.4.2",
@@ -31,6 +36,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "babel-plugin-react-compiler": "^1.0.0",
+    "firebase-tools": "^15.40.0",
     "jsdom": "^31.3.0",
     "oxfmt": "^0.83.0",
     "oxlint": "1.97.0",

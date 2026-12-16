@@ -55,5 +55,18 @@
         ]
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      // Тести правил перевіряють результат через assertFails/assertSucceeds з
+      // @firebase/rules-unit-testing: це теж перевірки, а не тест без assertions (ADR-017).
+      "files": ["tests/rules/**"],
+      "rules": {
+        "vitest/expect-expect": [
+          "error",
+          { "assertFunctionNames": ["expect", "assertFails", "assertSucceeds"] }
+        ]
+      }
+    }
+  ]
 }

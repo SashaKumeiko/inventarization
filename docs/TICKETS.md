@@ -152,7 +152,7 @@
 
 ## SETUP-06 Firebase і емулятори
 
-**Статус:** ⬜ не почато
+**Статус:** ✅ готово
 
 **Залежить від:** SETUP-03
 
@@ -162,16 +162,16 @@
 
 **Критерії готовності:**
 
-- [ ] `shared/firebase/`: `initializeApp` з `VITE_FIREBASE_*`; `initializeFirestore` з `persistentLocalCache` і `persistentMultipleTabManager`; `getAuth`
-- [ ] Змінні середовища перевіряються під час старту: якщо змінної бракує, видно зрозумілу помилку, а не `undefined` у конфігу
-- [ ] Є `.env.example` з усіма `VITE_FIREBASE_*` без значень
-- [ ] У dev-режимі з `VITE_USE_EMULATORS=true` застосунок підключається до емуляторів Auth і Firestore
-- [ ] `firebase.json` (емулятори Firestore, Auth, UI); `.firebaserc` з demo-проєктом (`demo-…`); `firestore.rules` за замовчуванням забороняє все
-- [ ] Тести правил: `@firebase/rules-unit-testing`, окремий скрипт `npm run test:rules` через `firebase emulators:exec`. Перший тест: неавтентифікований користувач нічого не читає
-- [ ] Рішення, як тести правил поєднуються з `npm run test` (емулятору потрібна Java), записано новим ADR у `docs/DECISIONS.md`; команди оновлено в CLAUDE.md
-- [ ] `docs/GUIDE.md`: розділ «Локальний запуск з емуляторами» (Node, Java, firebase-tools, `.env.local`, команди)
-- [ ] `npm run fmt`, `lint`, `test`, `test:rules`, `build` проходять
-- [ ] Оновлено `docs/GUIDE.md`, `docs/DECISIONS.md` і статус тікета
+- [x] `shared/firebase/`: `initializeApp` з `VITE_FIREBASE_*`; `initializeFirestore` з `persistentLocalCache` і `persistentMultipleTabManager`; `getAuth` — `getFirebase()` у `src/shared/firebase/firebase.ts`, перший виклик у `main.tsx` (ADR-017)
+- [x] Змінні середовища перевіряються під час старту: якщо змінної бракує, видно зрозумілу помилку, а не `undefined` у конфігу — `readFirebaseEnv` з тестами; перевірено в headless Chrome: без `.env.local` сторінка показує повідомлення з назвами відсутніх змінних
+- [x] Є `.env.example` з усіма `VITE_FIREBASE_*` без значень (4 змінні, які потрібні Firestore і Auth, ADR-017)
+- [x] Лише в режимі `emulators` (змінено після рев'ю за згодою власника) застосунок підключається до емуляторів Auth і Firestore — `npm run dev:emulators` (`.env.emulators`); production-збірка гілки з емуляторами не містить; перевірено в headless Chrome під `emulators:exec`: через `getFirebase()` анонімний вхід в емуляторі Auth повернув uid, а читання з емулятора Firestore — `permission-denied` від правил
+- [x] `firebase.json` (емулятори Firestore, Auth, UI); `.firebaserc` з demo-проєктом (`demo-inventarization`); `firestore.rules` за замовчуванням забороняє все
+- [x] Тести правил: `@firebase/rules-unit-testing`, окремий скрипт `npm run test:rules` через `firebase emulators:exec`. Перший тест: неавтентифікований користувач нічого не читає (також: не отримує список, не пише; автентифікований теж не має доступу). Тимчасово дозвільне правило читання дає падіння тестів і ненульовий код
+- [x] Рішення, як тести правил поєднуються з `npm run test` (емулятору потрібна Java), записано новим ADR у `docs/DECISIONS.md` (ADR-017); команди оновлено в CLAUDE.md
+- [x] `docs/GUIDE.md`: розділ «Локальний запуск з емуляторами» (Node, Java, firebase-tools, `.env.local`, команди)
+- [x] `npm run fmt`, `lint`, `test`, `test:rules`, `build` проходять
+- [x] Оновлено `docs/GUIDE.md`, `docs/DECISIONS.md` і статус тікета
 
 ## SETUP-07 Деплой на Netlify і реальний Firebase-проєкт
 
@@ -188,7 +188,8 @@
 - [ ] `netlify.toml`: команда збірки, папка `dist`, версія Node, SPA-redirect `/* → /index.html 200`, заголовок `Cache-Control: no-cache` для `sw.js` і `index.html`
 - [ ] Автодеплой лише з гілки `main`; deploy previews і branch deploys вимкнені (ADR-007)
 - [ ] Firebase-проєкт створено, Firestore увімкнено, змінні `VITE_FIREBASE_*` додано в Netlify
-- [ ] Правила публікуються командою з інструкції (`firebase deploy --only firestore:rules`)
+- [ ] Правила публікуються командою з інструкції (`firebase deploy --only firestore:rules`) з явним реальним проєктом (`--project <id>` або аліас `prod` у `.firebaserc`): типовий проєкт у `.firebaserc` — demo
+- [ ] Збірка на Netlify падає, якщо бракує `VITE_FIREBASE_*`: перевірка у `vite.config.ts` лише на CI (наприклад, `process.env.NETLIFY === "true"`) через `loadEnv` і `readFirebaseEnv`. Інакше задеплоїться непрацездатний застосунок, у якому не зареєструється й підказка оновлення
 - [ ] Домен Netlify додано в Authorized domains Firebase Auth
 - [ ] Застосунок відкривається за HTTPS і встановлюється на Android (Chrome) та iPhone (Safari)
 - [ ] `docs/GUIDE.md`: розділи «Створення проєкту Firebase» і «Деплой на Netlify» (включно з Authorized domains)
@@ -251,7 +252,7 @@
 **Критерії готовності:**
 
 - [ ] `.oxlintrc.json` (`overrides` + `no-restricted-imports` з `patterns`): `components` не імпортують `stores` і `api`; `viewmodels` не імпортують `api`; `stores` не імпортують `viewmodels` і `components`
-- [ ] `firebase/*` і `virtual:pwa-register` імпортуються лише з `**/api/**` і `shared/firebase/**`
+- [ ] `firebase/*` і `virtual:pwa-register` імпортуються лише з `**/api/**` і `shared/firebase/**`; виняток для `firebase/*` — `tests/rules/**`
 - [ ] Модуль імпортує інший модуль лише через його `index.ts`; `shared/` не імпортує `modules/` і `app/`
 - [ ] Повідомлення правил українською з посиланням на CLAUDE.md
 - [ ] Перевірено вручну на тимчасових файлах, що кожне правило спрацьовує (файли видалено)
@@ -280,6 +281,7 @@
 - [ ] Є екран `/login` (кнопка входу додається в AUTH-02)
 - [ ] Перевірено вручну з емулятором: сесія зберігається після перезапуску
 - [ ] Тести: store з підміненим api (`loading → signedIn → signedOut`); рішення guard як чиста функція (стан → маршрут)
+- [ ] Як api-модулі тестуються на емуляторі, записано в ADR разом з першим api-модулем (наприклад, фабрика, що приймає `db`/`auth`, на кшталт `createAuthApi(auth)`, і лінивий публічний екземпляр): `getFirebase()` читає конфіг із середовища, тож тест не може підставити емуляторний Firestore
 - [ ] Створено `docs/modules/auth.md` за шаблоном `docs/modules/chemicals.md`
 - [ ] `npm run fmt`, `lint`, `test`, `build` проходять
 - [ ] Оновлено `docs/modules/auth.md` і статус тікета

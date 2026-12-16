@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Правила безпеки Firestore. Доступ до даних — лише за явними правилами нижче;
+// усе, що не дозволено явно, заборонено. Правила для users, households і items
+// додаються разом із моделлю даних (HOUSE-01, CHEM-01) і тестами в tests/rules/.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

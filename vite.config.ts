@@ -46,6 +46,17 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // Firebase SDK — окремий чанк, більший за типовий ліміт попередження (ADR-017).
+    chunkSizeWarningLimit: 650,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: "firebase", test: /node_modules[\\/]@?firebase[\\/]/ }],
+        },
+      },
+    },
+  },
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],

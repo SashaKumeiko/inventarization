@@ -15,16 +15,18 @@
 
 ## Команди
 
-- `npm run dev` — локальний запуск
+- `npm run dev` — локальний запуск з реальним Firebase-проєктом (потрібен `.env.local`, шаблон — `.env.example`)
+- `npm run dev:emulators` — локальний запуск з емуляторами: режим Vite `emulators` з `.env.emulators`; лише в цьому режимі застосунок підключається до емуляторів (ADR-017)
+- `npm run emulators` — запустити емулятори Auth і Firestore з UI (http://127.0.0.1:4000); потрібна Java 21+; `firebase-tools` — dev-залежність, глобальний CLI не потрібен
 - `npm run build` — збірка (має проходити без помилок і попереджень TypeScript)
 - `npm run lint` — `oxlint --type-aware`
 - `npm run fmt` — `oxfmt` (форматує всі файли)
 - `npm run fmt:check` — `oxfmt --check` (лише перевірка)
 - `npm run icons` — перегенерувати PNG-іконки PWA з `assets/icon.svg` (ADR-016)
-- `npm run test` — Vitest
-- `firebase emulators:start` — локальні емулятори Firestore і Auth для розробки й тестів
+- `npm run test` — Vitest (без Java й емуляторів)
+- `npm run test:rules` — тести `firestore.rules` (`tests/rules/`) на емуляторі Firestore через `firebase emulators:exec`: емулятор запускається і зупиняється сам; потрібна Java 21+ (ADR-017)
 
-Після кожної зміни запускай `npm run fmt`, `npm run lint`, `npm run test` і `npm run build`. Задача не завершена, поки вони не проходять без помилок і попереджень.
+Після кожної зміни запускай `npm run fmt`, `npm run lint`, `npm run test` і `npm run build`, а якщо змінено `firestore.rules`, модель даних чи `tests/rules/` — ще й `npm run test:rules`. Задача не завершена, поки вони не проходять без помилок і попереджень.
 
 ## Лінтинг і форматування
 
@@ -55,12 +57,14 @@ src/
     maintenance/    # регулярне обслуговування (та сама структура)
     shopping/       # список покупок (та сама структура)
   shared/
-    firebase/       # ініціалізація Firebase, конвертери Firestore
+    firebase/       # ініціалізація Firebase (getFirebase() → db, auth), конвертери Firestore
     models/         # спільні типи (Item, Status, MaintenanceTask, Household)
     ui/             # спільні компоненти (кнопки, картки, статус-бейдж)
     utils/          # дати, форматування
   test/             # налаштування тестового середовища Vitest (ADR-014)
 firestore.rules     # правила безпеки
+tests/rules/        # тести firestore.rules на емуляторі (npm run test:rules, ADR-017)
+firebase.json       # емулятори (порти); .firebaserc — demo-проєкт demo-inventarization
 ```
 
 - Модуль не імпортує внутрішні файли іншого модуля — лише його `index.ts` або `shared/`.

@@ -335,3 +335,34 @@
 - AUTH-02: якщо Netlify проксіює `/__/auth/*` до Firebase, service worker уже пропускає ці адреси в мережу (`navigateFallbackDenylist`). Інші адреси застосунку не мають починатися з `/__/`.
 - Підказка оновлення живе в `AppLayout`, тож на екранах поза макетом (вхід, онбординг) її не видно. Після входу підказка з'явиться в макеті.
 - Нова іконка: змінити `assets/icon.svg`, запустити `npm run icons` і закомітити `public/`.
+
+## ADR-017 Firebase: `getFirebase()` у `shared/firebase`, конфіг зі змінних середовища, емулятори й окремий набір тестів правил
+
+**Статус:** Прийнято · 2026-12-16
+**Контекст:** SETUP-06 підключає Firebase (ADR-002) і локальні емулятори. Конфіг має йти зі змінних `VITE_FIREBASE_*` (REQ-SEC-02), а помилка конфігу — бути зрозумілою. Тестам правил потрібен емулятор Firestore, а йому — Java. Наявні тести Vitest працюють у jsdom без IndexedDB і Firebase не потребують.
+**Рішення:**
+
+- `src/shared/firebase/firebase.ts` — єдине місце ініціалізації: `getFirebase()` повертає `{ db, auth }`. Перший виклик створює застосунок (`initializeApp`), Firestore (`initializeFirestore` з `persistentLocalCache` і `persistentMultipleTabManager`) і `getAuth`, наступні повертають ті самі екземпляри. Шари `api/` беруть `db` і `auth` звідси. Ініціалізація не відбувається під час імпорту, тож тести, які не викликають `getFirebase()`, SDK не запускають.
+- `main.tsx` викликає `getFirebase()` під час старту. Чиста функція `readFirebaseEnv` (`config.ts`) читає 4 змінні: `VITE_FIREBASE_API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `APP_ID`. Якщо якоїсь бракує, вона кидає помилку з назвами змінних, а `main.tsx` показує текст помилки на сторінці замість порожнього екрана. `storageBucket`, `messagingSenderId` і `measurementId` не читаються: Storage, FCM і Analytics не використовуються. Перевірки під час збірки немає, щоб `npm run build` проходив без секретів.
+- Емулятори підключаються лише в режимі Vite `emulators` (`import.meta.env.MODE === "emulators"` у `firebase.ts`). Vite підставляє `MODE` під час збірки, тож у production-збірці (типовий режим) гілки з емуляторами немає взагалі. Режим `emulators` (`npm run dev:emulators`, `npm run build -- --mode emulators`) бере закомічений `.env.emulators` з несекретними demo-значеннями, а `.env.local` (шаблон `.env.example`, не комітиться) лишається для реального проєкту. `.env.emulators` має вищий пріоритет за `.env.local`, тому в режимі емуляторів застосунок не звернеться до реального проєкту.
+- Demo-проєкт `demo-inventarization` (`.firebaserc`, `.env.emulators`). З префіксом `demo-` емулятори не потребують входу у Firebase і не звертаються до справжніх сервісів. Порти: Auth 9099, Firestore 8080, UI 4000 на `127.0.0.1` (`firebase.json`; адреси у `firebase.ts` мають з ними збігатися). Банер емулятора Auth вимкнено, бо він закриває нижню навігацію.
+- Тести правил — окремий набір: `tests/rules/*.test.ts`, конфіг `vitest.rules.config.ts` (середовище `node`, файли по черзі). `npm run test:rules` запускає їх через `firebase emulators:exec --only firestore`: емулятор стартує і зупиняється сам, а `projectId` і адресу тести беруть зі змінних, які задає `emulators:exec`. `npm run test` їх не запускає.
+- `firebase-tools` — dev-залежність (`^15`), глобальний CLI не потрібен. У тестах правил `vitest/expect-expect` зараховує `assertFails`/`assertSucceeds` як перевірки (`overrides` у `.oxlintrc.json`).
+- Firebase SDK у збірці — один окремий чанк `firebase` (~620 kB). `chunkSizeWarningLimit` піднято до 650 kB: найбільша частина SDK — `@firebase/firestore` з офлайн-кешем, а Firestore Lite офлайн-кешу не має (REQ-OFF-03).
+
+**Причини:**
+
+- Лінива ініціалізація з явним першим викликом дає перевірку конфігу під час старту і не ламає тести в jsdom.
+- `npm run test` лишається швидким і працює без Java. Тести правил запускаються там, де змінюються правила чи модель даних, а `emulators:exec` не лишає емулятор запущеним.
+- Тести правил лежать у `tests/rules/`, а не поруч із `firestore.rules`: правила — один файл, а тестів буде по файлу на колекцію.
+- Закомічений `.env.emulators` дає локальний запуск без налаштувань і не змішує demo-конфіг з реальним.
+- Окремий чанк SDK змінюється лише з новою версією Firebase, тож оновлення застосунку не завантажує SDK заново.
+
+**Наслідки:**
+
+- Для емуляторів і `npm run test:rules` потрібна Java 21+. `firebase-tools` 16 вимагатиме Java 25, тому його оновлення — окрема дія.
+- Тікети, що змінюють `firestore.rules` чи модель даних, вимагають `npm run test:rules` разом з іншими перевірками.
+- Без `.env.local` `npm run dev`, `npm run build` і `preview` показують помилку конфігу. Для перевірки PWA без реального проєкту є `npm run build -- --mode emulators`: така збірка працює з емуляторами.
+- Збірка виросла з 330 kB (gzip 105 kB) до 958 kB (gzip 294 kB). Service worker кешує SDK для офлайну.
+- `npm audit` показує попередження лише в dev-залежностях (`firebase-tools`, `workbox-build`).
+- Дані емуляторів між запусками не зберігаються.
