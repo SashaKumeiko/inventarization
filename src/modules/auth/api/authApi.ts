@@ -4,6 +4,7 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithRedirect,
+  signOut,
   type User,
 } from "firebase/auth";
 import { getFirebase } from "../../../shared/firebase/firebase.ts";
@@ -25,6 +26,11 @@ export interface AuthApi {
   signInWithGoogle: () => Promise<SignInError | null>;
   /** Помилка входу, з яким застосунок повернувся з Google, або `null` (входу не було, він вдався чи скасований). */
   getRedirectError: () => Promise<SignInError | null>;
+  /**
+   * Вихід з акаунта; новий стан (`null`) приходить через `subscribe`. Відхиляється невизначеною
+   * помилкою Firebase, яку викликач показує загальним текстом (свідомий виняток із доменних типів).
+   */
+  signOut: () => Promise<void>;
 }
 
 function toAuthUser(user: User): AuthUser {
@@ -64,6 +70,8 @@ export function createAuthApi(auth: Auth): AuthApi {
         () => null,
         (error: unknown) => toSignInError(error),
       ),
+
+    signOut: () => signOut(auth),
   };
 }
 

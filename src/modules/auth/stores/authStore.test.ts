@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
   subscribe: vi.fn<AuthApi["subscribe"]>(),
   signInWithGoogle: vi.fn<AuthApi["signInWithGoogle"]>(),
   getRedirectError: vi.fn<AuthApi["getRedirectError"]>(),
+  signOut: vi.fn<AuthApi["signOut"]>(),
 }));
 vi.mock("../api/authApi.ts", () => ({ getAuthApi: () => api }));
 
@@ -26,6 +27,7 @@ function startStore(): (user: AuthUser | null) => void {
 beforeEach(() => {
   api.subscribe.mockReturnValue(() => {});
   api.getRedirectError.mockResolvedValue(null);
+  api.signOut.mockResolvedValue();
 });
 
 afterEach(() => {
@@ -68,5 +70,11 @@ describe("authStore", () => {
     await redirectError;
 
     expect(useAuthStore.getState()).toMatchObject({ signingIn: true, signInError: null });
+  });
+
+  it("signOut викликає вихід в api", async () => {
+    await useAuthStore.getState().signOut();
+
+    expect(api.signOut).toHaveBeenCalledTimes(1);
   });
 });

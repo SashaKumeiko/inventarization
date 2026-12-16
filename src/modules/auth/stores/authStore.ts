@@ -24,11 +24,13 @@ interface AuthState {
   /**
    * Підписується на стан входу на весь час роботи застосунку і забирає помилку входу, з якою
    * застосунок повернувся з Google; повторний виклик нічого не робить. Викликається один раз
-   * із `main.tsx`. Вихід (AUTH-05) прийде через ту саму підписку.
+   * із `main.tsx`. Вихід прийде через ту саму підписку.
    */
   start: () => void;
   /** Вхід через Google; повторне натискання, поки вхід триває, нічого не робить. */
   signInWithGoogle: () => Promise<void>;
+  /** Вихід з акаунта; `signedOut` прийде через підписку `start`. */
+  signOut: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
@@ -63,4 +65,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     const signInError = await getAuthApi().signInWithGoogle();
     set({ signingIn: false, signInError });
   },
+
+  signOut: () => getAuthApi().signOut(),
 }));
