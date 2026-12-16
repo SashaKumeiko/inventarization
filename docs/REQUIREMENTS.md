@@ -177,6 +177,8 @@
 | REQ-TECH-08 | Хостинг — Firebase Hosting; публікація командою `npm run deploy` з комп'ютера власника. | Застосунок доступний на Firebase Hosting, публікується командою `npm run deploy`. |
 | REQ-TECH-09 | Модульна архітектура: `src/modules/<назва>` з шарами `api/`, `stores/`, `viewmodels/`, `components/`; залежності лише `components → viewmodels → stores → api`. | Структура папок і імпорти відповідають шарам. |
 | REQ-TECH-10 | Без ручних `useMemo`, `useCallback`, `React.memo` — мемоізацію робить React Compiler. | У коді немає цих викликів. |
+| REQ-TECH-11 | Без `any` — ні в типах, ні в приведеннях (`as any`); невідомий тип — `unknown` з перевіркою. | `npm run lint` забороняє `any` (`typescript/no-explicit-any`). |
+| REQ-TECH-12 | Доменні типи — у папці `types/`, константи — у `consts/`, файли з однаковими назвами (`types/status.ts` і `consts/status.ts`). | Файли в `types/` не містять констант, файли в `consts/` — оголошень типів. |
 
 ### 3.7 Тести (TEST)
 | ID | Вимога | Перевірка |

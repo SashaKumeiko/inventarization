@@ -4,7 +4,7 @@ import { db, setupTestEnv } from "./helpers.ts";
 
 setupTestEnv();
 
-// Колекції з правилами (households, users) перевіряють власні файли тестів.
+// Колекції з правилами (households, users, items) перевіряють власні файли тестів.
 describe("правила за замовчуванням: усе заборонено", () => {
   it("неавтентифікований користувач не читає документ", async () => {
     await assertFails(db().doc("unknown/doc1").get());

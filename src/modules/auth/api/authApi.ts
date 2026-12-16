@@ -8,8 +8,8 @@ import {
   type User,
 } from "firebase/auth";
 import { getFirebase } from "../../../shared/firebase/firebase.ts";
-import type { AuthUser } from "../../../shared/models/authUser.ts";
-import type { SignInError } from "../../../shared/models/signInError.ts";
+import type { AuthUser } from "../../../shared/types/authUser.ts";
+import type { SignInError } from "../../../shared/types/signInError.ts";
 import { toSignInError } from "./signInError.ts";
 
 export interface AuthApi {

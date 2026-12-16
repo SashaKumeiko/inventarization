@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { AuthUser } from "../../../shared/models/authUser.ts";
-import type { SignInError } from "../../../shared/models/signInError.ts";
+import type { AuthUser } from "../../../shared/types/authUser.ts";
+import type { SignInError } from "../../../shared/types/signInError.ts";
 import { getAuthApi } from "../api/authApi.ts";
 
 /**

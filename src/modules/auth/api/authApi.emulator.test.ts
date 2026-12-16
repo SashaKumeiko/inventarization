@@ -1,7 +1,7 @@
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import type { AuthUser } from "../../../shared/models/authUser.ts";
+import type { AuthUser } from "../../../shared/types/authUser.ts";
 import { createAuthApi } from "./authApi.ts";
 
 // Тест іде в node, але `src/` типізується без типів node (tsconfig.app.json).

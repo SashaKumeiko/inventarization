@@ -36,7 +36,8 @@
 - Oxlint: плагіни `typescript`, `react`, `jsx-a11y`, `import`, `unicorn`, `vitest`; категорія `correctness` — `error`, `suspicious` — `warn`; `options.typeAware: true`.
 - Обов'язково увімкнені type-aware правила для промісів (`typescript/no-floating-promises`, `typescript/no-misused-promises`): виклики Firestore асинхронні, і забутий `await` чи необроблена помилка — найчастіший баг.
 - Правила хуків React — `error`.
-- Межі шарів і модулів (розділи «Структура» і «Шари модуля») перевіряє `no-restricted-imports` в `oxlint.config.ts` (ADR-019).
+- Межі шарів і модулів (розділи «Структура» і «Шари модуля») перевіряє `no-restricted-imports` в `oxlint.config.ts` (ADR-019, ADR-025).
+- `typescript/no-explicit-any` — `error` (REQ-TECH-11).
 - Попередження Oxlint теж ламають `npm run lint` (`options.denyWarnings`). Версія `oxlint` зафіксована: перед оновленням див. ADR-013.
 - Попередження виправляй у коді. Вимикати правило коментарем (`oxlint-disable`) можна лише як виняток: коли попередження хибне або виправлення гірше за проблему. Поруч обов'язково пояснення, чому це необхідно. Вимикати правила для всього проєкту в `oxlint.config.ts` можна лише через ADR.
 - Не форматуй код вручну і не сперечайся з форматером — стиль визначає лише `oxfmt`.
@@ -61,12 +62,15 @@ src/
       viewmodels/   # логіка екранів
       components/   # відображення
       index.ts      # публічний інтерфейс модуля
+      types/        # доменні типи модуля; не шар: їх імпортує будь-який шар модуля (ADR-025)
+      consts/       # доменні константи модуля; так само не шар (ADR-025)
     pharmacy/       # аптечка (та сама структура)
     maintenance/    # регулярне обслуговування (та сама структура)
     shopping/       # список покупок (та сама структура)
   shared/
     firebase/       # ініціалізація Firebase (getFirebase() → db, auth), конвертери Firestore
-    models/         # спільні типи (Item, Status, MaintenanceTask, Household)
+    types/          # спільні доменні типи (Item, Status, MaintenanceTask, Household)
+    consts/         # спільні доменні константи (STATUSES, MODULE_IDS)
     ui/             # спільні компоненти (кнопки, картки, статус-бейдж)
     utils/          # дати, форматування
   test/             # налаштування тестового середовища Vitest (ADR-014)
@@ -90,7 +94,7 @@ firebase.json       # хостинг (ADR-024), емулятори (порти);
 **api/** — доступ до даних.
 
 - Функції читання/запису і підписки (`chemicalsApi.subscribe(householdId, onChange)`, `chemicalsApi.setStatus(id, status)`).
-- Єдине місце, де імпортується Firestore SDK. Повертає доменні типи з `shared/models/`, а не документи Firestore (використовуй конвертери).
+- Єдине місце, де імпортується Firestore SDK. Повертає доменні типи з `shared/types/`, а не документи Firestore (використовуй конвертери).
 - Ніякої логіки інтерфейсу і стану.
 
 **stores/** — стан модуля.
@@ -141,6 +145,7 @@ firebase.json       # хостинг (ADR-024), емулятори (порти);
 ## Код
 
 - TypeScript strict, без `any`. Якщо тип невідомий — `unknown` і перевірка.
+- Доменні типи — у `types/`, константи — у `consts/`, файли з однаковими назвами (REQ-TECH-12).
 - Функціональні компоненти та хуки. Один компонент — один файл, до ~150 рядків; більший — розбивай.
 - Логіка — у viewmodels, ніколи в компонентах.
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AuthUser } from "../../../shared/models/authUser.ts";
+import type { AuthUser } from "../../../shared/types/authUser.ts";
 import type { AuthApi } from "../api/authApi.ts";
 import { useAuthStore } from "./authStore.ts";
 

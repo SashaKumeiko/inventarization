@@ -30,6 +30,16 @@ export const uk = {
       unknown: "Не вдалося увійти. Спробуйте ще раз.",
     },
   },
+  chemicals: {
+    /** Підписи категорій хімії за id з `CHEMICAL_CATEGORIES` (modules/chemicals/consts/categories.ts). */
+    categories: {
+      laundry: "Пральня",
+      kitchen: "Кухня",
+      bathroom: "Ванна",
+      cleaning: "Прибирання",
+      other: "Інше",
+    },
+  },
   settings: {
     title: "Налаштування",
     documentTitle: "Налаштування · Домашні запаси",

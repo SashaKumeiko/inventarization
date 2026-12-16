@@ -12,7 +12,7 @@
 
 ## Модель даних
 
-У Firestore модуль нічого не зберігає. Доменний тип `AuthUser` лежить у `shared/models/`, бо `uid` потрібен іншим модулям; об'єкт Firebase `User` за межі `api/` не виходить. Так само коди помилок Firebase не виходять за межі `api/`: їх замінює доменний `SignInError` (`shared/models/signInError.ts`), який читають store і viewmodel.
+У Firestore модуль нічого не зберігає. Доменний тип `AuthUser` лежить у `shared/types/`, бо `uid` потрібен іншим модулям; об'єкт Firebase `User` за межі `api/` не виходить. Так само коди помилок Firebase не виходять за межі `api/`: їх замінює доменний `SignInError` (`shared/types/signInError.ts`), який читають store і viewmodel.
 
 ## Екрани і сценарії
 

@@ -2,7 +2,8 @@ rules_version = '2';
 
 // Правила безпеки Firestore. Доступ до даних — лише за явними правилами нижче;
 // усе, що не дозволено явно (зокрема видалення і невідомі колекції), заборонено.
-// Тести — tests/rules/ (npm run test:rules). Чому правила саме такі — docs/modules/household.md.
+// Тести — tests/rules/ (npm run test:rules). Чому правила саме такі — docs/modules/household.md
+// і docs/modules/chemicals.md (items).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -14,7 +15,7 @@ service cloud.firestore {
       return /databases/$(database)/documents/households/$(householdId);
     }
 
-    // Учасник домогосподарства — uid у memberIds. Для підколекцій домогосподарства (items, CHEM-01).
+    // Учасник домогосподарства — uid у memberIds. Для підколекцій домогосподарства (items).
     function isMember(householdId) {
       return isSignedIn() && request.auth.uid in get(householdPath(householdId)).data.memberIds;
     }
@@ -79,6 +80,33 @@ service cloud.firestore {
       allow update: if isListedMember()
         && unchanged(['ownerId', 'memberIds', 'inviteCode', 'createdAt'])
         && isValidHousehold() && isStamped();
+    }
+
+    // Позиції всіх модулів (REQ-DATA-02). Чому так — docs/modules/chemicals.md, «Модель даних».
+    match /households/{householdId}/items/{itemId} {
+      // Категорії — свої в кожного модуля; module, якого тут немає, недозволений.
+      // Перелік хімії збігається з CHEMICAL_CATEGORIES (src/modules/chemicals/consts/categories.ts).
+      function isValidCategory(data) {
+        return data.module == 'chemicals'
+          && data.category in ['laundry', 'kitchen', 'bathroom', 'cleaning', 'other'];
+      }
+
+      // request.resource.data — документ після запису, тож часткове оновлення (лише змінені поля
+      // з updatedAt і updatedBy) перевіряється як цілий документ. 80 — ITEM_NAME_MAX_LENGTH
+      // (src/shared/consts/item.ts).
+      function isValidItem() {
+        let data = request.resource.data;
+        return hasExactly(['name', 'module', 'category', 'status', 'updatedAt', 'updatedBy'])
+          && data.name is string
+          && data.name.trim().size() > 0 && data.name.size() <= 80
+          && data.status in ['ok', 'low', 'urgent']
+          && isValidCategory(data);
+      }
+
+      allow read: if isMember(householdId);
+      allow create: if isMember(householdId) && isValidItem() && isStamped();
+      allow update: if isMember(householdId) && isValidItem() && isStamped();
+      // Видалення додасть CHEM-08 (лише учасникам), поки воно заборонене.
     }
   }
 }

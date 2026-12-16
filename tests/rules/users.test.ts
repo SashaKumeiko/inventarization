@@ -1,14 +1,8 @@
 import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { beforeEach, describe, it } from "vitest";
-import { db, newHousehold, past, seed, setupTestEnv, stamp } from "./helpers.ts";
+import { db, household, newHousehold, past, seed, setupTestEnv, stamp } from "./helpers.ts";
 
 setupTestEnv();
-
-const household = (uid: string) => ({
-  ...newHousehold(uid),
-  createdAt: past,
-  updatedAt: past,
-});
 
 const profile = (uid: string, householdId: string) => ({
   displayName: "Оля",

@@ -46,3 +46,10 @@ export const newHousehold = (uid: string) => ({
   createdAt: serverTimestamp(),
   ...stamp(uid),
 });
+
+/** Домогосподарство, де `uid` — власник і єдиний учасник, записане раніше: для `seed`. */
+export const household = (uid: string) => ({
+  ...newHousehold(uid),
+  createdAt: past,
+  updatedAt: past,
+});

@@ -1,4 +1,4 @@
-import type { SignInError } from "../../../shared/models/signInError.ts";
+import type { SignInError } from "../../../shared/types/signInError.ts";
 
 /** Код Firebase → доменний код; `null` — користувач сам скасував вхід. */
 const byFirebaseCode = new Map<string, SignInError | null>([

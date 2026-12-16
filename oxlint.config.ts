@@ -16,6 +16,19 @@ const otherFeature = {
   message:
     "Інший модуль чи фіча app/ імпортується лише через свій index.ts (CLAUDE.md, «Структура»).",
 };
+// Будь-який файл іншого модуля, крім index.ts (ADR-025). Glob рахує шлях від файлу: з app/ і
+// тестів — …/modules/<модуль>/, з шару, types/ чи consts/ модуля — ../../<модуль>/, з index.ts —
+// ../<модуль>/. [!.]* пропускає шлях до shared/ (../../../shared/).
+const otherModuleMessage =
+  "Інший модуль імпортується лише через свій index.ts (CLAUDE.md, «Структура»; ADR-025).";
+const toModuleFile = {
+  group: ["**/modules/*/**", "!**/modules/*/index.ts"],
+  message: otherModuleMessage,
+};
+const otherModule = (up: string): Pattern => ({
+  group: [`${up}[!.]*/**`, `!${up}*/index.ts`],
+  message: otherModuleMessage,
+});
 const toApp = {
   regex: "^(\\.\\./)+app/",
   message:
@@ -47,10 +60,17 @@ const api = {
   message: "api/ не імпортує stores, viewmodels і components (CLAUDE.md, «Шари модуля»).",
 };
 
+// types/ і consts/ модуля — не шар: їх імпортує будь-який шар модуля, а вони шарів не імпортують.
+const typesConsts = {
+  group: ["**/api/**", "**/stores/**", "**/viewmodels/**", "**/components/**"],
+  message:
+    "types/ і consts/ не імпортують шари: це шари залежать від них (CLAUDE.md, «Структура»; ADR-025).",
+};
+
 const restrictImports = (...patterns: Pattern[]): OxlintOverride["rules"] => ({
   "no-restricted-imports": [
     "error",
-    { paths: [noManualMemo], patterns: [...patterns, otherFeature, toApp] },
+    { paths: [noManualMemo], patterns: [...patterns, otherFeature, toModuleFile, toApp] },
   ],
 });
 
@@ -61,6 +81,7 @@ export default defineConfig({
   rules: {
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
+    "typescript/no-explicit-any": "error", // REQ-TECH-11
 
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
@@ -95,6 +116,25 @@ export default defineConfig({
     { files: ["**/stores/**"], rules: restrictImports(firebase, stores) },
     // Тут Firebase SDK дозволено (тестам правил — firebase і @firebase/rules-unit-testing, ADR-017).
     { files: ["**/api/**", "tests/rules/**"], rules: restrictImports(api) },
+    // Ті самі шари в модулях — з межею модулів (ADR-025); types/, consts/ і index.ts — окремо.
+    {
+      files: ["src/modules/*/components/**"],
+      rules: restrictImports(firebase, components, otherModule("../../")),
+    },
+    {
+      files: ["src/modules/*/viewmodels/**"],
+      rules: restrictImports(firebase, viewmodels, otherModule("../../")),
+    },
+    {
+      files: ["src/modules/*/stores/**"],
+      rules: restrictImports(firebase, stores, otherModule("../../")),
+    },
+    { files: ["src/modules/*/api/**"], rules: restrictImports(api, otherModule("../../")) },
+    {
+      files: ["src/modules/*/types/**", "src/modules/*/consts/**"],
+      rules: restrictImports(firebase, typesConsts, otherModule("../../")),
+    },
+    { files: ["src/modules/*/*"], rules: restrictImports(firebase, otherModule("../")) },
     { files: ["src/shared/**"], rules: restrictImports(firebase, toModules) },
     { files: ["src/shared/firebase/**"], rules: restrictImports(toModules) },
     {

@@ -2,7 +2,9 @@ import { serverTimestamp, Timestamp } from "firebase/firestore";
 import { describe, expect, it } from "vitest";
 import {
   householdConverter,
+  itemToFirestore,
   parseHousehold,
+  parseItem,
   parseUserProfile,
   userProfileConverter,
 } from "./converters.ts";
@@ -79,6 +81,45 @@ describe("parseUserProfile", () => {
   });
 });
 
+const item = {
+  id: "i1",
+  name: "Пральний порошок",
+  module: "chemicals",
+  category: "laundry",
+  status: "low",
+  updatedAt,
+  updatedBy: "alice",
+} as const;
+
+const { id: _itemId, updatedAt: _itemUpdatedAt, ...newItem } = item;
+const itemData = { ...newItem, updatedAt: Timestamp.fromDate(updatedAt) };
+
+describe("parseItem", () => {
+  it("перетворює повний документ на Item з Date замість Timestamp", () => {
+    expect(parseItem("i1", itemData)).toEqual(item);
+  });
+
+  it("ігнорує невідомі поля", () => {
+    expect(parseItem("i1", { ...itemData, quantity: 3 })).toEqual(item);
+  });
+
+  it("повертає null, а не кидає помилку, якщо поля немає", () => {
+    const { status: _, ...data } = itemData;
+    expect(parseItem("i1", data)).toBeNull();
+  });
+
+  it.each([
+    ["name", 42],
+    ["module", "pharmacy"],
+    ["category", null],
+    ["status", "empty"],
+    ["status", 1],
+    ["updatedAt", "2026-12-02"],
+  ])("повертає null, якщо поле %s пошкоджене чи невідоме (%j)", (field, value) => {
+    expect(parseItem("i1", { ...itemData, [field]: value })).toBeNull();
+  });
+});
+
 describe("toFirestore", () => {
   it("household: пише дані без id, службові поля ставить сам (updatedBy — власник)", () => {
     expect(householdConverter.toFirestore(household)).toEqual({
@@ -101,5 +142,9 @@ describe("toFirestore", () => {
       updatedAt: serverTimestamp(),
       updatedBy: "alice",
     });
+  });
+
+  it("itemToFirestore: пише поля нової позиції, updatedAt — серверний час, updatedBy — з об'єкта", () => {
+    expect(itemToFirestore(newItem)).toEqual({ ...newItem, updatedAt: serverTimestamp() });
   });
 });

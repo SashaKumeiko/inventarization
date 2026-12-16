@@ -12,12 +12,12 @@
 
 ## Модель даних
 
-- Типи `Household` і `UserProfile` лежать у `shared/models`, бо `householdId` і `memberIds` потрібні всім модулям даних. Моменти часу в них — `Date`, у Firestore — `Timestamp` (ADR-023).
+- Типи `Household` і `UserProfile` лежать у `shared/types`, бо `householdId` і `memberIds` потрібні всім модулям даних. Моменти часу в них — `Date`, у Firestore — `Timestamp` (ADR-023).
 
 ### Конвертери (`shared/firebase/converters.ts`)
 
 - **Пошкоджене або відсутнє поле — помилка** з адресою документа й назвою поля. Значення за замовчуванням сховали б пошкодження, а для `memberIds` чи `householdId` ще й підмінили б, хто має доступ.
-- Помилка конвертера виникає в `fromFirestore`, тобто в `snapshot.data()` всередині `next`-callback `onSnapshot`, і в error-callback **не потрапляє**. Тому api (HOUSE-02) обгортає `snapshot.data()` у try/catch і викликає `onError`. Для списків (CHEM-01) треба окремо вирішити, чи пошкоджений документ ламає весь список.
+- Помилка конвертера виникає в `fromFirestore`, тобто в `snapshot.data()` всередині `next`-callback `onSnapshot`, і в error-callback **не потрапляє**. Тому api (HOUSE-02) обгортає `snapshot.data()` у try/catch і викликає `onError`. Для позицій — інакше (ADR-025).
 - Читання з `serverTimestamps: "estimate"`: запис, ще не підтверджений сервером (офлайн), має замість `serverTimestamp()` локальний час, а не `null`.
 - `toFirestore` — лише для створення документа цілком; службові поля (`createdAt`, `updatedAt`, `updatedBy`) конвертер ставить сам, тож api не передає `serverTimestamp()`. Часткові оновлення пишуть змінені поля разом з `updatedAt`/`updatedBy` без конвертера.
 

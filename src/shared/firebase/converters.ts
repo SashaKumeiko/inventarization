@@ -5,8 +5,11 @@ import {
   Timestamp,
   type WithFieldValue,
 } from "firebase/firestore";
-import type { Household } from "../models/household.ts";
-import type { UserProfile } from "../models/userProfile.ts";
+import type { Household } from "../types/household.ts";
+import { MODULE_IDS } from "../consts/item.ts";
+import type { Item, NewItem } from "../types/item.ts";
+import { STATUSES } from "../consts/status.ts";
+import type { UserProfile } from "../types/userProfile.ts";
 
 /**
  * Читає поля документа як `unknown` і перевіряє тип. Відсутнє чи пошкоджене поле — помилка з
@@ -27,6 +30,10 @@ function fieldReader(path: string, data: DocumentData) {
       return Array.isArray(value) && value.every((item) => typeof item === "string")
         ? value
         : fail(field);
+    },
+    oneOf<T extends string>(field: string, values: readonly T[]): T {
+      const value: unknown = data[field];
+      return values.find((allowed) => allowed === value) ?? fail(field);
     },
     date(field: string): Date {
       const value: unknown = data[field];
@@ -58,9 +65,27 @@ export function parseUserProfile(uid: string, data: DocumentData): UserProfile {
   };
 }
 
+// Пошкоджена позиція — null, а не помилка: api відкидає її, решта списку показується (ADR-025).
+export function parseItem(id: string, data: DocumentData): Item | null {
+  const read = fieldReader(`items/${id}`, data);
+  try {
+    return {
+      id,
+      name: read.string("name"),
+      module: read.oneOf("module", MODULE_IDS),
+      category: read.string("category"),
+      status: read.oneOf("status", STATUSES),
+      updatedAt: read.date("updatedAt"),
+      updatedBy: read.string("updatedBy"),
+    };
+  } catch {
+    return null;
+  }
+}
+
 // Запис ще не підтверджений сервером має serverTimestamp() = null; "estimate" дає локальний час,
 // тож документ з офлайн-кешу читається так само, як підтверджений.
-const snapshotOptions = { serverTimestamps: "estimate" } as const;
+export const snapshotOptions = { serverTimestamps: "estimate" } as const;
 
 /**
  * `toFirestore` обох конвертерів — для створення документа цілком (`set`, batch). Службові поля
@@ -91,3 +116,16 @@ export const userProfileConverter: FirestoreDataConverter<UserProfile> = {
   }),
   fromFirestore: (snapshot) => parseUserProfile(snapshot.id, snapshot.data(snapshotOptions)),
 };
+
+// Позиції без конвертера: читає parseItem (з snapshotOptions), а нову позицію пише ця функція.
+// updatedBy — з об'єкта, бо створює позицію будь-який учасник.
+export function itemToFirestore(item: NewItem): DocumentData {
+  return {
+    name: item.name,
+    module: item.module,
+    category: item.category,
+    status: item.status,
+    updatedAt: serverTimestamp(),
+    updatedBy: item.updatedBy,
+  };
+}
