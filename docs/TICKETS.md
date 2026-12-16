@@ -379,7 +379,7 @@
 
 ## HOUSE-01 Модель і правила: users і households
 
-**Статус:** ⬜ не почато
+**Статус:** ✅ готово
 
 **Залежить від:** AUTH-01
 
@@ -389,16 +389,16 @@
 
 **Критерії готовності:**
 
-- [ ] `shared/models`: `Household` (`id`, `name`, `ownerId`, `memberIds`, `inviteCode`, `createdAt`, `updatedAt`, `updatedBy`) і `UserProfile` (`uid`, `displayName`, `householdId`)
-- [ ] Конвертери Firestore у `shared/firebase`: поля з Firestore перевіряються як `unknown`; моменти часу — `Timestamp`
-- [ ] `users/{uid}`: читати й писати може лише сам користувач; `householdId` можна встановити лише на домогосподарство, де він є в `memberIds`
-- [ ] `households/{id}`: створити можна лише з `ownerId == auth.uid` і `memberIds == [auth.uid]`; читати й оновлювати можуть лише учасники; `ownerId`, `memberIds` (крім приєднання, HOUSE-03) і `createdAt` змінити не можна; `updatedBy == auth.uid`; видалення заборонене
-- [ ] Допоміжні функції правил (`isSignedIn()`, `isMember(householdId)`) винесено для використання в підколекціях
-- [ ] Тести правил: учасник читає своє домогосподарство; чужий автентифікований користувач не читає й не пише ні чуже домогосподарство, ні `users/{інший uid}`; неавтентифікований не має доступу ні до чого; не можна створити домогосподарство з чужим uid у `memberIds`
-- [ ] Тести: конвертери (повні дані, відсутні поля, пошкоджені поля)
-- [ ] Створено `docs/modules/household.md` за шаблоном `docs/modules/chemicals.md`
-- [ ] `npm run fmt`, `lint`, `test`, `test:rules`, `build` проходять
-- [ ] Оновлено `docs/modules/household.md` і статус тікета
+- [x] `shared/models`: `Household` (`id`, `name`, `ownerId`, `memberIds`, `inviteCode`, `createdAt`, `updatedAt`, `updatedBy`) і `UserProfile` (`uid`, `displayName`, `householdId`)
+- [x] Конвертери Firestore у `shared/firebase`: поля з Firestore перевіряються як `unknown`; моменти часу — `Timestamp`
+- [x] `users/{uid}`: читати й писати може лише сам користувач; `householdId` можна встановити лише на домогосподарство, де він є в `memberIds`
+- [x] `households/{id}`: створити можна лише з `ownerId == auth.uid` і `memberIds == [auth.uid]`; читати й оновлювати можуть лише учасники; `ownerId`, `memberIds` (крім приєднання, HOUSE-03) і `createdAt` змінити не можна; `updatedBy == auth.uid`; видалення заборонене
+- [x] Допоміжні функції правил (`isSignedIn()`, `isMember(householdId)`) винесено для використання в підколекціях
+- [x] Тести правил: учасник читає своє домогосподарство; чужий автентифікований користувач не читає й не пише ні чуже домогосподарство, ні `users/{інший uid}`; неавтентифікований не має доступу ні до чого; не можна створити домогосподарство з чужим uid у `memberIds`
+- [x] Тести: конвертери (повні дані, відсутні поля, пошкоджені поля)
+- [x] Створено `docs/modules/household.md` за шаблоном `docs/modules/chemicals.md`
+- [x] `npm run fmt`, `lint`, `test`, `test:rules`, `build` проходять
+- [x] Оновлено `docs/modules/household.md` і статус тікета
 
 ## HOUSE-02 Онбординг: створення домогосподарства
 
@@ -418,7 +418,9 @@
 - [ ] Зв'язок auth → household → `startModules` — в `app/` (не в модулі)
 - [ ] Онбординг: обов'язкове поле «Як вас звати?» для короткого імені, яке показується в «Оля, вчора» (ім'я з Google-акаунта не використовується); назва домогосподарства; кнопки «Створити» і «У мене є код запрошення»
 - [ ] Користувач, що приєднується за кодом (HOUSE-03), теж вводить коротке ім'я
-- [ ] Створення одним batch: домогосподарство (`memberIds: [uid]`, `ownerId`, `inviteCode`, `createdAt`, `updatedAt`, `updatedBy`) і `users/{uid}` (`displayName`, `householdId`)
+- [ ] На початку тікета — ADR про запрошення (`invites/{code}`), модель даних у CLAUDE.md оновлено
+- [ ] Створення одним batch з трьох документів: `households/{id}` (auto-id; `memberIds: [uid]`, `ownerId`, `inviteCode`, службові поля), `invites/{code}` → `householdId` (для приєднання в HOUSE-03; правило create гарантує унікальність коду і відповідність `getAfter(household).inviteCode`), `users/{uid}` (`displayName`, `householdId`)
+- [ ] Правила не дають мати друге домогосподарство (OUT-02): `users.householdId` не змінюється після встановлення (або `!exists` профілю при приєднанні)
 - [ ] Генерація коду запрошення — чиста функція (формат за Q-11)
 - [ ] Повторне натискання не створює друге домогосподарство: кнопка заблокована, поки триває дія
 - [ ] Тести: генерація коду (алфавіт, довжина); store з підміненим api; viewmodel онбордингу (валідація імені й назви, стан відправки)
