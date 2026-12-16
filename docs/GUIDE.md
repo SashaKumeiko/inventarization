@@ -67,6 +67,17 @@ Chrome може й сам запропонувати встановлення б
 
 Порти: Auth — 9099, Firestore — 8080, інтерфейс — 4000 (`firebase.json`). Якщо порт зайнятий, емулятор не запуститься й назве порт у повідомленні.
 
+### Вхід з емулятором
+
+Відкривайте застосунок саме на `http://localhost:5173`, а не `127.0.0.1`: застосунок підключається до емулятора Auth через `localhost`, і на іншій адресі браузер не дасть завершити вхід (ADR-022). Емулятор Auth слухає `127.0.0.1`, тож браузер має відкотитися з `localhost` на IPv4 (Chrome робить це сам); якщо вхід не з'єднується з емулятором, вкажіть для `auth` у `firebase.json` `"host": "localhost"`.
+
+1. `npm run emulators` і `npm run dev:emulators`, відкрийте http://localhost:5173 — застосунок переведе на `/login`.
+2. **«Увійти через Google»**: кнопка показує «Входимо…», і відкривається сторінка емулятора «Sign-in with Google.com».
+3. **Add new account** → **Auto-generate user information** → **Sign in with Google.com** (або оберіть створений раніше акаунт).
+4. Застосунок повертається й відкриває стартову сторінку. Користувач видно в http://127.0.0.1:4000/auth.
+5. Перезавантажте сторінку або закрийте й знову відкрийте вкладку: застосунок відкривається без входу (сесія зберігається).
+6. Скасування: на сторінці емулятора натисніть «Назад» у браузері — на `/login` кнопка знову активна, помилки немає.
+
 ### Тести на емуляторах
 
 `npm run test:rules` сам запускає емулятори Firestore і Auth, проганяє тести `firestore.rules` (`tests/rules/`) і api-модулів (`*.emulator.test.ts`) і зупиняє емулятори. Окремо запускати емулятори не треба, але Java потрібна. Звичайні тести (`npm run test`) працюють без Java й емуляторів.
@@ -92,6 +103,8 @@ Chrome може й сам запропонувати встановлення б
 1. **Build → Authentication → Get started**.
 2. **Sign-in method → Google → Enable**, оберіть **Project support email** → **Save**.
 
+Щоб вхід через Google працював на сайті Netlify, потрібні ще проксі, `authDomain` і redirect URI — див. [Вхід через Google на Netlify](#вхід-через-google-на-netlify).
+
 ### Публікація правил
 
 Правила з `firestore.rules` публікуються вручну після кожної їх зміни (після того, як Firestore створено):
@@ -105,7 +118,9 @@ Chrome може й сам запропонувати встановлення б
 
 1. Скопіюйте `.env.example` у `.env.local` (він не комітиться).
 2. Заповніть усі змінні з `.env.example` значеннями з конфігу веб-застосунку.
-3. `npm run dev`: застосунок працює з реальними даними. `localhost` уже є в Authorized domains, тож вхід через Google працює локально.
+3. `npm run dev`: застосунок працює з реальними даними.
+
+У `.env.local` лишайте `VITE_FIREBASE_AUTH_DOMAIN=inventarization-d70af.firebaseapp.com` (значення з конфігу Firebase), а не домен Netlify: локально проксі `/__/auth/*` немає, і з доменом Netlify вхід вів би на чужий сайт. Через це на `localhost` вхід через Google з реальним проєктом може не завершитися (ADR-022). Вхід перевіряйте з емуляторами або на сайті Netlify.
 
 ## Деплой на Netlify
 
@@ -143,7 +158,22 @@ Chrome може й сам запропонувати встановлення б
 1. Адреса сайту — в Netlify, **Project overview** (вигляду `назва.netlify.app`). Назву можна змінити в **Project configuration → General → Project details → Change project name**: тоді змініть і домен у Firebase.
 2. Firebase Console → **Authentication → Settings → Authorized domains → Add domain** → точний домен `назва.netlify.app`, без `https://`. Шаблони на кшталт `*.netlify.app` Firebase не підтримує.
 
+### Вхід через Google на Netlify
+
+Вхід іде через `signInWithRedirect`, і службові сторінки входу Firebase мають відкриватися з домену застосунку (ADR-022). Для цього три кроки; домен застосунку — `inventarization-tlkv.netlify.app`.
+
+1. **Проксі** вже є в `netlify.toml`: `/__/auth/*` → `https://inventarization-d70af.firebaseapp.com/__/auth/:splat` зі статусом 200. Правило стоїть перед SPA-правилом `/*`: Netlify бере перше правило, що підходить. Змінюючи проєкт Firebase, змініть адресу в правилі. Перевірка після деплою: `https://inventarization-tlkv.netlify.app/__/auth/handler` відкриває порожню сторінку (не застосунок).
+2. **`authDomain`.** Netlify → **Project configuration → Environment variables** → `VITE_FIREBASE_AUTH_DOMAIN` → значення `inventarization-tlkv.netlify.app` (без `https://` і `/`). Потім **Deploys → Trigger deploy**: значення вбудовується під час збірки. Інші змінні не змінюйте.
+3. **Redirect URI.** [Google Cloud Console](https://console.cloud.google.com/), проєкт `inventarization-d70af` → **APIs & Services → Credentials** → **OAuth 2.0 Client IDs** → **Web client (auto created by Google Service)** → **Authorized redirect URIs → Add URI** → `https://inventarization-tlkv.netlify.app/__/auth/handler` → **Save**. Наявний `https://inventarization-d70af.firebaseapp.com/__/auth/handler` не видаляйте: його використовує `npm run dev`. Зміна діє через кілька хвилин.
+
+Домен застосунку має бути й в Authorized domains Firebase (розділ вище). Якщо змінюєте домен Netlify, змініть усі три місця. Помилка `redirect_uri_mismatch` на сторінці Google означає, що бракує кроку 3; «Вхід через Google для цієї адреси не налаштовано» в застосунку — домену немає в Authorized domains.
+
 ### Перевірка
 
 1. Відкрийте `https://назва.netlify.app`: застосунок відкривається, вхід через Google працює.
-2. Встановіть застосунок на Android і iPhone — див. [Встановлення на телефон](#встановлення-на-телефон). На iPhone перевірте вхід саме у встановленому застосунку (AUTH-02).
+2. Встановіть застосунок на Android і iPhone — див. [Встановлення на телефон](#встановлення-на-телефон). На iPhone перевірте вхід саме у встановленому застосунку (AUTH-02):
+   1. Запустіть застосунок з іконки на початковому екрані (не з Safari) → **«Увійти через Google»** → оберіть акаунт Google.
+   2. Застосунок має повернутися сам і відкрити стартову сторінку, а не лишитися на `/login` чи відкритися в Safari.
+   3. Закрийте застосунок повністю (змахніть його з перемикача застосунків) і запустіть знову: вхід зберігся.
+   4. Ще раз з `/login`: на сторінці Google закрийте вхід чи поверніться назад — помилки немає, кнопка знову активна.
+   5. Те саме на Android у встановленому застосунку (кнопка «Назад» системи замість закриття).

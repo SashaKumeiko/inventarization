@@ -1,23 +1,32 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "../../../shared/models/authUser.ts";
 import type { AuthApi } from "../api/authApi.ts";
 import { useAuthStore } from "./authStore.ts";
 
 // Firebase у тесті не потрібен: підміняємо api і викликаємо його колбек самі.
-const subscribe = vi.hoisted(() => vi.fn<AuthApi["subscribe"]>(() => () => {}));
-vi.mock("../api/authApi.ts", () => ({ getAuthApi: () => ({ subscribe }) }));
+const api = vi.hoisted(() => ({
+  subscribe: vi.fn<AuthApi["subscribe"]>(),
+  signInWithGoogle: vi.fn<AuthApi["signInWithGoogle"]>(),
+  getRedirectError: vi.fn<AuthApi["getRedirectError"]>(),
+}));
+vi.mock("../api/authApi.ts", () => ({ getAuthApi: () => api }));
 
 const olia: AuthUser = { uid: "u1", email: "olia@example.com", displayName: "Оля" };
 
 /** Запускає store і повертає колбек, яким api повідомляє про стан входу. */
 function startStore(): (user: AuthUser | null) => void {
   useAuthStore.getState().start();
-  const onChange = subscribe.mock.calls[0]?.[0];
+  const onChange = api.subscribe.mock.calls[0]?.[0];
   if (!onChange) {
     throw new Error("store не підписався на api");
   }
   return onChange;
 }
+
+beforeEach(() => {
+  api.subscribe.mockReturnValue(() => {});
+  api.getRedirectError.mockResolvedValue(null);
+});
 
 afterEach(() => {
   useAuthStore.setState(useAuthStore.getInitialState(), true);
@@ -45,6 +54,19 @@ describe("authStore", () => {
     startStore();
     useAuthStore.getState().start();
 
-    expect(subscribe).toHaveBeenCalledTimes(1);
+    expect(api.subscribe).toHaveBeenCalledTimes(1);
+    expect(api.getRedirectError).toHaveBeenCalledTimes(1);
+  });
+
+  it("помилка з результату redirect не затирає нову спробу входу, почату раніше", async () => {
+    const redirectError = Promise.resolve("network" as const);
+    api.getRedirectError.mockReturnValue(redirectError);
+    api.signInWithGoogle.mockReturnValue(new Promise(() => {}));
+
+    startStore();
+    void useAuthStore.getState().signInWithGoogle();
+    await redirectError;
+
+    expect(useAuthStore.getState()).toMatchObject({ signingIn: true, signInError: null });
   });
 });

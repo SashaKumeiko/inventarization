@@ -29,8 +29,9 @@ function initFirebase(): FirebaseServices {
   if (import.meta.env.MODE === "emulators") {
     // Порти — як у firebase.json.
     connectFirestoreEmulator(db, "127.0.0.1", 8080);
-    // Без disableWarnings Auth показує внизу сторінки банер емулятора, який закриває нижню навігацію.
-    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    // Auth — через `localhost`, як і застосунок (ADR-022). Без disableWarnings Auth показує
+    // внизу банер емулятора, що закриває навігацію.
+    connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
   }
 
   return { db, auth };

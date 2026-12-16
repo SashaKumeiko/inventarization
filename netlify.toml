@@ -8,6 +8,13 @@ publish = "dist"
 # Як engines у package.json і .nvmrc.
 NODE_VERSION = "26"
 
+# Проксі службових сторінок Firebase Auth на домен застосунку (ADR-022); має стояти перед SPA-правилом.
+[[redirects]]
+from = "/__/auth/*"
+to = "https://inventarization-d70af.firebaseapp.com/__/auth/:splat"
+status = 200
+force = true
+
 # SPA: шляхи без файлу віддають index.html
 [[redirects]]
 from = "/*"

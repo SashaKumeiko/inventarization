@@ -466,3 +466,25 @@
 
 - Тест api перевіряє справжній SDK: перетворення в доменні типи і запити. Api на Firestore тестується так само (`createXxxApi(db)` з `connectFirestoreEmulator`).
 - Назва `test:rules` вужча за вміст: команда запускає всі тести на емуляторах, тож її треба проганяти й після змін в `api/`.
+
+## ADR-022 Вхід через Google: `signInWithRedirect` через проксі `/__/auth/*` на Netlify
+
+**Статус:** Прийнято · 2026-12-16
+**Контекст:** Вхід через Google — єдиний спосіб входу (ADR-010), і він має працювати в застосунку, встановленому на початковий екран iPhone. `signInWithRedirect` завершує вхід через iframe на `authDomain`. Якщо `authDomain` (`<project>.firebaseapp.com`) не збігається з доменом застосунку, iframe — сторонній, а Safari 16.1+, Firefox 109+ і Chrome 115+ розділяють або блокують стороннє сховище: застосунок повертається з Google без входу. Firebase Hosting, що сам віддає `/__/auth/*` на домені застосунку, не використовується (Netlify, ADR-007). Popup у standalone-режимі iOS відкривається поза застосунком і ненадійно повертає результат, а на телефонах popup-и блокуються.
+**Рішення:**
+
+- `authApi.signInWithGoogle()` — `signInWithRedirect` з `GoogleAuthProvider`; помилки після повернення забирає `getRedirectResult` під час старту (`authStore.start`). Коди Firebase api перетворює на доменний тип `SignInError` (`shared/models`), скасування входу користувачем — на `null` (не помилка); тексти — у viewmodel.
+- Netlify проксіює `/__/auth/*` на `https://inventarization-d70af.firebaseapp.com/__/auth/:splat` (статус 200, правило перед SPA-redirect у `netlify.toml`) — варіант 3 з документації Firebase «Best practices for using signInWithRedirect on browsers that block third-party storage access». `VITE_FIREBASE_AUTH_DOMAIN` на Netlify — домен застосунку, а до OAuth-клієнта Google додано redirect URI `https://<домен>/__/auth/handler`.
+- `/__/firebase/init.json` не проксіюється: на Netlify цей шлях віддає `index.html` (SPA-правило), на `firebaseapp.com` — 404; службова сторінка за будь-якої помилки завантаження чи розбору продовжує вхід.
+- Емулятор Auth підключається через `http://localhost:9099`, а не `127.0.0.1`: застосунок у `npm run dev:emulators` відкривається на `localhost`, і емулятор того ж сайту не потрапляє під розділення сховища.
+
+**Причини:**
+
+- Проксі робить iframe і службову сторінку входу сторінками того ж домену, тож вхід не залежить від політики браузера щодо стороннього сховища. Це один рядок конфігу без коду, який треба синхронізувати (на відміну від копії службових файлів, варіант 4).
+- Redirect не потребує спливаючого вікна, яке в standalone-режимі iOS відкривається поза застосунком. Чи повертається вхід у застосунок на iPhone, показує лише перевірка на пристрої (AUTH-02).
+
+**Наслідки:**
+
+- Зміна домену Netlify вимагає змінити `VITE_FIREBASE_AUTH_DOMAIN`, Authorized domains і redirect URI (docs/GUIDE.md).
+- На `localhost` з реальним проєктом (`npm run dev`) проксі немає, і `authDomain` лишається `<project>.firebaseapp.com`: у браузерах із розділеним стороннім сховищем вхід може не завершитися. Вхід перевіряється з емулятором або на задеплоєному сайті.
+- Service worker не підміняє `/__/*` на `index.html` (`navigateFallbackDenylist`, ADR-016), інакше службові сторінки входу не відкрилися б.
