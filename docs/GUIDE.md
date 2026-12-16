@@ -1,10 +1,10 @@
 # Інструкція
 
-Практичні кроки для власника: встановлення на телефон, локальний запуск з емуляторами, [створення проєкту Firebase](#створення-проєкту-firebase) і [деплой на Netlify](#деплой-на-netlify).
+Практичні кроки для власника: встановлення на телефон, локальний запуск з емуляторами, [створення проєкту Firebase](#створення-проєкту-firebase) і [деплой на Firebase Hosting](#деплой-на-firebase-hosting).
 
 ## Встановлення на телефон
 
-Застосунок встановлюється з браузера, без магазину застосунків. Потрібна адреса застосунку з HTTPS — домен Netlify (див. [Деплой на Netlify](#деплой-на-netlify)). Після першого відкриття з мережею застосунок запускається й без інтернету.
+Застосунок встановлюється з браузера, без магазину застосунків. Адреса застосунку — `https://inventarization-d70af.firebaseapp.com` (див. [Деплой на Firebase Hosting](#деплой-на-firebase-hosting)). Після першого відкриття з мережею застосунок запускається й без інтернету.
 
 ### Android (Chrome)
 
@@ -89,7 +89,7 @@ Chrome може й сам запропонувати встановлення б
 ### Веб-застосунок і конфіг
 
 1. **Project settings** (шестерня) → **General** → **Your apps** → **Add app** → **Web** (`</>`).
-2. Назва — будь-яка (наприклад, «Запаси»). **Firebase Hosting не вмикайте**: хостинг — Netlify.
+2. Назва — будь-яка (наприклад, «Запаси»). Позначку **Firebase Hosting** можна не ставити: Hosting налаштовано в `firebase.json`.
 3. З показаного `firebaseConfig` потрібні 4 значення: `apiKey`, `authDomain`, `projectId`, `appId`. Їх завжди можна знову побачити в **Project settings → Your apps → SDK setup and configuration → Config**.
 
 ### Firestore
@@ -103,14 +103,14 @@ Chrome може й сам запропонувати встановлення б
 1. **Build → Authentication → Get started**.
 2. **Sign-in method → Google → Enable**, оберіть **Project support email** → **Save**.
 
-Щоб вхід через Google працював на сайті Netlify, потрібні ще проксі, `authDomain` і redirect URI — див. [Вхід через Google на Netlify](#вхід-через-google-на-netlify).
+Більше нічого для входу не потрібно: застосунок працює на домені `authDomain` (`inventarization-d70af.firebaseapp.com`), а цей домен Firebase сам додає в **Authentication → Settings → Authorized domains** і в redirect URI OAuth-клієнта (ADR-024). Не видаляйте його звідти.
 
 ### Публікація правил
 
 Правила з `firestore.rules` публікуються вручну після кожної їх зміни (після того, як Firestore створено):
 
 1. Один раз: `npx firebase login` під акаунтом власника проєкту.
-2. `npm run deploy:rules` — публікує лише правила Firestore у проєкт `prod` (`inventarization-d70af`).
+2. `npm run deploy:rules` — публікує лише правила Firestore у проєкт `prod` (`inventarization-d70af`). `npm run deploy` публікує правила разом із застосунком.
 
 Перед публікацією правил проганяйте `npm run test:rules`.
 
@@ -120,60 +120,36 @@ Chrome може й сам запропонувати встановлення б
 2. Заповніть усі змінні з `.env.example` значеннями з конфігу веб-застосунку.
 3. `npm run dev`: застосунок працює з реальними даними.
 
-У `.env.local` лишайте `VITE_FIREBASE_AUTH_DOMAIN=inventarization-d70af.firebaseapp.com` (значення з конфігу Firebase), а не домен Netlify: локально проксі `/__/auth/*` немає, і з доменом Netlify вхід вів би на чужий сайт. Через це на `localhost` вхід через Google з реальним проєктом може не завершитися (ADR-022). Вхід перевіряйте з емуляторами або на сайті Netlify.
+`VITE_FIREBASE_AUTH_DOMAIN` — `inventarization-d70af.firebaseapp.com` (значення з конфігу Firebase). На `localhost` домен застосунку інший, тож вхід через Google з реальним проєктом може не завершитися (ADR-022). Вхід перевіряйте з емуляторами або на задеплоєному застосунку.
 
-## Деплой на Netlify
+## Деплой на Firebase Hosting
 
-Застосунок — статичні файли. Netlify збирає їх з приватного репозиторію GitHub і публікує за HTTPS. Налаштування збірки, SPA-redirect і заголовки кешування — у `netlify.toml`; решту налаштовують в інтерфейсі Netlify один раз. Деплої витрачають кредити безкоштовного тарифу, тому публікується лише `main` (ADR-007).
+Застосунок — статичні файли на Firebase Hosting реального проєкту: `https://inventarization-d70af.firebaseapp.com` (ADR-024). Налаштування (папка `dist`, SPA-rewrite, заголовки кешування) — у секції `hosting` файлу `firebase.json`. Деплой запускається вручну з комп'ютера, CI немає.
 
-### Підключення репозиторію
+1. Один раз: `npx firebase login` під акаунтом власника проєкту.
+2. `.env.local` заповнено (див. [Запуск з реальним проєктом](#запуск-з-реальним-проєктом)): збірка для деплою бере змінні з нього.
+3. Деплойте лише чисту робочу копію гілки `main`: `git status` без змін, перевірки з CLAUDE.md (`npm run fmt`, `lint`, `test`, `build`, `test:rules`) проходять.
+4. `npm run deploy` — збирає застосунок у режимі `deploy` і публікує застосунок та правила Firestore у проєкт `prod`. Якщо в `.env.local` бракує змінної чи конфіг не від проєкту `prod`, збірка зупиниться з поясненням і нічого не опублікує.
+5. Якщо перший деплой повідомляє, що сайту не існує: Firebase Console → **Hosting** → **Get started**, потім `npm run deploy` знову.
 
-1. [Netlify](https://app.netlify.com/) → **Add new project → Import an existing project → GitHub**.
-2. Дайте застосунку Netlify на GitHub доступ до приватного репозиторію `SashaKumeiko/inventarization` (можна лише до нього).
-3. Гілка — `main`. Команду збірки, папку й версію Node Netlify бере з `netlify.toml`: поля не змінюйте.
-4. До першого деплою додайте змінні (розділ нижче). Без них збірка впаде з повідомленням, яких змінних бракує: це навмисна перевірка у `vite.config.ts`.
+Встановлюйте застосунок на телефони лише з `https://inventarization-d70af.firebaseapp.com`, а не з `*.web.app`: там `authDomain` був би стороннім доменом, і вхід на iPhone може не працювати.
 
-### Лише `main`: без deploy previews і branch deploys
+**Не виконуйте `npx firebase use prod`** і не запускайте `firebase deploy` без `--project prod`: типовий проєкт у `.firebaserc` — demo.
 
-**Project configuration → Build & deploy → Continuous deployment → Branches and deploy contexts → Configure**:
+Нова версія з'являється на встановлених застосунках через підказку «Доступна нова версія» (див. [Оновлення](#оновлення)). Попередню версію можна повернути в Firebase Console → **Hosting** → **Release history** → **Rollback**.
 
-- **Production branch:** `main`.
-- **Branch deploys:** **Deploy only the production branch**.
-- **Deploy Previews:** **Don't deploy pull requests**.
+### Перехід з Netlify
 
-Натисніть **Save**. Тепер кожен push у `main` публікує нову версію, інші гілки й pull request не збираються.
-
-### Змінні Firebase
-
-**Project configuration → Environment variables → Add a variable** — ті самі чотири змінні, що в `.env.example`, зі значеннями з `.env.local`.
-
-Область (scope) — щонайменше **Builds**, значення однакові для всіх контекстів. **Не позначайте їх як «Contains secret values»**: конфіг Firebase вбудовується у збірку й видимий у браузері (захищають дані правила Firestore), а сканер секретів Netlify зупинить збірку, знайшовши значення в `dist`. Якщо збірка все одно зупиняється через сканер (він може впізнати ключ `AIza…` сам), додайте змінну `SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES`, значення якої — сам ключ (те саме, що у `VITE_FIREBASE_API_KEY`, рядок `AIza…`). Крайній варіант — вимкнути цю перевірку змінною `SECRETS_SCAN_SMART_DETECTION_ENABLED` зі значенням `false`.
-
-Після зміни змінних перезапустіть збірку: **Deploys → Trigger deploy**.
-
-### Authorized domains у Firebase Auth
-
-Вхід через Google працює лише на доменах зі списку Firebase:
-
-1. Адреса сайту — в Netlify, **Project overview** (вигляду `назва.netlify.app`). Назву можна змінити в **Project configuration → General → Project details → Change project name**: тоді змініть і домен у Firebase.
-2. Firebase Console → **Authentication → Settings → Authorized domains → Add domain** → точний домен `назва.netlify.app`, без `https://`. Шаблони на кшталт `*.netlify.app` Firebase не підтримує.
-
-### Вхід через Google на Netlify
-
-Вхід іде через `signInWithRedirect`, і службові сторінки входу Firebase мають відкриватися з домену застосунку (ADR-022). Для цього три кроки; домен застосунку — `inventarization-tlkv.netlify.app`.
-
-1. **Проксі** вже є в `netlify.toml`: `/__/auth/*` → `https://inventarization-d70af.firebaseapp.com/__/auth/:splat` зі статусом 200. Правило стоїть перед SPA-правилом `/*`: Netlify бере перше правило, що підходить. Змінюючи проєкт Firebase, змініть адресу в правилі. Перевірка після деплою: `https://inventarization-tlkv.netlify.app/__/auth/handler` відкриває порожню сторінку (не застосунок).
-2. **`authDomain`.** Netlify → **Project configuration → Environment variables** → `VITE_FIREBASE_AUTH_DOMAIN` → значення `inventarization-tlkv.netlify.app` (без `https://` і `/`). Потім **Deploys → Trigger deploy**: значення вбудовується під час збірки. Інші змінні не змінюйте.
-3. **Redirect URI.** [Google Cloud Console](https://console.cloud.google.com/), проєкт `inventarization-d70af` → **APIs & Services → Credentials** → **OAuth 2.0 Client IDs** → **Web client (auto created by Google Service)** → **Authorized redirect URIs → Add URI** → `https://inventarization-tlkv.netlify.app/__/auth/handler` → **Save**. Наявний `https://inventarization-d70af.firebaseapp.com/__/auth/handler` не видаляйте: його використовує `npm run dev`. Зміна діє через кілька хвилин.
-
-Домен застосунку має бути й в Authorized domains Firebase (розділ вище). Якщо змінюєте домен Netlify, змініть усі три місця. Помилка `redirect_uri_mismatch` на сторінці Google означає, що бракує кроку 3; «Вхід через Google для цієї адреси не налаштовано» в застосунку — домену немає в Authorized domains.
+Застосунок, установлений з адреси Netlify, не оновлюється на нову адресу сам. На кожному телефоні видаліть старий застосунок і встановіть заново з `https://inventarization-d70af.firebaseapp.com` (див. [Встановлення на телефон](#встановлення-на-телефон)), потім увійдіть знову. Дані зберігаються у Firestore й нікуди не зникають.
 
 ### Перевірка
 
-1. Відкрийте `https://назва.netlify.app`: застосунок відкривається, вхід через Google працює.
+1. Відкрийте `https://inventarization-d70af.firebaseapp.com`: застосунок відкривається, вхід через Google працює. `https://inventarization-d70af.firebaseapp.com/__/auth/handler` відкриває службову сторінку Firebase (порожню чи з повідомленням), а не застосунок.
 2. Встановіть застосунок на Android і iPhone — див. [Встановлення на телефон](#встановлення-на-телефон). На iPhone перевірте вхід саме у встановленому застосунку (AUTH-02):
    1. Запустіть застосунок з іконки на початковому екрані (не з Safari) → **«Увійти через Google»** → оберіть акаунт Google.
    2. Застосунок має повернутися сам і відкрити стартову сторінку, а не лишитися на `/login` чи відкритися в Safari.
    3. Закрийте застосунок повністю (змахніть його з перемикача застосунків) і запустіть знову: вхід зберігся.
    4. Ще раз з `/login`: на сторінці Google закрийте вхід чи поверніться назад — помилки немає, кнопка знову активна.
    5. Те саме на Android у встановленому застосунку (кнопка «Назад» системи замість закриття).
+
+Помилка «Вхід через Google для цієї адреси не налаштовано» в застосунку означає, що домену немає в **Authentication → Settings → Authorized domains**.

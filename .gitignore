@@ -10,6 +10,7 @@ lerna-debug.log*
 *-debug.log
 
 node_modules
+.firebase
 dist
 dist-ssr
 *.local

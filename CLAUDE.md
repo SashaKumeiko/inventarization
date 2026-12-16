@@ -11,7 +11,7 @@
 - Zustand — сховища стану (stores)
 - UI: власні компоненти в `shared/ui`, CSS-модулі + CSS-змінні, іконки `lucide-react`. Без бібліотек компонентів і Tailwind (ADR-011)
 - Oxlint — лінтер (з type-aware правилами), Oxfmt — форматування. ESLint і Prettier не використовуються
-- Хостинг — Netlify (статичні файли)
+- Хостинг — Firebase Hosting (статичні файли, `https://inventarization-d70af.firebaseapp.com`, ADR-024)
 
 ## Команди
 
@@ -25,6 +25,7 @@
 - `npm run icons` — перегенерувати PNG-іконки PWA з `assets/icon.svg` (ADR-016)
 - `npm run test` — Vitest (без Java й емуляторів)
 - `npm run test:rules` — тести на емуляторах Firestore і Auth через `firebase emulators:exec`: `firestore.rules` (`tests/rules/`) і api-модулів (`*.emulator.test.ts`); емулятори запускаються і зупиняються самі; потрібна Java 21+ (ADR-017, ADR-021)
+- `npm run deploy` — зібрати застосунок (режим Vite `deploy`, змінні з `.env.local`; без них збірка падає) і опублікувати його та `firestore.rules` у реальний проєкт через аліас `prod`; потрібен `npx firebase login` (ADR-024)
 - `npm run deploy:rules` — опублікувати `firestore.rules` у реальний проєкт через аліас `prod`; потрібен `npx firebase login` (ADR-020)
 
 Після кожної зміни запускай `npm run fmt`, `npm run lint`, `npm run test` і `npm run build`, а якщо змінено `firestore.rules`, модель даних, `tests/rules/` чи `api/` — ще й `npm run test:rules`. Задача не завершена, поки вони не проходять без помилок і попереджень.
@@ -71,8 +72,7 @@ src/
   test/             # налаштування тестового середовища Vitest (ADR-014)
 firestore.rules     # правила безпеки
 tests/rules/        # тести firestore.rules на емуляторі (npm run test:rules, ADR-017)
-firebase.json       # емулятори (порти); .firebaserc — demo-проєкт demo-inventarization, аліас prod → inventarization-d70af
-netlify.toml        # деплой на Netlify (ADR-020)
+firebase.json       # хостинг (ADR-024), емулятори (порти); .firebaserc — demo-проєкт demo-inventarization, аліас prod → inventarization-d70af
 ```
 
 - Модуль не імпортує внутрішні файли іншого модуля — лише його `index.ts` або `shared/`.

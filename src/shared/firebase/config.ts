@@ -25,7 +25,7 @@ export function readFirebaseEnv(env: Readonly<Record<string, unknown>>) {
   if (missing.length > 0) {
     throw new Error(
       `Firebase не налаштовано: бракує змінних середовища ${missing.join(", ")}. ` +
-        "Задайте їх у .env.local або в змінних середовища Netlify (docs/GUIDE.md); " +
+        "Задайте їх у .env.local (docs/GUIDE.md); " +
         "для емуляторів — `npm run dev:emulators`.",
     );
   }
