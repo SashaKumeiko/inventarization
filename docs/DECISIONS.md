@@ -488,3 +488,23 @@
 - Зміна домену Netlify вимагає змінити `VITE_FIREBASE_AUTH_DOMAIN`, Authorized domains і redirect URI (docs/GUIDE.md).
 - На `localhost` з реальним проєктом (`npm run dev`) проксі немає, і `authDomain` лишається `<project>.firebaseapp.com`: у браузерах із розділеним стороннім сховищем вхід може не завершитися. Вхід перевіряється з емулятором або на задеплоєному сайті.
 - Service worker не підміняє `/__/*` на `index.html` (`navigateFallbackDenylist`, ADR-016), інакше службові сторінки входу не відкрилися б.
+
+## ADR-023 Моменти часу: `Date` у доменних типах, `Timestamp` у Firestore
+
+**Статус:** Прийнято · 2026-12-16
+**Контекст:** HOUSE-01 додає перші доменні типи з моментами часу (`createdAt`, `updatedAt`). CLAUDE.md казав «моменти часу — Timestamp», але `shared/models` не може імпортувати Firebase SDK (ADR-019), а без цього тип `Timestamp` недоступний.
+**Рішення:**
+
+- Доменні типи в `shared/models` зберігають моменти часу як `Date`, у Firestore вони лежать як `Timestamp`.
+- Перетворення — лише в конвертерах `shared/firebase`: `fromFirestore` перевіряє `Timestamp` і повертає `Date`, `toFirestore` пише `serverTimestamp()` для службових полів.
+- Дати без часу, як і раніше, — ISO-рядки `YYYY-MM-DD`.
+
+**Причини:**
+
+- `Date` — стандартний тип без залежностей: моделі, viewmodels і їхні тести не залежать від Firebase.
+- Одне місце перетворення: решта коду не бачить `Timestamp` і не змішує два типи часу.
+
+**Наслідки:**
+
+- CLAUDE.md, розділ «Дані (Firestore)», уточнено.
+- Час, ще не підтверджений сервером, конвертер читає як оцінку (`serverTimestamps: "estimate"`), тож `Date` є завжди.

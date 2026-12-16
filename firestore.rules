@@ -1,12 +1,84 @@
 rules_version = '2';
 
 // Правила безпеки Firestore. Доступ до даних — лише за явними правилами нижче;
-// усе, що не дозволено явно, заборонено. Правила для users, households і items
-// додаються разом із моделлю даних (HOUSE-01, CHEM-01) і тестами в tests/rules/.
+// усе, що не дозволено явно (зокрема видалення і невідомі колекції), заборонено.
+// Тести — tests/rules/ (npm run test:rules). Чому правила саме такі — docs/modules/household.md.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function householdPath(householdId) {
+      return /databases/$(database)/documents/households/$(householdId);
+    }
+
+    // Учасник домогосподарства — uid у memberIds. Для підколекцій домогосподарства (items, CHEM-01).
+    function isMember(householdId) {
+      return isSignedIn() && request.auth.uid in get(householdPath(householdId)).data.memberIds;
+    }
+
+    // Те саме після запису: домогосподарство й профіль створюються одним batch (HOUSE-02).
+    function isMemberAfter(householdId) {
+      return isSignedIn() && request.auth.uid in getAfter(householdPath(householdId)).data.memberIds;
+    }
+
+    // Кожен запис ставить updatedBy = автор і updatedAt = serverTimestamp() (REQ-DATA-05).
+    function isStamped() {
+      return request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    function hasExactly(fields) {
+      return request.resource.data.keys().hasAll(fields)
+        && request.resource.data.keys().hasOnly(fields);
+    }
+
+    function unchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    match /users/{uid} {
+      function isValidProfile() {
+        let data = request.resource.data;
+        return hasExactly(['displayName', 'householdId', 'updatedAt', 'updatedBy'])
+          && data.displayName is string
+          && data.displayName.size() > 0 && data.displayName.size() <= 40
+          && data.householdId is string
+          && isMemberAfter(data.householdId);
+      }
+
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow create, update: if isSignedIn() && request.auth.uid == uid
+        && isValidProfile() && isStamped();
+    }
+
+    match /households/{householdId} {
+      function isValidHousehold() {
+        let data = request.resource.data;
+        return hasExactly(['name', 'ownerId', 'memberIds', 'inviteCode', 'createdAt', 'updatedAt', 'updatedBy'])
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+          && data.inviteCode is string && data.inviteCode.size() <= 32;
+      }
+
+      function isOwnNewHousehold() {
+        return isSignedIn()
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.memberIds == [request.auth.uid]
+          && request.resource.data.createdAt == request.time;
+      }
+
+      function isListedMember() {
+        return isSignedIn() && request.auth.uid in resource.data.memberIds;
+      }
+
+      allow read: if isListedMember();
+      allow create: if isOwnNewHousehold() && isValidHousehold() && isStamped();
+      // Учасник змінює лише назву. Приєднання за кодом (HOUSE-03) — окрема умова через `||`.
+      allow update: if isListedMember()
+        && unchanged(['ownerId', 'memberIds', 'inviteCode', 'createdAt'])
+        && isValidHousehold() && isStamped();
     }
   }
 }

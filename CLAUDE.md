@@ -122,7 +122,7 @@ netlify.toml        # деплой на Netlify (ADR-020)
 - Кожен документ має `updatedAt` (serverTimestamp) і `updatedBy` (uid).
 - Конфлікти: перемагає остання зміна. Оновлюй лише змінені поля (`updateDoc`), а не весь документ, щоб одночасні зміни різних полів не затирали одна одну.
 - Офлайн: `initializeFirestore` з `persistentLocalCache` і `persistentMultipleTabManager`. Запис не чекає підтвердження сервера — інтерфейс оновлюється одразу.
-- Дати без часу — ISO-рядки `YYYY-MM-DD`; моменти часу — Timestamp.
+- Дати без часу — ISO-рядки `YYYY-MM-DD`; моменти часу — `Timestamp` у Firestore і `Date` у доменних типах (перетворюють конвертери, ADR-023).
 - Статуси — тип-об'єднання `'ok' | 'low' | 'urgent'`, без «магічних» рядків у коді.
 - Не зберігай у Firestore похідні значення (прострочено/не прострочено) — їх рахує viewmodel.
 
