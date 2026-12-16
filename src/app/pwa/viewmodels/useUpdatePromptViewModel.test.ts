@@ -1,18 +1,16 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uk } from "../../../shared/i18n/uk.ts";
-import { serviceWorkerApi, type ServiceWorkerControl } from "../api/serviceWorkerApi.ts";
 import { useUpdateStore } from "../stores/updateStore.ts";
 import { useUpdatePromptViewModel } from "./useUpdatePromptViewModel.ts";
 
-// Справжня реєстрація SW у тестах не потрібна: підміняємо шар api.
-vi.mock("../api/serviceWorkerApi.ts", () => ({
-  serviceWorkerApi: {
-    register: vi.fn<(onNeedRefresh: () => void) => ServiceWorkerControl>(),
-  },
-}));
+// Справжня реєстрація SW у тестах не потрібна: підміняємо шар api. Сам api не імпортуємо —
+// viewmodel не залежить від api навіть у тестах (ADR-019), тож мок створюється у vi.hoisted.
+const register = vi.hoisted(() =>
+  vi.fn<(onNeedRefresh: () => void) => { activateUpdate: () => Promise<void> }>(),
+);
+vi.mock("../api/serviceWorkerApi.ts", () => ({ serviceWorkerApi: { register } }));
 
-const register = vi.mocked(serviceWorkerApi.register);
 const activateUpdate = vi.fn<() => Promise<void>>();
 let onNeedRefresh: (() => void) | undefined;
 

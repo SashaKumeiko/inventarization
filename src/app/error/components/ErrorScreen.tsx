@@ -1,5 +1,5 @@
 import { Button } from "../../../shared/ui/Button.tsx";
-import { UpdatePrompt } from "../../pwa/components/UpdatePrompt.tsx";
+import { UpdatePrompt } from "../../pwa/index.ts";
 import styles from "./ErrorScreen.module.css";
 import { useErrorScreenViewModel } from "../viewmodels/useErrorScreenViewModel.ts";
 

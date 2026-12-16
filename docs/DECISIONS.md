@@ -114,7 +114,7 @@
 **Наслідки:**
 
 - Правил менше, ніж в екосистемі ESLint.
-- Конфіги лежать у `.oxlintrc.json` і `.oxfmtrc.json`. Вимикати правила можна лише з поясненням поруч.
+- Конфіги лежать у `.oxlintrc.json` (змінено ADR-019: `oxlint.config.ts`) і `.oxfmtrc.json`. Вимикати правила можна лише з поясненням поруч.
 - Якщо type-aware режим поводиться нестабільно, обхідне рішення фіксуємо окремим ADR.
 
 ## ADR-007 Netlify з приватного репозиторію
@@ -347,7 +347,7 @@
 - Емулятори підключаються лише в режимі Vite `emulators` (`import.meta.env.MODE === "emulators"` у `firebase.ts`). Vite підставляє `MODE` під час збірки, тож у production-збірці (типовий режим) гілки з емуляторами немає взагалі. Режим `emulators` (`npm run dev:emulators`, `npm run build -- --mode emulators`) бере закомічений `.env.emulators` з несекретними demo-значеннями, а `.env.local` (шаблон `.env.example`, не комітиться) лишається для реального проєкту. `.env.emulators` має вищий пріоритет за `.env.local`, тому в режимі емуляторів застосунок не звернеться до реального проєкту.
 - Demo-проєкт `demo-inventarization` (`.firebaserc`, `.env.emulators`). З префіксом `demo-` емулятори не потребують входу у Firebase і не звертаються до справжніх сервісів. Порти: Auth 9099, Firestore 8080, UI 4000 на `127.0.0.1` (`firebase.json`; адреси у `firebase.ts` мають з ними збігатися). Банер емулятора Auth вимкнено, бо він закриває нижню навігацію.
 - Тести правил — окремий набір: `tests/rules/*.test.ts`, конфіг `vitest.rules.config.ts` (середовище `node`, файли по черзі). `npm run test:rules` запускає їх через `firebase emulators:exec --only firestore`: емулятор стартує і зупиняється сам, а `projectId` і адресу тести беруть зі змінних, які задає `emulators:exec`. `npm run test` їх не запускає.
-- `firebase-tools` — dev-залежність (`^15`), глобальний CLI не потрібен. У тестах правил `vitest/expect-expect` зараховує `assertFails`/`assertSucceeds` як перевірки (`overrides` у `.oxlintrc.json`).
+- `firebase-tools` — dev-залежність (`^15`), глобальний CLI не потрібен. У тестах правил `vitest/expect-expect` зараховує `assertFails`/`assertSucceeds` як перевірки (`overrides` у конфігу Oxlint, ADR-019).
 - Firebase SDK у збірці — один окремий чанк `firebase` (~620 kB). `chunkSizeWarningLimit` піднято до 650 kB: найбільша частина SDK — `@firebase/firestore` з офлайн-кешем, а Firestore Lite офлайн-кешу не має (REQ-OFF-03).
 
 **Причини:**
@@ -397,3 +397,29 @@
 - `ModuleContext` має лише `householdId`. Інші поля (наприклад, `uid`) додаються, коли їх потребує модуль.
 - Порядок секцій налаштувань змінюється порядком записів в `appModules`.
 - Перші екрани без панелі (вхід, онбординг) отримають підказку оновлення без змін у `app/pwa/`.
+
+## ADR-019 Межі шарів і модулів перевіряє Oxlint
+
+**Статус:** Прийнято · 2026-12-16
+**Контекст:** Правило шарів `components → viewmodels → stores → api → shared/firebase` (ADR-005) і межі модулів трималися лише на уважності агентів (SETUP-10). В Oxlint 1.97 опції `no-restricted-imports` в `overrides` замінюють верхньорівневі, а не доповнюють їх: з кількох override для файлу діє останній. Тож кожен набір має повторювати заборону ручної мемоізації React (ADR-013) і спільні межі, а в JSON-конфігу це копії тих самих блоків.
+**Рішення:**
+
+- Конфіг Oxlint — `oxlint.config.ts` (`defineConfig` з пакета `oxlint`) замість `.oxlintrc.json`. Кожна заборона — константа, записана один раз. `restrictImports()` збирає з них набір для override і завжди додає заборону React, межу модулів і заборону імпорту `app/`.
+- Фічі `app/` (наприклад, `app/pwa/`) імпортують одна одну, як і модулі, лише через свій `index.ts`.
+- Правила; повідомлення українською з посиланням на розділ CLAUDE.md:
+  - компонент не імпортує `stores` і `api`; viewmodel — `api` і `components`; store — `viewmodels` і `components`; `api` — `stores`, `viewmodels` і `components`;
+  - `firebase`, `firebase/**`, `@firebase/**` і `virtual:pwa-register` — лише в `**/api/**`, `src/shared/firebase/**` і `tests/rules/**`;
+  - шлях угору (`../`) у шар (`api|stores|viewmodels|components`) іншої папки заборонено всюди: інший модуль чи фіча `app/` — лише через `index.ts`;
+  - модулі й `shared/` не імпортують `app/`, `shared/` не імпортує `modules/`.
+- Тести підлягають тим самим правилам: тест viewmodel підміняє api через `vi.mock` і `vi.hoisted`, не імпортуючи api.
+
+**Причини:**
+
+- Лінтер ловить порушення під час `npm run lint` без нових залежностей.
+- У TS-конфігу кожна заборона записана один раз, а не скопійована в кожен override. Структуру конфігу перевіряє `tsc -b` (`tsconfig.node.json`).
+
+**Наслідки:**
+
+- Порядок overrides важливий: `src/shared/firebase/**` стоїть після `src/shared/**`.
+- Перевірка йде за рядком імпорту, а не за розв'язаним шляхом. Файли в корені модуля, крім `index.ts`, і в корені `app/` правила шарів не захищають. Імпорти без `../` (`main.tsx`, корінь `app/`) межу модулів не перевіряють. Шар з іншою назвою — зміна regex.
+- Конфіг на TypeScript потребує Node ≥ 22.18 (у проєкті 26).
