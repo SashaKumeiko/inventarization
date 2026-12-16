@@ -241,7 +241,7 @@
 
 ## SETUP-10 Межі шарів перевіряє лінтер
 
-**Статус:** ⬜ не почато
+**Статус:** ✅ готово
 
 **Залежить від:** SETUP-09
 
@@ -251,13 +251,13 @@
 
 **Критерії готовності:**
 
-- [ ] `.oxlintrc.json` (`overrides` + `no-restricted-imports` з `patterns`): `components` не імпортують `stores` і `api`; `viewmodels` не імпортують `api`; `stores` не імпортують `viewmodels` і `components`
-- [ ] `firebase/*` і `virtual:pwa-register` імпортуються лише з `**/api/**` і `shared/firebase/**`; виняток для `firebase/*` — `tests/rules/**`
-- [ ] Модуль імпортує інший модуль лише через його `index.ts`; `shared/` не імпортує `modules/` і `app/`
-- [ ] Повідомлення правил українською з посиланням на CLAUDE.md
-- [ ] Перевірено вручну на тимчасових файлах, що кожне правило спрацьовує (файли видалено)
-- [ ] `npm run fmt`, `lint`, `test`, `build` проходять
-- [ ] Оновлено статус тікета
+- [x] `oxlint.config.ts` (`overrides` + `no-restricted-imports` з `patterns`): `components` не імпортують `stores` і `api`; `viewmodels` не імпортують `api`; `stores` не імпортують `viewmodels` і `components`
+- [x] `firebase/*` і `virtual:pwa-register` імпортуються лише з `**/api/**` і `shared/firebase/**`; виняток для `firebase/*` — `tests/rules/**`
+- [x] Модуль імпортує інший модуль лише через його `index.ts`; `shared/` не імпортує `modules/` і `app/`
+- [x] Повідомлення правил українською з посиланням на CLAUDE.md
+- [x] Перевірено вручну на тимчасових файлах, що кожне правило спрацьовує (файли видалено)
+- [x] `npm run fmt`, `lint`, `test`, `build` проходять
+- [x] Оновлено статус тікета
 
 ---
 
