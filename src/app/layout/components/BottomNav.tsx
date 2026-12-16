@@ -1,10 +1,10 @@
 import { NavLink } from "react-router";
-import type { NavItem } from "../registry/types.ts";
+import type { NavEntry } from "../../registry/types.ts";
 import styles from "./BottomNav.module.css";
 
 interface BottomNavProps {
   ariaLabel: string;
-  items: readonly NavItem[];
+  items: readonly NavEntry[];
 }
 
 /**
@@ -15,9 +15,9 @@ export function BottomNav({ ariaLabel, items }: BottomNavProps) {
   return (
     <nav className={styles.nav} aria-label={ariaLabel}>
       <ul className={styles.list}>
-        {items.map(({ moduleId, path, label, icon: Icon, end }) => (
-          <li key={moduleId} className={styles.item}>
-            <NavLink to={path} end={end} className={styles.link}>
+        {items.map(({ path, label, icon: Icon }) => (
+          <li key={path} className={styles.item}>
+            <NavLink to={path} className={styles.link}>
               <span className={styles.iconWrap}>
                 <Icon className={styles.icon} aria-hidden="true" />
               </span>
