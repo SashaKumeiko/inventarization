@@ -1,4 +1,4 @@
-import { type Auth, onAuthStateChanged, type User } from "firebase/auth";
+import { type Auth, onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { getFirebase } from "../../../shared/firebase/firebase.ts";
 import type { AuthUser } from "../../../shared/models/authUser.ts";
 
@@ -8,6 +8,11 @@ export interface AuthApi {
    * при кожному вході й виході. Повертає функцію відписки.
    */
   subscribe: (onChange: (user: AuthUser | null) => void) => () => void;
+  /**
+   * Вихід з акаунта; новий стан (`null`) приходить через `subscribe`. Відхиляється невизначеною
+   * помилкою Firebase, яку викликач показує загальним текстом (свідомий виняток із доменних типів).
+   */
+  signOut: () => Promise<void>;
 }
 
 function toAuthUser(user: User): AuthUser {
@@ -21,6 +26,7 @@ export function createAuthApi(auth: Auth): AuthApi {
       onAuthStateChanged(auth, (user) => {
         onChange(user ? toAuthUser(user) : null);
       }),
+    signOut: () => signOut(auth),
   };
 }
 

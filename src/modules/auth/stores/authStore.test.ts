@@ -5,7 +5,8 @@ import { useAuthStore } from "./authStore.ts";
 
 // Firebase у тесті не потрібен: підміняємо api і викликаємо його колбек самі.
 const subscribe = vi.hoisted(() => vi.fn<AuthApi["subscribe"]>(() => () => {}));
-vi.mock("../api/authApi.ts", () => ({ getAuthApi: () => ({ subscribe }) }));
+const signOut = vi.hoisted(() => vi.fn<AuthApi["signOut"]>(() => Promise.resolve()));
+vi.mock("../api/authApi.ts", () => ({ getAuthApi: () => ({ subscribe, signOut }) }));
 
 const olia: AuthUser = { uid: "u1", email: "olia@example.com", displayName: "Оля" };
 
@@ -46,5 +47,11 @@ describe("authStore", () => {
     useAuthStore.getState().start();
 
     expect(subscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("signOut викликає вихід в api", async () => {
+    await useAuthStore.getState().signOut();
+
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,9 +1,10 @@
 import styles from "./SettingsScreen.module.css";
+import { SignOutSection } from "./SignOutSection.tsx";
 import { useSettingsViewModel } from "../viewmodels/useSettingsViewModel.ts";
 
-/** Екран «Налаштування» оболонки: секції модулів одна під одною (ADR-018). */
+/** Екран «Налаштування» оболонки: секції модулів одна під одною і вихід з акаунта (ADR-018). */
 export function SettingsScreen() {
-  const { title, documentTitle, emptyText, sections } = useSettingsViewModel();
+  const { title, documentTitle, emptyText, sections, signOutView } = useSettingsViewModel();
 
   return (
     <section className={styles.screen}>
@@ -14,6 +15,7 @@ export function SettingsScreen() {
       ) : (
         sections.map(({ id, Component }) => <Component key={id} />)
       )}
+      <SignOutSection {...signOutView} />
     </section>
   );
 }

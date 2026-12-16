@@ -15,9 +15,11 @@ interface AuthState {
   unsubscribe: (() => void) | null;
   /**
    * Підписується на стан входу на весь час роботи застосунку; повторний виклик нічого не робить.
-   * Викликається один раз із `main.tsx`. Вихід (AUTH-05) прийде через ту саму підписку.
+   * Викликається один раз із `main.tsx`. Вихід прийде через ту саму підписку.
    */
   start: () => void;
+  /** Вихід з акаунта; `signedOut` прийде через підписку `start`. */
+  signOut: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
@@ -34,4 +36,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     });
     set({ unsubscribe });
   },
+
+  signOut: () => getAuthApi().signOut(),
 }));

@@ -10,7 +10,8 @@ import type { AppModule } from "./registry/types.ts";
 import { appRoutes } from "./routes.tsx";
 
 // Оболонку перевіряємо на тестових модулях: екран входу без нижньої панелі, екран учасника
-// з пунктом на панелі й екран, що падає.
+// з пунктом на панелі й екран, що падає. `calls` записує скидання модулів і вихід.
+const calls = vi.hoisted((): string[] => []);
 vi.mock("./registry/appModules.ts", async () => {
   const { List } = await import("lucide-react");
   const appModules: AppModule[] = [
@@ -24,6 +25,7 @@ vi.mock("./registry/appModules.ts", async () => {
       routes: [{ path: "/items", access: "member", Component: () => "Екран позицій" }],
       nav: { path: "/items", label: "Позиції", icon: List, order: 10 },
       settingsSection: () => "Секція коду",
+      reset: () => calls.push("reset items"),
     },
     {
       id: "broken",
@@ -58,6 +60,8 @@ beforeEach(() => {
 
 afterEach(() => {
   useUpdateStore.setState(useUpdateStore.getInitialState(), true);
+  useAuthStore.setState(useAuthStore.getInitialState(), true);
+  calls.length = 0;
   vi.restoreAllMocks();
 });
 
@@ -115,6 +119,40 @@ describe("оболонка застосунку", () => {
 
     screen.getByRole("heading", { level: 1, name: uk.settings.title });
     expect(document.body.textContent).toMatch(/Секція профілю.*Секція коду/);
+  });
+
+  it("«Вийти» з підтвердженням скидає модулі, потім виходить; «Назад» не повертає до даних", async () => {
+    // Вихід без Firebase: як справжній api, повідомляємо signedOut після signOut.
+    useAuthStore.setState({
+      signOut: async () => {
+        calls.push("signOut");
+        useAuthStore.setState({ status: "signedOut", user: null });
+      },
+    });
+    const router = createMemoryRouter(appRoutes, {
+      initialEntries: ["/items", "/settings"],
+      initialIndex: 1,
+    });
+    render(<RouterProvider router={router} />);
+
+    fireEvent.click(screen.getByRole("button", { name: uk.settings.signOut }));
+    screen.getByText(uk.settings.signOutQuestion);
+    expect(calls).toEqual([]);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: uk.settings.signOutConfirm }));
+    });
+
+    expect(calls).toEqual(["reset items", "signOut"]);
+    screen.getByText("Екран входу");
+    // Без `from`: після наступного входу відкриється стартова сторінка, а не «Налаштування».
+    expect(router.state.location).toMatchObject({ pathname: LOGIN_PATH, search: "" });
+
+    await act(() => router.navigate(-1));
+
+    expect(screen.queryByText("Екран позицій")).toBeNull();
+    screen.getByText("Екран входу");
+    expect(router.state.location.pathname).toBe(LOGIN_PATH);
   });
 
   it("підказка оновлення видна на маршруті без нижньої панелі", () => {

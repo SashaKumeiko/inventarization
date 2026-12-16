@@ -1,10 +1,5 @@
 import { deleteApp, initializeApp } from "firebase/app";
-import {
-  connectAuthEmulator,
-  createUserWithEmailAndPassword,
-  getAuth,
-  signOut,
-} from "firebase/auth";
+import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "../../../shared/models/authUser.ts";
 import { createAuthApi } from "./authApi.ts";
@@ -27,9 +22,10 @@ afterAll(async () => {
 });
 
 describe("authApi на емуляторі", () => {
-  it("subscribe повідомляє вхід і вихід доменним AuthUser, а не об'єктом Firebase", async () => {
+  it("subscribe повідомляє вхід доменним AuthUser і вихід після signOut", async () => {
+    const api = createAuthApi(auth);
     const changes: (AuthUser | null)[] = [];
-    const unsubscribe = createAuthApi(auth).subscribe((user) => changes.push(user));
+    const unsubscribe = api.subscribe((user) => changes.push(user));
 
     await vi.waitFor(() => {
       expect(changes).toEqual([null]);
@@ -43,7 +39,7 @@ describe("authApi на емуляторі", () => {
     // toStrictEqual відрізняє простий об'єкт від екземпляра класу Firebase User.
     expect(changes[1]).toStrictEqual({ uid: user.uid, email, displayName: null });
 
-    await signOut(auth);
+    await api.signOut();
     await vi.waitFor(() => {
       expect(changes).toHaveLength(3);
     });
