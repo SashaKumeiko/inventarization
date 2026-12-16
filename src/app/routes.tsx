@@ -1,15 +1,42 @@
 import { Navigate, type RouteObject } from "react-router";
-import { AppLayout } from "./layout/AppLayout.tsx";
+import { AccessGate } from "./access/components/AccessGate.tsx";
+import { AppLayout } from "./layout/components/AppLayout.tsx";
+import { RootLayout } from "./layout/components/RootLayout.tsx";
+import { BOTTOM_NAV_ROUTE_ID, SETTINGS_PATH, START_PATH } from "./paths.ts";
 import { appModules } from "./registry/appModules.ts";
-import { collectRoutes } from "./registry/routes.ts";
+import type { AccessLevel } from "./registry/types.ts";
+import { SettingsScreen } from "./settings/components/SettingsScreen.tsx";
+
+function moduleRoutes(access: AccessLevel): RouteObject[] {
+  return appModules.flatMap((module) => module.routes).filter((route) => route.access === access);
+}
 
 /**
- * Дерево маршрутів: усі маршрути модулів вкладені в загальний макет.
- * Невідома адреса веде на головну, а не на технічну сторінку 404.
+ * Дерево маршрутів (ADR-018): кореневий макет з підказкою оновлення; під ним маршрути за
+ * рівнями доступу. Екрани учасника — у макеті з нижньою панеллю, решта — без неї.
+ * `/` і невідома адреса ведуть на стартову сторінку.
  */
 export const appRoutes: RouteObject[] = [
   {
-    Component: AppLayout,
-    children: [...collectRoutes(appModules), { path: "*", element: <Navigate to="/" replace /> }],
+    Component: RootLayout,
+    children: [
+      { index: true, element: <Navigate to={START_PATH} replace /> },
+      { element: <AccessGate access="public" />, children: moduleRoutes("public") },
+      { element: <AccessGate access="signedIn" />, children: moduleRoutes("signedIn") },
+      {
+        element: <AccessGate access="member" />,
+        children: [
+          {
+            id: BOTTOM_NAV_ROUTE_ID,
+            Component: AppLayout,
+            children: [
+              ...moduleRoutes("member"),
+              { path: SETTINGS_PATH, Component: SettingsScreen },
+            ],
+          },
+        ],
+      },
+      { path: "*", element: <Navigate to={START_PATH} replace /> },
+    ],
   },
 ];

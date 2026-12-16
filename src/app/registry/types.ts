@@ -1,9 +1,24 @@
 import type { LucideIcon } from "lucide-react";
-import type { RouteObject } from "react-router";
+import type { ComponentType } from "react";
 
-/** Пункт нижньої навігації, як його описує модуль. */
-interface ModuleNavEntry {
-  /** Шлях, на який веде пункт; має збігатися з одним із маршрутів модуля. */
+/**
+ * Стан користувача, якому показується маршрут: `public` — гість, що не увійшов (вхід);
+ * `signedIn` — увійшов, але не має домогосподарства (онбординг); `member` — учасник
+ * домогосподарства. Маршрут бачить лише користувач саме в цьому стані. Маршрути `member`
+ * показуються з нижньою панеллю, решта — без неї.
+ */
+export type AccessLevel = "public" | "signedIn" | "member";
+
+/** Екран модуля за абсолютною адресою `path` (наприклад, `/chemicals/:itemId`). */
+export interface ModuleRoute {
+  path: string;
+  access: AccessLevel;
+  Component: ComponentType;
+}
+
+/** Пункт нижньої навігації. */
+export interface NavEntry {
+  /** Адреса маршруту рівня `member`. */
   path: string;
   /** Підпис з `shared/i18n/uk.ts`. */
   label: string;
@@ -12,22 +27,23 @@ interface ModuleNavEntry {
   order: number;
 }
 
+/** Що отримує модуль, коли відоме домогосподарство користувача. */
+export interface ModuleContext {
+  householdId: string;
+}
+
 /**
- * Опис модуля для оболонки застосунку (ADR-015): його маршрути і, за потреби,
- * пункт нижньої навігації. Маршрути вкладаються в загальний макет з панеллю.
+ * Опис модуля для оболонки застосунку (ADR-015, ADR-018). Запис робиться в `app/`,
+ * екрани й функції беруться з `index.ts` модуля: модулі не імпортують `app/`.
  */
 export interface AppModule {
   id: string;
-  routes: RouteObject[];
-  nav?: ModuleNavEntry;
-}
-
-/** Готовий пункт нижньої панелі для відображення. */
-export interface NavItem {
-  moduleId: string;
-  path: string;
-  label: string;
-  icon: LucideIcon;
-  /** Активний лише при точному збігу шляху (для `/`, інакше він активний завжди). */
-  end: boolean;
+  routes: ModuleRoute[];
+  nav?: NavEntry;
+  /** Секція екрана «Налаштування» з власним заголовком; секції йдуть у порядку реєстрації. */
+  settingsSection?: ComponentType;
+  /** Запуск підписок, коли відомий `householdId`. */
+  start?: (context: ModuleContext) => void;
+  /** Відписка й очищення стану при виході з акаунта. */
+  reset?: () => void;
 }

@@ -29,7 +29,7 @@ function mockViewModel(overrides: Partial<UpdatePromptViewModel> = {}): UpdatePr
 describe("UpdatePrompt", () => {
   it("дотик до «Оновити» викликає onUpdate", () => {
     const viewModel = mockViewModel();
-    render(<UpdatePrompt />);
+    render(<UpdatePrompt aboveBottomNav={false} />);
 
     screen.getByText(uk.update.available);
     fireEvent.click(screen.getByRole("button", { name: uk.update.action }));
@@ -40,7 +40,7 @@ describe("UpdatePrompt", () => {
 
   it("прихована підказка не має кнопок", () => {
     mockViewModel({ visible: false });
-    render(<UpdatePrompt />);
+    render(<UpdatePrompt aboveBottomNav={false} />);
 
     expect(screen.queryByRole("button")).toBeNull();
   });
