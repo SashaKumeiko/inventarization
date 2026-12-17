@@ -1,6 +1,6 @@
 # Модуль: Домогосподарство (`household`)
 
-**Статус модуля:** 🔄 в роботі (HOUSE-01…02 ✅; HOUSE-03 🔄 — лишилася ручна перевірка двох акаунтів)
+**Статус модуля:** 🔄 в роботі (HOUSE-01…03 ✅; далі HOUSE-04)
 **Вимоги:** REQ-DATA-01, REQ-DATA-04, REQ-DATA-05, REQ-SEC-01, REQ-TEST-04, REQ-HOUSE-01…03; REQ-HOUSE-04 ⏸
 **Тікети:** HOUSE-01 … HOUSE-04 у MVP; HOUSE-05 ⏸ ([TICKETS.md](../TICKETS.md), виконані — [TICKETS-DONE.md](../TICKETS-DONE.md))
 
