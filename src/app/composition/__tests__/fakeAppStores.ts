@@ -1,6 +1,7 @@
 import { type AuthApi, AuthMapper, AuthStore } from "../../../modules/auth/composition.ts";
 import {
   HouseholdCreationService,
+  HouseholdJoiningService,
   HouseholdMapper,
   HouseholdStore,
 } from "../../../modules/household/composition.ts";
@@ -79,6 +80,8 @@ export function createFakeAppStores(
         updatedBy: "u1",
       });
     },
+    getInvite: async () => null,
+    joinHouseholdBatch: async () => {},
   };
   const householdMapper = new HouseholdMapper();
   const setSignedIn = (signedIn: boolean) => {
@@ -110,6 +113,7 @@ export function createFakeAppStores(
       householdApi,
       householdMapper,
       new HouseholdCreationService(householdApi),
+      new HouseholdJoiningService(householdApi, householdMapper),
     ),
     update: new UpdateStore({
       register: (callback) => {

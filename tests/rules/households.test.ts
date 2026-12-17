@@ -7,7 +7,7 @@ import {
   household,
   newHousehold,
   newInvite,
-  newProfile,
+  createUserProfileData,
   past,
   profile,
   seed,
@@ -50,6 +50,25 @@ describe("households: читання", () => {
 // bob створює нове домогосподарство h2 одним batch із запрошенням і профілем (ADR-029).
 const create = (docs?: Parameters<typeof createHousehold>[2]) => createHousehold("bob", "h2", docs);
 const withHousehold = (fields: object) => ({ household: { ...newHousehold("bob"), ...fields } });
+// Mirrors the allowed membership update plus the joining user's profile in one atomic batch.
+const commitJoinBatch = (
+  uid: string,
+  householdId: string,
+  displayName = "Оля",
+  includeProfile = true,
+): Promise<void> => {
+  const client = db(uid);
+  const batch = client.batch();
+  batch.update(client.doc(`households/${householdId}`), {
+    memberIds: arrayUnion(uid),
+    updatedAt: serverTimestamp(),
+    updatedBy: uid,
+  });
+  if (includeProfile) {
+    batch.set(client.doc(`users/${uid}`), createUserProfileData(uid, householdId, displayName));
+  }
+  return batch.commit();
+};
 
 describe("households: створення", () => {
   it("користувач без профілю створює домогосподарство, запрошення й профіль одним batch", async () => {
@@ -64,7 +83,7 @@ describe("households: створення", () => {
 
   it("запрошення й профіль мають вести саме до нового домогосподарства", async () => {
     await assertFails(create({ invite: newInvite("bob", "h1") }));
-    await assertFails(create({ profile: newProfile("bob", "h1") }));
+    await assertFails(create({ profile: createUserProfileData("bob", "h1") }));
     // Запрошення не за кодом домогосподарства.
     await assertFails(create({ inviteCode: "ZZZZ9999" }));
   });
@@ -147,6 +166,37 @@ describe("households: оновлення і видалення", () => {
     await assertFails(ref.update({ name: 42, ...stamp("alice") }));
     await assertFails(ref.update({ name: "", ...stamp("alice") }));
     await assertFails(ref.update({ name: "д".repeat(61), ...stamp("alice") }));
+  });
+
+  it("приєднання за запрошенням додає лише самого користувача разом із його профілем", async () => {
+    await assertSucceeds(commitJoinBatch("bob", "h1", "Тарас"));
+    await assertSucceeds(db("bob").doc("households/h1").get());
+    await assertSucceeds(db("bob").doc("users/bob").get());
+  });
+
+  it("не приєднує без атомарного профілю і не дозволяє додати зайвого учасника", async () => {
+    await assertFails(commitJoinBatch("bob", "h1", "Тарас", false));
+    const client = db("bob");
+    const batch = client.batch();
+    batch.update(client.doc("households/h1"), {
+      memberIds: ["alice", "bob", "carol"],
+      updatedAt: serverTimestamp(),
+      updatedBy: "bob",
+    });
+    batch.set(client.doc("users/bob"), createUserProfileData("bob", "h1"));
+    await assertFails(batch.commit());
+  });
+
+  it("учасник з профілем не може приєднатися до другого домогосподарства (OUT-02)", async () => {
+    await seed({
+      "households/h1": household("alice"),
+      "invites/ABCD2345": { ...newInvite("alice", "h1"), updatedAt: past },
+      "users/alice": profile("alice", "h1"),
+      "households/h2": household("carol", "HJKL2345"),
+      "invites/HJKL2345": { ...newInvite("carol", "h2"), updatedAt: past },
+      "users/carol": profile("carol", "h2"),
+    });
+    await assertFails(commitJoinBatch("alice", "h2"));
   });
 
   it("оновлення без updatedBy = автор і серверного часу заборонене", async () => {

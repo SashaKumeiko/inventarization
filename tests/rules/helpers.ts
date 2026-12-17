@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { serverTimestamp, Timestamp } from "firebase/firestore";
+import { serverTimestamp, Timestamp, type FieldValue } from "firebase/firestore";
 import { afterAll, beforeAll } from "vitest";
 
 let testEnv: RulesTestEnvironment;
@@ -50,8 +50,13 @@ export const newHousehold = (uid: string, inviteCode = NEW_INVITE_CODE) => ({
   ...stamp(uid),
 });
 
-export const newProfile = (uid: string, householdId: string) => ({
-  displayName: "Оля",
+/** Builds profile fields for seeded documents and atomic join/create batches in rules tests. */
+export const createUserProfileData = (
+  uid: string,
+  householdId: string,
+  displayName = "Оля",
+): { displayName: string; householdId: string; updatedAt: FieldValue; updatedBy: string } => ({
+  displayName,
   householdId,
   ...stamp(uid),
 });
@@ -67,7 +72,7 @@ export const household = (uid: string, inviteCode = "ABCD2345") => ({
 
 /** Профіль учасника `householdId`, записаний раніше: для `seed`. */
 export const profile = (uid: string, householdId: string) => ({
-  ...newProfile(uid, householdId),
+  ...createUserProfileData(uid, householdId),
   updatedAt: past,
 });
 
@@ -92,7 +97,7 @@ export function createHousehold(uid: string, householdId: string, docs: Househol
     batch.set(client.doc(`invites/${inviteCode}`), docs.invite ?? newInvite(uid, householdId));
   }
   if (docs.profile !== null) {
-    batch.set(client.doc(`users/${uid}`), docs.profile ?? newProfile(uid, householdId));
+    batch.set(client.doc(`users/${uid}`), docs.profile ?? createUserProfileData(uid, householdId));
   }
   return batch.commit();
 }

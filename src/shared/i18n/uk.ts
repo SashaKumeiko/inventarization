@@ -45,7 +45,11 @@ export const uk = {
     householdNameTooLong: "Назва має містити не більше 60 символів.",
     joinDocumentTitle: "Приєднання · Домашні запаси",
     joinTitle: "Приєднання за кодом",
-    joinComingSoon: "Приєднання за кодом буде доступне в наступному оновленні.",
+    inviteCodeLabel: "Код запрошення",
+    joining: "Приєднуємося…",
+    joinSuccess: "Ви приєдналися до домогосподарства.",
+    inviteNotFound: "Код не знайдено",
+    joinAction: "Приєднатися",
     backToOnboarding: "Назад до створення домогосподарства",
   },
   chemicals: {

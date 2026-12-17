@@ -6,7 +6,7 @@ import { uk } from "../../shared/i18n/uk.ts";
 import { App } from "../App.tsx";
 import {
   JOIN_PATH,
-  JoinEntryScreen,
+  JoinScreen,
   ONBOARDING_PATH,
   OnboardingScreen,
 } from "../../modules/household/index.ts";
@@ -30,7 +30,7 @@ const modules: AppModule[] = [
     id: "household",
     routes: [
       { path: ONBOARDING_PATH, access: "signedIn", Component: OnboardingScreen },
-      { path: JOIN_PATH, access: "signedIn", Component: JoinEntryScreen },
+      { path: JOIN_PATH, access: "signedIn", Component: JoinScreen },
     ],
   },
   {

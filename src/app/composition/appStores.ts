@@ -2,6 +2,7 @@ import { AuthApi, AuthMapper, AuthStore } from "../../modules/auth/composition.t
 import {
   HouseholdApi,
   HouseholdCreationService,
+  HouseholdJoiningService,
   HouseholdMapper,
   HouseholdStore,
 } from "../../modules/household/composition.ts";
@@ -21,12 +22,14 @@ export interface AppStores {
  */
 export function createAppStores(firebase: FirebaseServices): AppStores {
   const householdApi = new HouseholdApi(firebase.db);
+  const householdMapper = new HouseholdMapper();
   return {
     auth: new AuthStore(new AuthApi(firebase.auth), new AuthMapper()),
     household: new HouseholdStore(
       householdApi,
-      new HouseholdMapper(),
+      householdMapper,
       new HouseholdCreationService(householdApi),
+      new HouseholdJoiningService(householdApi, householdMapper),
     ),
     update: new UpdateStore(new ServiceWorkerApi()),
   };

@@ -77,7 +77,27 @@ service cloud.firestore {
         let data = request.resource.data;
         return hasExactly(['name', 'ownerId', 'memberIds', 'inviteCode', 'createdAt', 'updatedAt', 'updatedBy'])
           && data.name is string && data.name.trim().size() > 0 && data.name.size() <= 60
+          && data.memberIds is list
           && data.inviteCode is string && data.inviteCode.matches('^[A-HJ-NP-Z2-9]{8}$');
+      }
+
+      // Allows the batch only when it adds this uid and creates its matching profile.
+      function canJoinHouseholdWithOwnProfile() {
+        let uid = request.auth.uid;
+        let invite = invitePath(resource.data.inviteCode);
+        return isSignedIn()
+          && !exists(profilePath(uid))
+          && !(uid in resource.data.memberIds)
+          && exists(invite)
+          && get(invite).data.householdId == householdId
+          && request.resource.data.memberIds is list
+          && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+          && request.resource.data.memberIds.hasAll(resource.data.memberIds)
+          && uid in request.resource.data.memberIds
+          && unchanged(['name', 'ownerId', 'inviteCode', 'createdAt'])
+          && isValidHousehold()
+          && isStamped()
+          && getAfter(profilePath(uid)).data.householdId == householdId;
       }
 
       function isOwnNewHousehold() {
@@ -102,15 +122,16 @@ service cloud.firestore {
       allow read: if isListedMember();
       allow create: if isOwnNewHousehold() && isValidHousehold() && isStamped()
         && isCreatedWithProfileAndInvite();
-      // Учасник змінює лише назву. Приєднання за кодом (HOUSE-03) — окрема умова через `||`.
+      // Учасник змінює лише назву; не-учасник додає лише себе через запрошення і batch профілю.
       allow update: if isListedMember()
         && unchanged(['ownerId', 'memberIds', 'inviteCode', 'createdAt'])
-        && isValidHousehold() && isStamped();
+        && isValidHousehold() && isStamped()
+        || canJoinHouseholdWithOwnProfile();
     }
 
     // Запрошення: id — код, документ веде до домогосподарства (ADR-029). Створюється лише в batch
     // з новим домогосподарством, чий inviteCode — цей код. Update і delete немає, тож set на
-    // зайнятий код (це update) відхиляється: код унікальний. Читання за кодом додасть HOUSE-03.
+    // зайнятий код (це update) відхиляється: код унікальний. Читається лише точний код, без list.
     match /invites/{code} {
       function isValidInvite() {
         return hasExactly(['householdId', 'updatedAt', 'updatedBy'])
@@ -124,6 +145,9 @@ service cloud.firestore {
           && isMemberAfter(householdId);
       }
 
+      allow get: if isSignedIn()
+        && get(householdPath(resource.data.householdId)).data.inviteCode == code;
+      allow list: if false;
       allow create: if isSignedIn() && isValidInvite() && isStamped() && isNewHouseholdInvite();
     }
 

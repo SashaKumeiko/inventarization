@@ -1,7 +1,7 @@
 import { LoginScreen } from "../../modules/auth/index.ts";
 import {
   JOIN_PATH,
-  JoinEntryScreen,
+  JoinScreen,
   ONBOARDING_PATH,
   OnboardingScreen,
 } from "../../modules/household/index.ts";
@@ -24,7 +24,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       id: "household",
       routes: [
         { path: ONBOARDING_PATH, access: "signedIn", Component: OnboardingScreen },
-        { path: JOIN_PATH, access: "signedIn", Component: JoinEntryScreen },
+        { path: JOIN_PATH, access: "signedIn", Component: JoinScreen },
       ],
       reset: stores.household.reset,
     },

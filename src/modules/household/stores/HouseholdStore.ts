@@ -5,6 +5,8 @@ import type { Public } from "../../../shared/types/public.ts";
 import type { HouseholdApi } from "../api/HouseholdApi.ts";
 import type { HouseholdMapper } from "../mappers/HouseholdMapper.ts";
 import type { HouseholdCreationService } from "../services/HouseholdCreationService.ts";
+import type { HouseholdJoiningService } from "../services/HouseholdJoiningService.ts";
+import type { JoinStatus } from "../types/joinStatus.ts";
 
 export interface HouseholdState {
   uid: string | null;
@@ -12,6 +14,7 @@ export interface HouseholdState {
   household: Household | null;
   loading: boolean;
   creating: boolean;
+  joinStatus: JoinStatus;
   error: string | null;
   loadError: string | null;
 }
@@ -22,6 +25,7 @@ const initialState: HouseholdState = {
   household: null,
   loading: true,
   creating: false,
+  joinStatus: "input",
   error: null,
   loadError: null,
 };
@@ -37,15 +41,18 @@ export class HouseholdStore {
   private readonly api: Public<HouseholdApi>;
   private readonly mapper: HouseholdMapper;
   private readonly creation: HouseholdCreationService;
+  private readonly joining: HouseholdJoiningService;
 
   constructor(
     api: Public<HouseholdApi>,
     mapper: HouseholdMapper,
     creation: HouseholdCreationService,
+    joining: HouseholdJoiningService,
   ) {
     this.api = api;
     this.mapper = mapper;
     this.creation = creation;
+    this.joining = joining;
   }
 
   readonly start = (uid: string): void => {
@@ -74,6 +81,31 @@ export class HouseholdStore {
       this.#store.setState({ error: this.errorMessage(error) });
     } finally {
       this.#store.setState({ creating: false });
+    }
+  };
+
+  readonly joinHousehold = async (displayName: string, code: string): Promise<void> => {
+    const uid = this.#uid;
+    if (!uid || this.#store.getState().joinStatus === "checking") {
+      return;
+    }
+
+    this.#store.setState({ joinStatus: "checking" });
+    try {
+      const joined = await this.joining.joinHousehold(uid, displayName, code);
+      this.#store.setState({ joinStatus: joined ? "success" : "error" });
+    } catch {
+      this.#store.setState({ joinStatus: "error" });
+    }
+  };
+
+  readonly setJoinError = (): void => {
+    this.#store.setState({ joinStatus: "error" });
+  };
+
+  readonly clearJoinStatus = (): void => {
+    if (this.#store.getState().joinStatus !== "checking") {
+      this.#store.setState({ joinStatus: "input" });
     }
   };
 
