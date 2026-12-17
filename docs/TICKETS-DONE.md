@@ -225,6 +225,31 @@
 - [x] `npm run fmt`, `lint`, `test`, `build` проходять
 - [x] Оновлено статус тікета
 
+## SETUP-11 Хостинг на Firebase Hosting замість Netlify
+
+**Статус:** ✅ готово
+
+**Залежить від:** SETUP-07
+
+**Вимоги:** REQ-TECH-08, REQ-DOC-03
+
+**Опис:** Netlify замінено на Firebase Hosting реального проєкту: без плашки й ліміту деплоїв, проксі `/__/auth/*` не потрібен (ADR-024). Деплой — `npm run deploy` з комп'ютера власника.
+
+**Критерії готовності:**
+
+- [x] `firebase.json`, секція `hosting`: `dist`, SPA-rewrite, `Cache-Control: no-cache`, `immutable` для `/assets/**` (ADR-024)
+- [x] `netlify.toml` і все про Netlify прибрано з коду й `package.json`; `.firebase/` (кеш деплою) у `.gitignore`
+- [x] `npm run deploy`: збірка в режимі Vite `deploy` і `firebase deploy --only hosting,firestore:rules --project prod`. Збірка для деплою падає, якщо бракує `VITE_FIREBASE_*`; `npm run build` без `.env.local` проходить
+- [x] Збірка для деплою падає, якщо `VITE_FIREBASE_PROJECT_ID` не збігається з `prod` у `.firebaserc` або `VITE_FIREBASE_AUTH_DOMAIN` не `<projectId>.firebaseapp.com`
+- [x] Service worker і далі не підміняє `/__/*` на `index.html` (`navigateFallbackDenylist`)
+- [x] ADR-024; статуси ADR-007, ADR-020, ADR-022 оновлено
+- [x] `docs/GUIDE.md` (деплой, вхід через Google), `docs/modules/auth.md`, `CLAUDE.md` (стек, команди, структура)
+- [x] Перший `npm run deploy` виконано; `https://inventarization-d70af.firebaseapp.com` відкриває застосунок, `/__/auth/handler` — службову сторінку Firebase, а не застосунок
+- [x] Застосунок перевстановлено на обох телефонах з нової адреси; перевірка входу — блокувальний критерій AUTH-02 (власник, 2026-12-17)
+- [x] Тести: — (конфігурація)
+- [x] `npm run fmt`, `lint`, `test`, `build`, `test:rules` проходять
+- [x] Оновлено статус тікета
+
 ## SETUP-12 Effect Schema, DTO і маппери
 
 **Статус:** ✅ готово
@@ -341,6 +366,29 @@
 - [x] Тести: store з підміненим api (`loading → signedIn → signedOut`); рішення guard як чиста функція (стан → маршрут)
 - [x] Як api-модулі тестуються на емуляторі, записано в ADR разом з першим api-модулем (наприклад, фабрика, що приймає `db`/`auth`, на кшталт `createAuthApi(auth)`, і лінивий публічний екземпляр): `getFirebase()` читає конфіг із середовища, тож тест не може підставити емуляторний Firestore — ADR-021
 - [x] Створено `docs/modules/auth.md` за шаблоном `docs/modules/chemicals.md`
+- [x] `npm run fmt`, `lint`, `test`, `build` проходять
+- [x] Оновлено `docs/modules/auth.md` і статус тікета
+
+## AUTH-02 Вхід через Google
+
+**Статус:** ✅ готово
+
+**Залежить від:** AUTH-01, SETUP-07, SETUP-11
+
+**Вимоги:** REQ-AUTH-01, REQ-USER-02, REQ-USER-03, REQ-DOC-01
+
+**Опис:** Кнопка «Увійти через Google» на екрані входу. У першій версії це єдиний спосіб входу (ADR-010), тому головний критерій — вхід працює на iPhone у встановленому застосунку. Якщо там не працює, тікет зупиняється, і з власником вирішуємо, чи відновлювати email link (AUTH-03, AUTH-04).
+
+**Критерії готовності:**
+
+- [x] `AuthApi.signInWithGoogle()`. Спосіб обрано з урахуванням standalone-режиму iOS і блокування стороннього сховища в Safari. Рекомендований варіант — `signInWithRedirect` через власний домен: Netlify проксіює `/__/auth/*` на `<project>.firebaseapp.com`, правило проксі стоїть перед SPA-redirect, а `authDomain` дорівнює домену застосунку. Рішення й причину записано в `docs/modules/auth.md`
+- [x] Помилки (немає мережі, вхід скасовано тощо) показані українською. Скасування входу користувачем не вважається помилкою
+- [x] Поки триває вхід, кнопка неактивна й показує стан завантаження
+- [x] Вхід працює з емулятором Auth
+- [x] **Блокувальний:** вхід від початку до кінця перевірено на iPhone у застосунку з початкового екрана і на Android у встановленому застосунку; після перезапуску застосунку сесія зберігається (на пристроях і з емулятором; перевірку з емулятором перенесено з AUTH-01) — власник перевірив на Android і iPhone 2026-12-17: вхід, сесія після перезапуску, скасування, вихід
+- [x] Не знадобилося: на iPhone вхід працює. Якщо на iPhone вхід не працює, спроби й результат записано в `docs/modules/auth.md`, тікету поставлено ⏸, а власнику поставлено питання про AUTH-03 і AUTH-04
+- [x] Тести: viewmodel — коди помилок перетворюються на тексти, стан завантаження, обробка результату redirect (api підмінений)
+- [x] `docs/GUIDE.md`: як увімкнути провайдер Google у Firebase, налаштувати проксі й `authDomain` і додати redirect URI `https://<домен>/__/auth/handler` до OAuth-клієнта в Google Cloud Console
 - [x] `npm run fmt`, `lint`, `test`, `build` проходять
 - [x] Оновлено `docs/modules/auth.md` і статус тікета
 

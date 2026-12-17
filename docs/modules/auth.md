@@ -85,3 +85,4 @@
 | SETUP-11 | Застосунок на Firebase Hosting (`authDomain` = домен застосунку), проксі `/__/auth/*` на Netlify прибрано (ADR-024)                                                                                          |
 | SETUP-13 | Api лише над SDK, `AuthMapper` (користувач, коди помилок), `createAuthStore({ api, mapper })` і контекст store (ADR-027)                                                                                     |
 | SETUP-15 | Класи `AuthApi`, `AuthStore`, `LoginViewModel`; стан виходу перенесено з `useState` хука налаштувань у store; `index.ts` — лише екран і типи, класи — у `composition.ts`; `SignInError` — у модулі (ADR-028) |
+| AUTH-02  | Перевірку на пристроях пройдено (2026-12-17): Android і iPhone у встановленому застосунку — вхід, сесія після перезапуску, скасування, вихід                                                                 |
