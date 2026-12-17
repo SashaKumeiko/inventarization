@@ -62,7 +62,10 @@ const householdDocument = {
  * з `hasHousehold: false`), а на домогосподарство — домогосподарство.
  */
 export function createFakeAppStores(
-  options: { signOut?: () => Promise<void>; hasHousehold?: boolean } = {},
+  options: {
+    signOut?: () => Promise<void>;
+    hasHousehold?: boolean;
+  } = {},
 ): FakeAppStores {
   let onAuthChange: ((user: AuthChange) => void) | undefined;
   let onNeedRefresh: (() => void) | undefined;

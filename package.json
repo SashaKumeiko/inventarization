@@ -6,14 +6,14 @@
   "scripts": {
     "dev": "vite",
     "dev:emulators": "vite --mode emulators",
-    "emulators": "firebase emulators:start",
+    "emulators": "firebase emulators:start --import=.emulator-data --export-on-exit",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "oxlint --type-aware --ignore-pattern=lint/__fixtures__/**",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "test": "node scripts/vitest.ts run",
-    "test:rules": "firebase emulators:exec --only firestore,auth \"node scripts/vitest.ts run --config vitest.rules.config.ts\"",
+    "test:rules": "firebase emulators:exec --config firebase.test.json --project demo-inventarization-test --only firestore,auth \"node scripts/vitest.ts run --config vitest.rules.config.ts\"",
     "deploy": "npm run build -- --mode deploy && firebase deploy --only hosting,firestore:rules --project prod",
     "deploy:rules": "firebase deploy --only firestore:rules --project prod",
     "icons": "node scripts/generate-icons.ts"

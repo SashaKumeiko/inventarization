@@ -67,6 +67,54 @@ describe("HouseholdStore", (): void => {
       expect(test.store.state.getState()).toMatchObject({ loading: false, awaitingServer: false });
     });
 
+    it("підтверджена сервером відсутність профілю не забувається, коли мережа зникає", (): void => {
+      test.store.start("u1");
+      test.notifyProfile(null);
+      test.notifyProfile(null, { fromCache: true });
+
+      expect(test.store.state.getState()).toMatchObject({
+        household: null,
+        loading: false,
+        awaitingServer: false,
+      });
+    });
+
+    it("скасований локальний профіль повертає на онбординг, навіть якщо знімок — з кешу", (): void => {
+      test.store.start("u1");
+      test.notifyProfile(null);
+      test.notifyProfile(profileDocument, { hasPendingWrites: true, fromCache: true });
+      test.notifyHousehold(householdDocument, { hasPendingWrites: true, fromCache: true });
+      test.notifyProfile(null, { fromCache: true });
+
+      expect(test.store.state.getState()).toMatchObject({ household: null, loading: false });
+    });
+
+    it.each([
+      { name: "інший акаунт", restart: (): void => test.store.start("u2") },
+      { name: "повторна спроба", restart: (): void => test.store.retry() },
+    ])("$name: відповідь сервера для попередньої підписки не враховується", ({ restart }): void => {
+      test.store.start("u1");
+      test.notifyProfile(null);
+      restart();
+      test.notifyProfile(null, { fromCache: true });
+
+      expect(test.store.state.getState()).toMatchObject({ loading: true, awaitingServer: true });
+    });
+
+    it("учасник із завантаженими даними бачить їх і після втрати мережі", (): void => {
+      test.store.start("u1");
+      test.notifyProfile(profileDocument);
+      test.notifyHousehold(householdDocument);
+      test.notifyProfile(profileDocument, { fromCache: true });
+      test.notifyHousehold(householdDocument, { fromCache: true });
+
+      expect(test.store.state.getState()).toMatchObject({
+        household: { id: "h1" },
+        loading: false,
+        awaitingServer: false,
+      });
+    });
+
     it("відсутнє в кеші домогосподарство теж чекає сервера, а підтверджено відсутнє — помилка", (): void => {
       test.store.start("u1");
       test.notifyProfile(profileDocument);
@@ -101,6 +149,79 @@ describe("HouseholdStore", (): void => {
       expect(test.unsubscribeProfile).toHaveBeenCalledOnce();
       expect(test.unsubscribeHousehold).toHaveBeenCalledOnce();
       expect(test.store.state.getState()).toMatchObject({ household: null, loading: true });
+    });
+  });
+
+  describe("сервер не відповідає", (): void => {
+    beforeEach((): void => {
+      vi.useFakeTimers();
+      test.store.start("u1");
+    });
+
+    afterEach((): void => {
+      vi.useRealTimers();
+    });
+
+    it.each([
+      { name: "жодного знімка", notify: (): void => {} },
+      {
+        name: "профілю немає в кеші",
+        notify: (): void => test.notifyProfile(null, { fromCache: true }),
+      },
+      {
+        name: "домогосподарства немає в кеші",
+        notify: (): void => {
+          test.notifyProfile(profileDocument, { fromCache: true });
+          test.notifyHousehold(null, { fromCache: true });
+        },
+      },
+    ])("$name: через 10 с — помилка, а пізня відповідь її прибирає", ({ notify }): void => {
+      notify();
+      vi.advanceTimersByTime(9_999);
+      expect(test.store.state.getState().loadError).toBeNull();
+
+      vi.advanceTimersByTime(1);
+      expect(test.store.state.getState().loadError).toBe("unknown");
+
+      test.notifyProfile(profileDocument);
+      test.notifyHousehold(householdDocument);
+      expect(test.store.state.getState()).toMatchObject({
+        household: { id: "h1" },
+        loading: false,
+        loadError: null,
+      });
+    });
+
+    it("повторна спроба починає відлік знову", (): void => {
+      vi.advanceTimersByTime(10_000);
+      test.store.retry();
+      expect(test.store.state.getState().loadError).toBeNull();
+
+      vi.advanceTimersByTime(9_999);
+      expect(test.store.state.getState().loadError).toBeNull();
+      vi.advanceTimersByTime(1);
+      expect(test.store.state.getState().loadError).toBe("unknown");
+    });
+
+    it("пізній профіль починає новий відлік для домогосподарства", (): void => {
+      vi.advanceTimersByTime(10_000);
+      test.notifyProfile(profileDocument);
+      expect(test.store.state.getState().loadError).toBeNull();
+
+      vi.advanceTimersByTime(10_000);
+      expect(test.store.state.getState().loadError).toBe("unknown");
+    });
+
+    it.each([
+      { name: "вихід", finish: (): void => test.store.reset() },
+      { name: "відповідь сервера", finish: (): void => test.notifyProfile(null) },
+      { name: "помилка підписки", finish: (): void => test.failProfile(denied) },
+    ])("$name до спливання 10 с: помилка очікування потім не з'являється", ({ finish }): void => {
+      finish();
+      const finished = test.store.state.getState();
+
+      vi.advanceTimersByTime(10_000);
+      expect(test.store.state.getState()).toBe(finished);
     });
   });
 

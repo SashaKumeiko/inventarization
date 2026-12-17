@@ -67,6 +67,11 @@ export default defineConfig(({ mode }): UserConfig => {
         },
       }),
     ],
+    server: {
+      // Windows не дає перейменувати папку, за якою стежить Vite, і export емуляторів падає з
+      // EPERM (ADR-017).
+      watch: { ignored: ["**/firebase-export-*/**"] },
+    },
     build: {
       // Firebase SDK — окремий чанк, більший за типовий ліміт попередження (ADR-017).
       chunkSizeWarningLimit: 650,

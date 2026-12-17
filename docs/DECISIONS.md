@@ -399,7 +399,13 @@
 - Без `.env.local` `npm run dev`, `npm run build` і `preview` показують помилку конфігу. Для перевірки PWA без реального проєкту є `npm run build -- --mode emulators`: така збірка працює з емуляторами.
 - Збірка виросла з 330 kB (gzip 105 kB) до 958 kB (gzip 294 kB). Service worker кешує SDK для офлайну.
 - `npm audit` показує попередження лише в dev-залежностях (`firebase-tools`, `workbox-build`).
-- Дані емуляторів між запусками не зберігаються.
+- Дані емуляторів між запусками не зберігаються (змінено доповненням HOUSE-06).
+
+**Доповнення (HOUSE-06, 2026-12-17): дані емуляторів і окремі емулятори для тестів**
+
+- `npm run emulators` зберігає дані в `.emulator-data` (`--import`, `--export-on-exit`; папка в `.gitignore`). Без цього після перезапуску акаунти зникали, а браузер лишався зі старою сесією, якій сервер не відповідає.
+- Export пише в тимчасову `firebase-export-*` у корені проєкту, а потім перейменовує її на `.emulator-data`. `npm run dev:emulators` (Vite) стежить за всіма папками кореня, а Windows не дає перейменувати папку, за якою стежать, тож export падав з `EPERM`. Тому `vite.config.ts` виключає `firebase-export-*` зі стеження (`server.watch.ignored`). Зрідка `EPERM` ще трапляється на найпершому export, коли `.emulator-data` не існувало; дані тоді лишаються в `firebase-export-*` (docs/GUIDE.md).
+- `npm run test:rules` має власні порти (`firebase.test.json`) і проєкт `demo-inventarization-test`, тож працює поруч з `npm run emulators` і завжди починає з порожніх даних. Самих портів замало: firebase-tools шукає hub для export через файл `hub-<проєкт>.json` у тимчасовій папці, і з одним проєктом export міг би взяти дані тестів. Тести беруть проєкт і адреси зі змінних, які задає `emulators:exec`.
 
 ## ADR-018 Реєстр модулів: рівні доступу, стартова сторінка, налаштування, start/reset
 

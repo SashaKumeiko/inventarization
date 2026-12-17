@@ -18,14 +18,14 @@
 
 - `npm run dev` — локальний запуск з реальним Firebase-проєктом (потрібен `.env.local`, шаблон — `.env.example`)
 - `npm run dev:emulators` — локальний запуск з емуляторами: режим Vite `emulators` з `.env.emulators`; лише в цьому режимі застосунок підключається до емуляторів (ADR-017)
-- `npm run emulators` — запустити емулятори Auth і Firestore з UI (http://127.0.0.1:4000); потрібна Java 21+; `firebase-tools` — dev-залежність, глобальний CLI не потрібен
+- `npm run emulators` — запустити емулятори Auth і Firestore з UI (http://127.0.0.1:4000); дані зберігаються в `.emulator-data` після Ctrl+C і відновлюються під час старту (ADR-017); потрібна Java 21+; `firebase-tools` — dev-залежність, глобальний CLI не потрібен
 - `npm run build` — збірка (має проходити без помилок і попереджень TypeScript)
 - `npm run lint` — `oxlint --type-aware` без `lint/__fixtures__/` (навмисні порушення для тесту меж, ADR-028)
 - `npm run fmt` — `oxfmt` (форматує всі файли)
 - `npm run fmt:check` — `oxfmt --check` (лише перевірка)
 - `npm run icons` — перегенерувати PNG-іконки PWA з `assets/icon.svg` (ADR-016)
 - `npm run test` — Vitest (без Java й емуляторів)
-- `npm run test:rules` — тести на емуляторах Firestore і Auth через `firebase emulators:exec`: `firestore.rules` (`tests/rules/`) і api-модулів (`*.emulator.test.ts`); емулятори запускаються і зупиняються самі; потрібна Java 21+ (ADR-017, ADR-021)
+- `npm run test:rules` — тести на емуляторах Firestore і Auth через `firebase emulators:exec`: `firestore.rules` (`tests/rules/`) і api-модулів (`*.emulator.test.ts`); емулятори запускаються і зупиняються самі, завжди з порожніми даними, на власних портах і з власним demo-проєктом (`firebase.test.json`), тож можна поруч з `npm run emulators`; потрібна Java 21+ (ADR-017, ADR-021)
 - `npm run deploy` — зібрати застосунок (режим Vite `deploy`, змінні з `.env.local`; без них збірка падає) і опублікувати його та `firestore.rules` у реальний проєкт через аліас `prod`; потрібен `npx firebase login` (ADR-024)
 - `npm run deploy:rules` — опублікувати `firestore.rules` у реальний проєкт через аліас `prod`; потрібен `npx firebase login` (ADR-020)
 
@@ -91,6 +91,7 @@ firestore.rules     # правила безпеки
 tests/rules/        # тести firestore.rules на емуляторі (npm run test:rules, ADR-017)
 lint/               # власне правило Oxlint layers/readonly-class-fields і тест меж над __fixtures__/ (ADR-028)
 firebase.json       # хостинг (ADR-024), емулятори (порти); .firebaserc — demo-проєкт demo-inventarization, аліас prod → inventarization-d70af
+firebase.test.json  # емулятори для npm run test:rules: власні порти (ADR-017)
 ```
 
 - Папки `entities/`, `types/`, `consts/`, `dto/`, `schemas/`, `mappers/` з'являються в модулі лише тоді, коли потрібні (REQ-TECH-12).

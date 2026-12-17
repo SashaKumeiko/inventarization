@@ -49,4 +49,19 @@ describe("AuthApi на емуляторі", (): void => {
 
     unsubscribe();
   });
+
+  it("вихід працює, коли акаунта вже немає й токен не оновлюється", async (): Promise<void> => {
+    const email = `${crypto.randomUUID()}@example.com`;
+    const { user } = await createUserWithEmailAndPassword(auth, email, "secret123");
+    const accountsUrl = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/emulator/v1/projects/${process.env.GCLOUD_PROJECT}/accounts`;
+    await fetch(accountsUrl, { method: "DELETE" });
+
+    await expect(user.getIdToken(true)).rejects.toMatchObject({
+      code: "auth/invalid-refresh-token",
+    });
+    expect(auth.currentUser).not.toBeNull();
+
+    await new AuthApi(auth).signOut();
+    expect(auth.currentUser).toBeNull();
+  });
 });

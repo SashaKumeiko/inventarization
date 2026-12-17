@@ -8,6 +8,9 @@ pnpm-debug.log*
 lerna-debug.log*
 # Firebase emulator logs (firebase-debug.log, firestore-debug.log, ui-debug.log)
 *-debug.log
+# Firebase emulator data (npm run emulators) and its temporary export folder
+.emulator-data
+firebase-export-*
 
 node_modules
 .firebase

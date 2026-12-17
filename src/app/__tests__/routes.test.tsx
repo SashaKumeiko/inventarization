@@ -166,6 +166,23 @@ describe("оболонка застосунку", (): void => {
     expect(router.state.location.pathname).toBe("/join");
   });
 
+  it.each([
+    { path: ONBOARDING_PATH, label: uk.household.householdNameLabel },
+    { path: JOIN_PATH, label: uk.household.inviteCodeLabel },
+  ])("втрата мережі не прибирає екран $path і введений текст", ({ path, label }): void => {
+    fake = createFakeAppStores({ hasHousehold: false });
+    fake.setSignedIn(true);
+    renderAt(path);
+    fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value: "ABCD" } });
+
+    act((): void => {
+      fake.setOnline(false);
+      fake.notifyProfile(null, { fromCache: true });
+    });
+
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: label }).value).toBe("ABCD");
+  });
+
   it("«Налаштування» складаються із секцій модулів у порядку реєстрації", (): void => {
     renderAt("/settings");
 

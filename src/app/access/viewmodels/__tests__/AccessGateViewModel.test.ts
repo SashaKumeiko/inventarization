@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ONBOARDING_PATH } from "../../../../modules/household/index.ts";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { createFakeAppStores } from "../../../composition/__tests__/fakeAppStores.ts";
@@ -117,6 +117,10 @@ describe("AccessGateViewModel", (): void => {
   });
 
   describe("дані домогосподарства не завантажилися", (): void => {
+    afterEach((): void => {
+      vi.useRealTimers();
+    });
+
     it("помилка завантаження — екран помилки; «Спробувати ще» підписується знову", (): void => {
       vi.spyOn(console, "error").mockImplementation((): void => {});
       const fake = createFakeAppStores();
@@ -136,6 +140,29 @@ describe("AccessGateViewModel", (): void => {
       vi.restoreAllMocks();
     });
 
+    it("сервер мовчить: заставка, через 10 с — помилка, без мережі — «Немає з'єднання», відповідь дає доступ", (): void => {
+      vi.useFakeTimers();
+      const fake = createFakeAppStores();
+      fake.setSignedIn(true);
+      fake.notifyProfile(null, { fromCache: true });
+      const vm = createGate("signedIn", fake.stores);
+      const decideNow = (): GateDecision =>
+        vm.decide({ ...vm.getSnapshot(), location: new URL(ONBOARDING_PATH, BASE) });
+
+      expect(decideNow()).toEqual({ kind: "splash" });
+      fake.setOnline(false);
+      expect(decideNow()).toEqual({ kind: "offline" });
+
+      fake.setOnline(true);
+      vi.advanceTimersByTime(10_000);
+      expect(decideNow()).toEqual({ kind: "loadError" });
+      fake.setOnline(false);
+      expect(decideNow()).toEqual({ kind: "offline" });
+
+      fake.notifyProfile(null);
+      expect(decideNow()).toEqual({ kind: "allow" });
+    });
+
     it("«Вийти» з екрана помилки виходить з акаунта", async (): Promise<void> => {
       const signOut = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
       const fake = createFakeAppStores({ signOut });
@@ -145,22 +172,6 @@ describe("AccessGateViewModel", (): void => {
       await Promise.resolve();
 
       expect(signOut).toHaveBeenCalledOnce();
-    });
-
-    it("офлайн без профілю в кеші — «Немає з'єднання», з мережею — splash до відповіді сервера", (): void => {
-      const fake = createFakeAppStores({ hasHousehold: false });
-      fake.setSignedIn(true);
-      const vm = createGate("signedIn", fake.stores);
-      const location = new URL("/onboarding", BASE);
-      fake.notifyProfile(null, { fromCache: true });
-
-      expect(vm.decide({ ...vm.getSnapshot(), location })).toEqual({ kind: "splash" });
-
-      fake.setOnline(false);
-      expect(vm.decide({ ...vm.getSnapshot(), location })).toEqual({ kind: "offline" });
-
-      fake.notifyProfile(null);
-      expect(vm.decide({ ...vm.getSnapshot(), location })).toEqual({ kind: "allow" });
     });
   });
 });

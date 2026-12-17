@@ -20,7 +20,7 @@ const auth = getAuth(app);
 connectAuthEmulator(auth, `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}`);
 const db = getFirestore(app);
 const [firestoreHost, firestorePort] = (process.env.FIRESTORE_EMULATOR_HOST ?? "").split(":");
-connectFirestoreEmulator(db, firestoreHost ?? "127.0.0.1", Number(firestorePort ?? 8080));
+connectFirestoreEmulator(db, firestoreHost ?? "", Number(firestorePort));
 
 afterAll(async (): Promise<void> => {
   await signOut(auth);

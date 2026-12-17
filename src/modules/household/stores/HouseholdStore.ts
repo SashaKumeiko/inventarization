@@ -10,9 +10,14 @@ import type { JoinStatus } from "../types/joinStatus.ts";
 import type { RawDocument } from "../types/rawDocument.ts";
 import { errorKind } from "../utils/errorKind.ts";
 
+/** Скільки чекати відповіді сервера, перш ніж замість заставки показати помилку завантаження. */
+const SERVER_ANSWER_TIMEOUT_MS = 10_000;
+
 export interface HouseholdState {
   household: Household | null;
-  /** Профіль і домогосподарство ще не відомі. */
+  /**
+   * Профіль і домогосподарство ще не відомі. Разом із `loadError` — сервер не відповів вчасно.
+   */
   loading: boolean;
   /** Офлайн-кеш не знає документа: щоб вирішити, потрібна відповідь сервера. */
   awaitingServer: boolean;
@@ -42,6 +47,10 @@ export class HouseholdStore {
   #householdId: string | null = null;
   /** Останній знімок профілю — локальний запис batch, якого сервер ще не підтвердив. */
   #profilePending = false;
+  /** Сервер підтвердив, що профілю немає; знімки з кешу без мережі цього не скасовують. */
+  #profileMissing = false;
+  /** Відлік очікування відповіді сервера; є, лише поки триває завантаження. */
+  #answerTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly api: Public<HouseholdApi>;
   private readonly mapper: HouseholdMapper;
   private readonly creation: HouseholdCreationService;
@@ -65,7 +74,7 @@ export class HouseholdStore {
     }
     this.stopSubscriptions();
     this.#uid = uid;
-    this.#store.setState(initialState);
+    this.setLoadState(initialState);
     this.#unsubscribeProfile = this.api.subscribeProfile(
       uid,
       (snapshot): void => this.receiveProfile(uid, snapshot),
@@ -141,10 +150,11 @@ export class HouseholdStore {
     if (snapshot.raw === null) {
       this.unsubscribeHousehold();
       // Кеш не знає профілю — це ще не «профілю немає»: онбординг лише після відповіді сервера.
-      this.#store.setState(
-        snapshot.fromCache
-          ? { household: null, loading: true, awaitingServer: true }
-          : { household: null, loading: false, awaitingServer: false, loadError: null },
+      this.#profileMissing ||= !snapshot.fromCache;
+      this.setLoadState(
+        this.#profileMissing
+          ? { household: null, loading: false, awaitingServer: false, loadError: null }
+          : { household: null, loading: true, awaitingServer: true },
       );
       return;
     }
@@ -162,7 +172,7 @@ export class HouseholdStore {
     }
     this.unsubscribeHousehold();
     if (this.#store.getState().household?.id !== householdId) {
-      this.#store.setState({ household: null, loading: true, loadError: null });
+      this.setLoadState({ household: null, loading: true, loadError: null });
     }
     this.subscribeHousehold(uid, householdId);
   }
@@ -182,7 +192,7 @@ export class HouseholdStore {
       return;
     }
     if (snapshot.raw === null && snapshot.fromCache) {
-      this.#store.setState({ loading: true, awaitingServer: true });
+      this.setLoadState({ loading: true, awaitingServer: true });
       return;
     }
     try {
@@ -190,7 +200,7 @@ export class HouseholdStore {
         throw new Error(`Документ households/${householdId} відсутній.`);
       }
       const household = this.mapper.toHousehold(householdId, snapshot.raw);
-      this.#store.setState({ household, loading: false, awaitingServer: false, loadError: null });
+      this.setLoadState({ household, loading: false, awaitingServer: false, loadError: null });
     } catch (error) {
       this.showLoadError(error, { household: null });
     }
@@ -227,12 +237,35 @@ export class HouseholdStore {
   /** Деталі (повідомлення Firebase чи Effect, адреси документів) — лише в консоль. */
   private showLoadError(error: unknown, state: Partial<HouseholdState>): void {
     console.error(error);
-    this.#store.setState({
+    this.setLoadState({
       ...state,
       loading: false,
       awaitingServer: false,
       loadError: errorKind(error),
     });
+  }
+
+  /**
+   * Записує стан завантаження й веде відлік очікування: без нього заставка тривала б без кінця,
+   * якщо сервер мовчить. Після помилки `loading` лишається `true`, тож пізня відповідь її прибирає.
+   */
+  private setLoadState(state: Partial<HouseholdState> & Pick<HouseholdState, "loading">): void {
+    this.#store.setState(state);
+    if (!state.loading) {
+      this.stopAnswerTimer();
+      return;
+    }
+    this.#answerTimer ??= setTimeout((): void => {
+      this.#answerTimer = null;
+      this.#store.setState({ loadError: "unknown" });
+    }, SERVER_ANSWER_TIMEOUT_MS);
+  }
+
+  private stopAnswerTimer(): void {
+    if (this.#answerTimer !== null) {
+      clearTimeout(this.#answerTimer);
+      this.#answerTimer = null;
+    }
   }
 
   private joinFailure(kind: HouseholdErrorKind): JoinStatus {
@@ -252,6 +285,8 @@ export class HouseholdStore {
     this.#unsubscribeProfile?.();
     this.#unsubscribeProfile = null;
     this.#profilePending = false;
+    this.#profileMissing = false;
+    this.stopAnswerTimer();
     this.unsubscribeHousehold();
   }
 }
