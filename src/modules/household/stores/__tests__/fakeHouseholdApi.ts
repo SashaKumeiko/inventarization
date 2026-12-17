@@ -17,8 +17,12 @@ function snapshot(raw: unknown, metadata: SnapshotMetadata = {}): RawDocument {
   return { raw, fromCache: false, hasPendingWrites: false, ...metadata };
 }
 
-// Запрошення для тестів viewmodels: вони не імпортують mappers/ (і Timestamp) напряму.
-export { inviteDocument } from "../../mappers/__tests__/documents.ts";
+// Документи для тестів viewmodels: вони не імпортують mappers/ (і Timestamp) напряму.
+export {
+  householdDocument,
+  inviteDocument,
+  profileDocument,
+} from "../../mappers/__tests__/documents.ts";
 
 /** Створює справжній store над підміненим api; тест сам повідомляє знімки підписок. */
 export function createTestHouseholdStore(): {

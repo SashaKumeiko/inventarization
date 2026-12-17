@@ -1,5 +1,6 @@
 import { LoginScreen } from "../../modules/auth/index.ts";
 import {
+  InviteSection,
   JOIN_PATH,
   JoinScreen,
   ONBOARDING_PATH,
@@ -26,6 +27,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
         { path: ONBOARDING_PATH, access: "signedIn", Component: OnboardingScreen },
         { path: JOIN_PATH, access: "signedIn", Component: JoinScreen },
       ],
+      settingsSection: InviteSection,
       reset: stores.household.reset,
     },
   ];
