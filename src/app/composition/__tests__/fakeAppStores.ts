@@ -1,5 +1,10 @@
 import { type AuthApi, AuthMapper, AuthStore } from "../../../modules/auth/composition.ts";
 import {
+  ChemicalMapper,
+  ChemicalsStore,
+  ListSettingsStore,
+} from "../../../modules/chemicals/composition.ts";
+import {
   HouseholdCreationService,
   HouseholdJoiningService,
   HouseholdMapper,
@@ -129,6 +134,15 @@ export function createFakeAppStores(
       share: async (): Promise<void> => {},
       copyText: async (): Promise<void> => {},
     }),
+    chemicals: new ChemicalsStore(
+      {
+        subscribe: (): (() => void) => (): void => {},
+        add: async (): Promise<void> => {},
+        waitForPendingWrites: async (): Promise<void> => {},
+      },
+      new ChemicalMapper(),
+    ),
+    chemicalsListSettings: new ListSettingsStore(),
     connectivity: new ConnectivityStore({
       isOnline: (): boolean => true,
       subscribe: (onChange): (() => void) => {

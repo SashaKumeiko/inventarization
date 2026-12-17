@@ -1,0 +1,17 @@
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target-min);
+}
+
+.option:has(:disabled) {
+  color: var(--color-text-muted);
+}
+
+.input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}

@@ -6,3 +6,4 @@ export { AService } from "../services/AService.ts";
 export interface AApi {
   readonly id: string;
 }
+export { BaseApi } from "../../../shared/api/BaseApi.ts";

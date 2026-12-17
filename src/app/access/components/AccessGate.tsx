@@ -41,7 +41,7 @@ export function AccessGate({ access }: AccessGateProps): React.JSX.Element {
         message={texts.loadFailedMessage}
         retryLabel={texts.retryLabel}
         onRetry={vm.retry}
-        signOut={{ label: texts.signOutLabel, onClick: vm.signOut }}
+        signOut={{ label: texts.signOutLabel, pending: view.signingOut, onClick: vm.signOut }}
       />
     );
   }

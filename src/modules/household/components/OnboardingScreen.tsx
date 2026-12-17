@@ -46,8 +46,8 @@ export function OnboardingScreen(): React.JSX.Element {
             setValidationError(null);
           }}
         />
-        <Button type="submit" disabled={view.pending} aria-busy={view.pending}>
-          {view.pending ? view.creatingLabel : view.createLabel}
+        <Button type="submit" loading={view.pending}>
+          {view.createLabel}
         </Button>
       </form>
       <Button variant="secondary" onClick={vm.openJoin}>

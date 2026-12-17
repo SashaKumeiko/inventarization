@@ -15,7 +15,6 @@ export interface OnboardingView {
   householdNameLabel: string;
   householdNameMaxLength: number;
   createLabel: string;
-  creatingLabel: string;
   joinLabel: string;
   pending: boolean;
   error: string | null;
@@ -43,7 +42,6 @@ export class OnboardingViewModel extends ViewModel<OnboardingView> {
       householdNameLabel: uk.household.householdNameLabel,
       householdNameMaxLength: HOUSEHOLD_NAME_MAX_LENGTH,
       createLabel: uk.household.create,
-      creatingLabel: uk.household.creating,
       joinLabel: uk.household.join,
       pending: creating,
       error:

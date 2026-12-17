@@ -13,12 +13,7 @@ export function LoginScreen(): React.JSX.Element {
       <title>{view.documentTitle}</title>
       <h1 className={screen.title}>{view.title}</h1>
       <p className={screen.message}>{view.message}</p>
-      <Button
-        className={styles.signIn}
-        onClick={vm.signIn}
-        disabled={view.isSigningIn}
-        aria-busy={view.isSigningIn}
-      >
+      <Button className={styles.signIn} onClick={vm.signIn} loading={view.isSigningIn}>
         {view.signInLabel}
       </Button>
       {/* Елемент з role="alert" читач екрана оголошує й тоді, коли той з'являється в DOM. */}

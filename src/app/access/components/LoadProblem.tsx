@@ -7,7 +7,7 @@ interface LoadProblemProps {
   message: string;
   retryLabel: string;
   onRetry: () => void;
-  signOut?: { label: string; onClick: () => void };
+  signOut?: { label: string; pending: boolean; onClick: () => void };
 }
 
 /** Дані користувача не завантажилися: пояснення, повторна спроба й, за потреби, вихід. */
@@ -27,7 +27,7 @@ export function LoadProblem({
       <div className={styles.actions}>
         <Button onClick={onRetry}>{retryLabel}</Button>
         {signOut && (
-          <Button variant="secondary" onClick={signOut.onClick}>
+          <Button variant="secondary" loading={signOut.pending} onClick={signOut.onClick}>
             {signOut.label}
           </Button>
         )}

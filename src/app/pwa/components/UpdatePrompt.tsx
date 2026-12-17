@@ -25,7 +25,7 @@ export function UpdatePrompt({ aboveBottomNav }: UpdatePromptProps): React.JSX.E
             <Button variant="secondary" onClick={vm.dismiss} disabled={view.isUpdating}>
               {view.dismissLabel}
             </Button>
-            <Button onClick={vm.applyUpdate} disabled={view.isUpdating}>
+            <Button onClick={vm.applyUpdate} loading={view.isUpdating}>
               {view.updateLabel}
             </Button>
           </div>

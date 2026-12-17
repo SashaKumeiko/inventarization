@@ -35,7 +35,10 @@ const modules: AppModule[] = [
   },
   {
     id: "items",
-    routes: [{ path: "/items", access: "member", Component: (): string => "Екран позицій" }],
+    routes: [
+      { path: "/items", access: "member", Component: (): string => "Екран позицій" },
+      { path: START_PATH, access: "member", Component: (): string => "Стартовий екран" },
+    ],
     nav: { path: "/items", label: "Позиції", icon: List, order: 10 },
     settingsSection: (): string => "Секція коду",
     reset: (): void => {
@@ -245,7 +248,7 @@ describe("оболонка застосунку", (): void => {
 
     expect(router.state.location.pathname).toBe(START_PATH);
     expect(router.state.historyAction).toBe("REPLACE");
-    screen.getByRole("heading", { level: 1, name: uk.settings.title });
+    screen.getByText("Стартовий екран");
   });
 
   it("підказка оновлення видна й на екрані помилки", (): void => {

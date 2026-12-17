@@ -1,2 +1,1 @@
-export { CHEMICAL_CATEGORIES } from "./consts/categories.ts";
-export type { ChemicalCategory } from "./types/categories.ts";
+export { ChemicalsListScreen } from "./components/ChemicalsListScreen.tsx";

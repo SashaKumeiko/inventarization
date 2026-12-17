@@ -58,7 +58,7 @@ describe("LoginViewModel", (): void => {
     vm.signIn();
 
     expect(api.signInWithGoogle).toHaveBeenCalledTimes(1);
-    expect(vm.getSnapshot()).toMatchObject({ signInLabel: uk.auth.signingIn, isSigningIn: true });
+    expect(vm.getSnapshot()).toMatchObject({ isSigningIn: true });
   });
 
   it("помилка входу показується українською, а кнопка знову активна", async (): Promise<void> => {

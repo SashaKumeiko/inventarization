@@ -132,6 +132,7 @@ const storeDeps = (...folders: string[]): Pattern => ({
   message:
     "Store і service імпортують свої залежності (api, mappers, services) лише як тип (`import type`): реалізації передає корінь композиції в app/ (CLAUDE.md, «Шари модуля»; ADR-027).",
 });
+// Виняток — базові класи shared/api/ (ADR-028): значенням їх імпортує лише api/ модуля.
 const api = {
   group: [
     "**/stores/**",
@@ -141,6 +142,7 @@ const api = {
     "**/schemas/**",
     "**/mappers/**",
     "**/services/**",
+    "!**/shared/api/**",
   ],
   message:
     "api/ працює лише з Firebase SDK і типами DTO: не імпортує сутності, схеми, маппери, services і шари вище (CLAUDE.md, «Шари модуля»; ADR-027).",

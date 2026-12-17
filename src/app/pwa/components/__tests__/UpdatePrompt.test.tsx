@@ -15,7 +15,7 @@ function renderPrompt(container: ViewModelContainer): void {
 }
 
 describe("UpdatePrompt", (): void => {
-  it("дотик до «Оновити» активує нову версію й блокує кнопки", (): void => {
+  it("«Оновити» активує нову версію й блокує обидві кнопки", (): void => {
     const { container, activateUpdate } = createTestUpdatePromptContainer(true);
     renderPrompt(container);
 
@@ -23,9 +23,11 @@ describe("UpdatePrompt", (): void => {
     fireEvent.click(screen.getByRole("button", { name: uk.update.action }));
 
     expect(activateUpdate).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: uk.update.updating }).hasAttribute("disabled")).toBe(
-      true,
-    );
+    const update = screen.getByRole("button", { name: uk.update.action });
+    expect(update.getAttribute("aria-busy")).toBe("true");
+    for (const button of screen.getAllByRole("button")) {
+      expect(button.hasAttribute("disabled")).toBe(true);
+    }
   });
 
   it("«Пізніше» ховає підказку", (): void => {

@@ -1,5 +1,11 @@
 import { AuthApi, AuthMapper, AuthStore } from "../../modules/auth/composition.ts";
 import {
+  ChemicalMapper,
+  ChemicalsApi,
+  ChemicalsStore,
+  ListSettingsStore,
+} from "../../modules/chemicals/composition.ts";
+import {
   HouseholdApi,
   HouseholdCreationService,
   HouseholdJoiningService,
@@ -17,6 +23,8 @@ export interface AppStores {
   auth: AuthStore;
   household: HouseholdStore;
   inviteShare: InviteShareStore;
+  chemicals: ChemicalsStore;
+  chemicalsListSettings: ListSettingsStore;
   connectivity: ConnectivityStore;
   update: UpdateStore;
 }
@@ -37,6 +45,8 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
       new HouseholdJoiningService(householdApi, householdMapper),
     ),
     inviteShare: new InviteShareStore(new ShareApi()),
+    chemicals: new ChemicalsStore(new ChemicalsApi(firebase.db), new ChemicalMapper()),
+    chemicalsListSettings: new ListSettingsStore(),
     connectivity: new ConnectivityStore(new ConnectivityApi()),
     update: new UpdateStore(new ServiceWorkerApi()),
   };

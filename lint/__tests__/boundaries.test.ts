@@ -50,7 +50,12 @@ const expected = [
   `modules/a/api/AApi.ts:4 ${imports}`,
   `modules/a/consts/aConsts.ts:1 ${imports}`,
   `modules/a/consts/aConsts.ts:2 ${imports}`,
+  // Базовий клас із shared/api/ імпортує лише api/ модуля.
+  `modules/a/stores/AStore.ts:14 ${imports}`,
+  `modules/a/viewmodels/AViewModel.ts:7 ${imports}`,
+  `modules/a/components/AScreen.tsx:5 ${imports}`,
   // shared/ не імпортує modules/ і app/.
+  `shared/api/BaseApi.ts:2 ${imports}`,
   `shared/utils/decode.ts:2 ${imports}`,
   `shared/ui/Button.tsx:1 ${imports}`,
   // Firebase SDK — у api/, shared/firebase/, Timestamp — у schemas/ і тестах mappers/; effect —
@@ -63,6 +68,7 @@ const expected = [
   // Плагін lint/readonlyFieldsPlugin.ts: змінне поле без `#` — помилка, `#private` — ні.
   `modules/a/stores/AStore.ts:7 ${readonly}`,
   `shared/viewmodel/ViewModel.ts:2 ${readonly}`,
+  `shared/api/BaseApi.ts:5 ${readonly}`,
 ];
 
 interface Diagnostic {

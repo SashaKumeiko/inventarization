@@ -1,7 +1,8 @@
 import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { deleteField, type FieldValue } from "firebase/firestore";
 import { beforeEach, describe, it } from "vitest";
-import { CHEMICAL_CATEGORIES } from "../../src/modules/chemicals/index.ts";
+// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
+import { CHEMICAL_CATEGORIES } from "../../src/modules/chemicals/consts/categories.ts";
 import { ITEM_NAME_MAX_LENGTH } from "../../src/shared/consts/item.ts";
 import { STATUSES } from "../../src/shared/consts/status.ts";
 import { db, household, past, seed, setupTestEnv, stamp } from "./helpers.ts";

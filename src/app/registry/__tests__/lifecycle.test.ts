@@ -7,8 +7,8 @@ function recordingModules(calls: string[]): AppModule[] {
   return ["a", "b", "c"].map((id): AppModule => ({
     id,
     routes: [],
-    start: ({ householdId }): void => {
-      calls.push(`start ${id} ${householdId}`);
+    start: ({ householdId, uid }): void => {
+      calls.push(`start ${id} ${householdId} ${uid}`);
     },
     reset: (): void => {
       calls.push(`reset ${id}`);
@@ -17,11 +17,11 @@ function recordingModules(calls: string[]): AppModule[] {
 }
 
 describe("життєвий цикл модулів", (): void => {
-  it("start — у порядку реєстрації, з householdId", (): void => {
+  it("start — у порядку реєстрації, з householdId і uid", (): void => {
     const calls: string[] = [];
-    startModules(recordingModules(calls), { householdId: "h1" });
+    startModules(recordingModules(calls), { householdId: "h1", uid: "u1" });
 
-    expect(calls).toEqual(["start a h1", "start b h1", "start c h1"]);
+    expect(calls).toEqual(["start a h1 u1", "start b h1 u1", "start c h1 u1"]);
   });
 
   it("reset — у зворотному порядку", (): void => {
@@ -47,8 +47,8 @@ function connect(): { calls: string[]; fake: ReturnType<typeof createFakeAppStor
     {
       id: "items",
       routes: [],
-      start: ({ householdId }): void => {
-        calls.push(`start items ${householdId}`);
+      start: ({ householdId, uid }): void => {
+        calls.push(`start items ${householdId} ${uid}`);
       },
       reset: (): void => {
         calls.push("reset items");
@@ -66,7 +66,7 @@ describe("auth → household → модулі", (): void => {
     fake.setSignedIn(true);
 
     expect(fake.stores.household.state.getState().household?.id).toBe("h1");
-    expect(calls).toEqual(["start items h1"]);
+    expect(calls).toEqual(["start items h1 u1"]);
   });
 
   it("домогосподарство зникло без виходу — зупиняються лише модулі даних", (): void => {
@@ -75,7 +75,7 @@ describe("auth → household → модулі", (): void => {
     fake.notifyProfile(null);
 
     expect(fake.stores.household.state.getState().household).toBeNull();
-    expect(calls).toEqual(["start items h1", "reset items"]);
+    expect(calls).toEqual(["start items h1 u1", "reset items"]);
   });
 
   it("вихід скидає всі модулі у зворотному порядку", async (): Promise<void> => {
@@ -83,6 +83,6 @@ describe("auth → household → модулі", (): void => {
     fake.setSignedIn(true);
     await fake.stores.auth.signOut();
 
-    expect(calls).toEqual(["start items h1", "reset items", "reset household"]);
+    expect(calls).toEqual(["start items h1 u1", "reset items", "reset household"]);
   });
 });

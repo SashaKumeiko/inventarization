@@ -30,6 +30,8 @@ export interface NavEntry {
 /** Що отримує модуль, коли відоме домогосподарство користувача. */
 export interface ModuleContext {
   householdId: string;
+  /** Хто увійшов: його uid записується в `updatedBy`. */
+  uid: string;
 }
 
 /**

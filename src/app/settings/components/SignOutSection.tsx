@@ -21,7 +21,7 @@ export function SignOutSection({
         <>
           <p className={styles.question}>{question}</p>
           <div className={styles.actions}>
-            <Button disabled={pending} onClick={onSignOut}>
+            <Button loading={pending} onClick={onSignOut}>
               {confirmLabel}
             </Button>
             <Button variant="secondary" onClick={(): void => setConfirming(false)}>

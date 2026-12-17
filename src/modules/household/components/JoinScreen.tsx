@@ -49,8 +49,8 @@ export function JoinScreen(): React.JSX.Element {
             setValidationError(null);
           }}
         />
-        <Button type="submit" disabled={view.checking} aria-busy={view.checking}>
-          {view.checking ? view.joiningLabel : view.joinLabel}
+        <Button type="submit" loading={view.checking}>
+          {view.joinLabel}
         </Button>
       </form>
       <Button variant="secondary" onClick={vm.back}>

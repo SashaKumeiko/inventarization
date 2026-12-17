@@ -1,8 +1,11 @@
 /** Екран «Налаштування» належить оболонці: його складають секції модулів (ADR-018). */
 export const SETTINGS_PATH = "/settings";
 
-/** Поки модулів немає — налаштування; CHEM-02 замінить на /chemicals. */
-export const START_PATH = SETTINGS_PATH;
+/** Список побутової хімії модуля `chemicals`. */
+export const CHEMICALS_PATH = "/chemicals";
+
+/** Поки немає списку покупок — список хімії (CHEM-02). */
+export const START_PATH = CHEMICALS_PATH;
 
 /** Екран входу модуля `auth`: сюди захист маршрутів веде гостя (AUTH-01). */
 export const LOGIN_PATH = "/login";

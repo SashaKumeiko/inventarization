@@ -54,6 +54,7 @@ export function connectModules(
   });
   const unsubscribeHousehold = household.state.subscribe((): void => {
     const householdId = household.state.getState().household?.id ?? null;
+    const uid = auth.state.getState().user?.uid;
     if (householdId === activeHouseholdId) {
       return;
     }
@@ -61,8 +62,8 @@ export function connectModules(
       stopDataModules(modules);
     }
     activeHouseholdId = householdId;
-    if (householdId) {
-      startModules(modules, { householdId });
+    if (householdId && uid) {
+      startModules(modules, { householdId, uid });
     }
   });
   return (): void => {

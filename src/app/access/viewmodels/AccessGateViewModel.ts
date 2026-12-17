@@ -38,10 +38,12 @@ export interface AccessGateView {
   householdFailed: boolean;
   /** Мережі немає, а кеш не знає даних, або завантаження впало через мережу. */
   offline: boolean;
+  /** Вихід з екрана помилки триває. */
+  signingOut: boolean;
   texts: AccessGateTexts;
 }
 
-export type GateInput = Omit<AccessGateView, "texts"> & {
+export type GateInput = Omit<AccessGateView, "signingOut" | "texts"> & {
   /** Поточна адреса (`useLocation()` у компоненті). */
   location: { pathname: string; search: string; hash: string };
 };
@@ -71,13 +73,15 @@ export class AccessGateViewModel extends ViewModel<AccessGateView, [access: Acce
 
   protected createView(): AccessGateView {
     const { household, loading, awaitingServer, loadError } = this.household.state.getState();
+    const { status, signingOut } = this.auth.state.getState();
     const { online } = this.connectivity.state.getState();
     return {
-      status: this.auth.state.getState().status,
+      status,
       householdLoading: loading,
       hasHousehold: household !== null,
       householdFailed: loadError !== null,
       offline: (loading && awaitingServer && !online) || loadError === "network",
+      signingOut,
       texts: {
         splashTitle: uk.app.title,
         offlineTitle: uk.access.offlineTitle,

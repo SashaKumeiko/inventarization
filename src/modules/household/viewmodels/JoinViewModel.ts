@@ -23,7 +23,6 @@ export interface JoinView {
   inviteCodeLabel: string;
   inviteCodeMaxLength: number;
   joinLabel: string;
-  joiningLabel: string;
   backLabel: string;
   checking: boolean;
   message: JoinMessage | null;
@@ -62,7 +61,6 @@ export class JoinViewModel extends ViewModel<JoinView> {
       inviteCodeLabel: uk.household.inviteCodeLabel,
       inviteCodeMaxLength: INVITE_CODE_INPUT_MAX_LENGTH,
       joinLabel: uk.household.joinAction,
-      joiningLabel: uk.household.joining,
       backLabel: uk.household.backToOnboarding,
       checking: status === "checking",
       message: statusMessages[status],

@@ -30,7 +30,7 @@ export class UpdatePromptViewModel extends ViewModel<UpdatePromptView> {
       visible: isUpdating || status === "available",
       isUpdating,
       message: uk.update.available,
-      updateLabel: isUpdating ? uk.update.updating : uk.update.action,
+      updateLabel: uk.update.action,
       dismissLabel: uk.update.dismiss,
     };
   }

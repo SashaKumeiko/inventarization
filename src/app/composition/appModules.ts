@@ -1,4 +1,6 @@
+import { SprayCan } from "lucide-react";
 import { LoginScreen } from "../../modules/auth/index.ts";
+import { ChemicalsListScreen } from "../../modules/chemicals/index.ts";
 import {
   InviteSection,
   JOIN_PATH,
@@ -6,7 +8,8 @@ import {
   ONBOARDING_PATH,
   OnboardingScreen,
 } from "../../modules/household/index.ts";
-import { LOGIN_PATH } from "../paths.ts";
+import { uk } from "../../shared/i18n/uk.ts";
+import { CHEMICALS_PATH, LOGIN_PATH } from "../paths.ts";
 import type { AppModule } from "../registry/types.ts";
 import type { AppStores } from "./appStores.ts";
 
@@ -29,6 +32,13 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       ],
       settingsSection: InviteSection,
       reset: stores.household.reset,
+    },
+    {
+      id: "chemicals",
+      routes: [{ path: CHEMICALS_PATH, access: "member", Component: ChemicalsListScreen }],
+      nav: { path: CHEMICALS_PATH, label: uk.nav.chemicals, icon: SprayCan, order: 20 },
+      start: stores.chemicals.start,
+      reset: stores.chemicals.reset,
     },
   ];
 }

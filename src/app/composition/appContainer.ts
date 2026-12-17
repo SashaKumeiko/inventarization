@@ -1,4 +1,5 @@
 import { LoginViewModel } from "../../modules/auth/composition.ts";
+import { ChemicalsListViewModel } from "../../modules/chemicals/composition.ts";
 import {
   InviteSectionViewModel,
   JoinViewModel,
@@ -35,6 +36,15 @@ export function createAppContainer(
       InviteSectionViewModel,
       (): InviteSectionViewModel =>
         new InviteSectionViewModel(stores.household, stores.inviteShare),
+    ),
+    provide(
+      ChemicalsListViewModel,
+      (): ChemicalsListViewModel =>
+        new ChemicalsListViewModel(
+          stores.chemicals,
+          stores.chemicalsListSettings,
+          stores.connectivity.state,
+        ),
     ),
     provide(
       UpdatePromptViewModel,

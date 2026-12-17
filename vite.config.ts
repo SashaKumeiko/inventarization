@@ -74,7 +74,7 @@ export default defineConfig(({ mode }): UserConfig => {
     },
     build: {
       // Firebase SDK — окремий чанк, більший за типовий ліміт попередження (ADR-017).
-      chunkSizeWarningLimit: 650,
+      chunkSizeWarningLimit: 700,
       rolldownOptions: {
         output: {
           codeSplitting: {

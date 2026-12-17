@@ -9,7 +9,6 @@ export const uk = {
   update: {
     available: "Доступна нова версія",
     action: "Оновити",
-    updating: "Оновлюємо…",
     dismiss: "Пізніше",
   },
   /** Позначка в шапці, поки немає мережі. */
@@ -18,13 +17,13 @@ export const uk = {
   },
   nav: {
     ariaLabel: "Основні розділи",
+    chemicals: "Хімія",
     settings: "Налаштування",
   },
   auth: {
     loginDocumentTitle: "Вхід · Домашні запаси",
     loginMessage: "Увійдіть, щоб вести облік запасів разом.",
     signInWithGoogle: "Увійти через Google",
-    signingIn: "Входимо…",
     /** Тексти помилок входу за доменним кодом `SignInError`. */
     signInErrors: {
       network: "Немає з'єднання з інтернетом. Перевірте мережу й спробуйте ще раз.",
@@ -41,7 +40,6 @@ export const uk = {
     displayNameLabel: "Як вас звати?",
     householdNameLabel: "Назва домогосподарства",
     create: "Створити",
-    creating: "Створюємо…",
     join: "У мене є код запрошення",
     displayNameRequired: "Введіть коротке ім’я.",
     displayNameTooLong: "Ім’я має містити не більше 40 символів.",
@@ -50,7 +48,6 @@ export const uk = {
     joinDocumentTitle: "Приєднання · Домашні запаси",
     joinTitle: "Приєднання за кодом",
     inviteCodeLabel: "Код запрошення",
-    joining: "Приєднуємося…",
     joinSuccess: "Ви приєдналися до домогосподарства.",
     inviteNotFound: "Код не знайдено",
     joinAction: "Приєднатися",
@@ -77,7 +74,37 @@ export const uk = {
     retry: "Спробувати ще",
     signOut: "Вийти",
   },
+  /** Назви статусів позиції (REQ-DATA-07). */
+  statuses: {
+    ok: "Є",
+    low: "Мало",
+    urgent: "Купити терміново",
+  },
   chemicals: {
+    title: "Побутова хімія",
+    documentTitle: "Побутова хімія · Домашні запаси",
+    nameLabel: "Назва",
+    statusLabel: "Статус",
+    categoryLabel: "Категорія",
+    namePlaceholder: "Нова позиція",
+    add: "Додати",
+    nameRequired: "Введіть назву.",
+    nameTooLong: "Назва має містити не більше 80 символів.",
+    addFailed: (name: string): string => `Не вдалося зберегти «${name}». Додайте ще раз.`,
+    loading: "Завантажуємо позиції…",
+    loadFailed: "Не вдалося завантажити позиції.",
+    offlineMessage:
+      "Немає мережі. Збережені позиції з'являться, коли вона повернеться. Нові можна додавати вже зараз.",
+    retry: "Спробувати ще",
+    emptyMessage: "Тут ще немає позицій. Додайте те, що тримаєте вдома: порошок, мило, губки.",
+    addFirst: "Додати першу позицію",
+    settingsOpen: "Налаштувати таблицю",
+    settingsTitle: "Вигляд таблиці",
+    settingsColumns: "Стовпці",
+    settingsSort: "Сортування",
+    sortByStatus: "За статусом",
+    sortByCategory: "За категорією",
+    settingsDone: "Готово",
     /** Підписи категорій хімії за id з `CHEMICAL_CATEGORIES` (modules/chemicals/consts/categories.ts). */
     categories: {
       laundry: "Пральня",

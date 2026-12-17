@@ -60,11 +60,7 @@ describe("UpdatePromptViewModel", (): void => {
     vm.applyUpdate();
 
     expect(activateUpdate).toHaveBeenCalledTimes(1);
-    expect(vm.getSnapshot()).toMatchObject({
-      visible: true,
-      isUpdating: true,
-      updateLabel: uk.update.updating,
-    });
+    expect(vm.getSnapshot()).toMatchObject({ visible: true, isUpdating: true });
   });
 
   it("якщо активація не вдалася, підказка знову пропонує «Оновити»", async (): Promise<void> => {

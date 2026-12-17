@@ -28,7 +28,7 @@ export class LoginViewModel extends ViewModel<LoginView> {
       title: uk.app.title,
       documentTitle: uk.auth.loginDocumentTitle,
       message: uk.auth.loginMessage,
-      signInLabel: signingIn ? uk.auth.signingIn : uk.auth.signInWithGoogle,
+      signInLabel: uk.auth.signInWithGoogle,
       isSigningIn: signingIn,
       error: this.errorText(signInError),
     };

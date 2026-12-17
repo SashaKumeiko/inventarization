@@ -78,12 +78,13 @@ src/
     shopping/       # список покупок (та сама структура)
   shared/
     firebase/       # лише ініціалізація Firebase (getFirebase() → db, auth) і snapshotOptions
+    api/            # базові класи api, спільні для модулів (ItemsApi — позиції в households/{id}/items, ADR-028)
     entities/       # сутності застосунку, лише типи (Item, Household, UserProfile, AuthUser)
     types/          # типи запитів і допоміжні, лише типи (Status, ModuleId, Public)
     consts/         # константи, без типів (STATUSES, MODULE_IDS)
     schemas/        # Effect Schema документів Firestore з простими перетвореннями (ItemSchema, TimestampToDate)
     dto/            # типи DTO, похідні від схем, без значень (ItemDto = ItemSchema["Encoded"])
-    ui/             # спільні компоненти (кнопки, картки, статус-бейдж)
+    ui/             # спільні компоненти (Button, Spinner, Badge, ItemTable)
     viewmodel/      # базовий клас ViewModel, контейнер viewmodels і хук useViewModel (ADR-028)
     utils/          # дати, форматування, decodeOrThrow
   test/             # налаштування тестового середовища Vitest (ADR-014)
@@ -118,7 +119,8 @@ Api, mappers, services, stores і viewmodels — класи; залежност�
 **api/** — доступ до даних.
 
 - Клас `new ChemicalsApi(db)`, `new AuthApi(auth)` (ADR-021, ADR-028) з методами читання/запису і підписки (`subscribe(householdId, onChange)`, `setStatus(id, status)`).
-- Лише Firebase SDK: єдиний шар, де імпортується SDK (крім `shared/firebase/` і `Timestamp` у `schemas/`). Читає й пише DTO (типи з `dto/`), підписка віддає сирі дані (`snapshot.data(snapshotOptions)`, Firebase `User`); під час запису сам ставить `serverTimestamp()`.
+- Лише Firebase SDK: єдиний шар, де імпортується SDK (крім `shared/api/`, `shared/firebase/` і `Timestamp` у `schemas/`). Читає й пише DTO (типи з `dto/`), підписка віддає сирі дані (`snapshot.data(snapshotOptions)`, Firebase `User`); під час запису сам ставить `serverTimestamp()`.
+- Api над позиціями (`items`) наслідує `ItemsApi` із `shared/api/`: у базовому класі — шлях до колекції, `add`, підписка на переданий запит і `waitForPendingWrites`; у класі модуля — лише його запит. `shared/api/` імпортують лише `api/` модулів (ADR-028).
 - Не знає сутностей, схем, мапперів і `effect`. Ніякої логіки інтерфейсу і стану.
 
 **services/** — дії, що координують кілька записів чи кроків.
@@ -137,6 +139,7 @@ Api, mappers, services, stores і viewmodels — класи; залежност�
 - Клас `XxxStore`: дані модуля, стан завантаження, помилки, статус синхронізації — у приватному Zustand-store; назовні лише читання `state` (`getState`, `subscribe`), змінюють стан дії — методи-стрілки.
 - Конструктор `new XxxStore(api, mapper)`: api й маппери — лише як типи (`import type`; api, який тест підміняє об'єктом, — `Public<XxxApi>`), реалізації передає корінь композиції. Схеми й `effect` store не імпортує — лише через маппер.
 - Підписується на api (onSnapshot), перетворює дані маппером і оновлює стан; відписується при виході з акаунта.
+- Прості налаштування вигляду store зберігає через `persist` із Zustand, без власного api (ADR-028).
 - Ніяких обчислень для екранів (фільтрів, сортувань, підрахунків) — це робота viewmodel.
 
 **viewmodels/** — уся логіка екранів.
