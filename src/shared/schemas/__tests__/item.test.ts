@@ -9,6 +9,7 @@ const fields = {
   module: "chemicals",
   category: "laundry",
   status: "low",
+  inCart: true,
   updatedBy: "alice",
 } as const;
 const doc = { ...fields, updatedAt: Timestamp.fromDate(updatedAt) };
@@ -26,12 +27,19 @@ describe("ItemSchema", (): void => {
     ["category", null],
     ["status", "empty"],
     ["status", 1],
+    ["inCart", "true"],
+    ["inCart", null],
     ["updatedAt", "2026-12-02"],
     ["updatedBy", undefined],
   ])("не декодує документ з пошкодженим чи невідомим полем %s (%j)", (field, value): void => {
     expect((): void => {
       decode({ ...doc, [field]: value });
     }).toThrow(field);
+  });
+
+  it("документ без inCart (записаний до SHOP-01) — не в кошику", (): void => {
+    const { inCart: _, ...withoutInCart } = doc;
+    expect(decode(withoutInCart)).toEqual({ ...fields, inCart: false, updatedAt });
   });
 
   it("кодує поля назад у документ з Timestamp", (): void => {

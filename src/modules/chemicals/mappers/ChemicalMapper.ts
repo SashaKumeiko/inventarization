@@ -29,13 +29,17 @@ export class ChemicalMapper {
     return { id, ...fields, category: isChemicalCategory(category) ? category : "other" };
   }
 
-  /** Документ нової позиції: `module` — `"chemicals"`, `updatedAt` ставить api (`serverTimestamp()`). */
+  /**
+   * Документ нової позиції: `module` — `"chemicals"`, `inCart` — `false`, `updatedAt` ставить api
+   * (`serverTimestamp()`).
+   */
   toDto(item: NewChemicalItem): NewItemDto {
     return {
       name: item.name,
       module: "chemicals",
       category: item.category,
       status: item.status,
+      inCart: false,
       updatedBy: item.updatedBy,
     };
   }

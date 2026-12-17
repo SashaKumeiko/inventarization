@@ -20,11 +20,13 @@ const newItem = (
   module: string;
   category: string;
   status: string;
+  inCart: boolean;
 } => ({
   name: "Пральний порошок",
   module: "chemicals",
   category: "laundry",
   status: "ok",
+  inCart: false,
   ...stamp(uid),
 });
 
@@ -33,13 +35,16 @@ const ref = (uid = "alice"): ReturnType<ReturnType<typeof db>["doc"]> => db(uid)
 const create = (data: object, uid = "alice"): Promise<void> => db(uid).doc(newItemPath).set(data);
 
 // Домогосподарство h1: учасниця alice з позицією i1; bob — учасник іншого домогосподарства h2.
-beforeEach(async (): Promise<void> => {
-  await seed({
+// Типово i1 — newItem("alice") (статус ok, не в кошику); тест, якому потрібна інша i1, сам
+// викликає seedItem.
+const seedItem = (item: object): Promise<void> =>
+  seed({
     "households/h1": household("alice"),
     "households/h2": household("bob"),
-    [itemPath]: { ...newItem("alice"), updatedAt: past },
+    [itemPath]: { ...item, updatedAt: past },
   });
-});
+
+beforeEach((): Promise<void> => seedItem(newItem("alice")));
 
 describe("items: читання", (): void => {
   it("учасник читає позицію і запитує позиції свого модуля", async (): Promise<void> => {
@@ -110,6 +115,51 @@ describe("items: створення", (): void => {
     await assertFails(create({ ...newItem("alice"), quantity: 2 }));
     const { category: _, ...withoutCategory } = newItem("alice");
     await assertFails(create(withoutCategory));
+  });
+});
+
+describe("items: відмітка «у кошику»", (): void => {
+  it.each(["low", "urgent"])(
+    "учасник ставить і знімає відмітку позиції зі статусом %s",
+    async (status): Promise<void> => {
+      await seedItem({ ...newItem("alice"), status });
+      await assertSucceeds(ref().update({ inCart: true, ...stamp("alice") }));
+      await assertSucceeds(ref().update({ inCart: false, ...stamp("alice") }));
+    },
+  );
+
+  it("чужий і неавтентифікований користувач не змінюють відмітку", async (): Promise<void> => {
+    await seedItem({ ...newItem("alice"), status: "low" });
+    await assertFails(ref("bob").update({ inCart: true, ...stamp("bob") }));
+    await assertFails(
+      db()
+        .doc(itemPath)
+        .update({ inCart: true, ...stamp("alice") }),
+    );
+  });
+
+  it("позиція зі статусом ok не може бути в кошику", async (): Promise<void> => {
+    await assertFails(create({ ...newItem("alice"), inCart: true }));
+    await assertFails(ref().update({ inCart: true, ...stamp("alice") }));
+  });
+
+  it("статус ok для позиції в кошику — лише разом зі зняттям відмітки", async (): Promise<void> => {
+    await seedItem({ ...newItem("alice"), status: "low", inCart: true });
+    await assertFails(ref().update({ status: "ok", ...stamp("alice") }));
+    await assertSucceeds(ref().update({ status: "ok", inCart: false, ...stamp("alice") }));
+  });
+
+  it("inCart — лише boolean", async (): Promise<void> => {
+    await assertFails(create({ ...newItem("alice"), status: "low", inCart: "true" }));
+    await assertFails(create({ ...newItem("alice"), status: "low", inCart: null }));
+  });
+
+  it("документ без inCart (записаний до SHOP-01): статус змінюється, відмітка ставиться", async (): Promise<void> => {
+    const { inCart: _, ...withoutInCart } = newItem("alice");
+    await seedItem({ ...withoutInCart, status: "low" });
+    await assertSucceeds(ref().update({ status: "ok", ...stamp("alice") }));
+    await assertSucceeds(ref().update({ status: "urgent", ...stamp("alice") }));
+    await assertSucceeds(ref().update({ inCart: true, ...stamp("alice") }));
   });
 });
 

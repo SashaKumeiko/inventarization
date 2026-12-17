@@ -14,7 +14,8 @@ _Заповнюється в CHEM-02._
 ## Модель даних
 
 - Позиції всіх модулів — в одній підколекції `households/{householdId}/items`, модуль визначає поле `module` (REQ-DATA-02); хімія — `chemicals`. Сутність `Item` — `shared/entities/item.ts`, схема документа — `shared/schemas/item.ts` (`updatedAt`: `Timestamp` → `Date`), тип DTO — `shared/dto/item.ts`. Сутність модуля — `ChemicalItem` (`entities/chemicalItem.ts`): `Item` без `module` і з `category: ChemicalCategory`.
-- У MVP усі поля обов'язкові; необов'язкові (REQ-DATA-06) додадуть CHEM-09 і CHEM-12. Документ має рівно поля моделі: зайве чи видалене поле правила відхиляють.
+- У MVP усі поля, крім `inCart`, обов'язкові; необов'язкові (REQ-DATA-06) додадуть CHEM-09 і CHEM-12. Зайве поле чи видалене обов'язкове правила відхиляють.
+- `inCart` — спільна відмітка «у кошику». Документи, записані до SHOP-01, її не мають: схема дає `false`, правила їх пропускають. Перехід на `ok` пише `inCart: false` тим самим записом, інакше правила його відхилять (REQ-DATA-08).
 - `shared/` знає id модулів (`MODULE_IDS` — значення даних), але не їхні категорії: `category` в `Item` — рядок. Категорії хімії — `CHEMICAL_CATEGORIES`, доменна константа модуля в `consts/categories.ts` (ADR-025); підписи — `uk.chemicals.categories`.
 - `ChemicalMapper` (`mappers/`, ADR-027) декодує документ схемою: пошкоджена позиція — `null`, store її відкидає (ADR-025); невідома категорія (могла записати новіша версія) — `"other"`. `toDto` пише нову позицію з `module: "chemicals"` без `updatedAt` — `serverTimestamp()` ставить api; зміни — `updateDoc` лише зі зміненими полями. Маппер підключить до store корінь композиції в CHEM-02.
 - Перелік категорій, статусів і довжина назви в `firestore.rules` дублюють код (`CHEMICAL_CATEGORIES`, `STATUSES`, `ITEM_NAME_MAX_LENGTH`); розбіжність ловлять тести правил.
@@ -48,3 +49,4 @@ _Заповнюється по ходу: офлайн, одночасні змі
 | CHEM-01  | Тип `Item`, `Status`, `ModuleId`, категорії хімії, конвертер позиції, правила `items` і тести         |
 | SETUP-12 | Конвертер позиції замінено схемою `ItemDtoSchema` і мапперами `itemFromDto`/`itemToDto` (ADR-026)     |
 | SETUP-13 | Схема `ItemSchema` у `shared/schemas/`, `ChemicalMapper`, `ChemicalItem`, `NewChemicalItem` (ADR-027) |
+| SHOP-01  | Поле `inCart` у схемі, сутності, маппері й правилах `items`                                           |

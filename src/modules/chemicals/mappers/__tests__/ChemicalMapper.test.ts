@@ -13,11 +13,16 @@ const newItem = {
   status: "low",
   updatedBy: "alice",
 } as const;
-const doc = { ...newItem, module: "chemicals", updatedAt: Timestamp.fromDate(updatedAt) };
+const doc = {
+  ...newItem,
+  module: "chemicals",
+  inCart: true,
+  updatedAt: Timestamp.fromDate(updatedAt),
+};
 
 describe("ChemicalMapper.toEntity", (): void => {
   it("перетворює документ на ChemicalItem з Date замість Timestamp, без module", (): void => {
-    expect(mapper.toEntity("i1", doc)).toEqual({ id: "i1", ...newItem, updatedAt });
+    expect(mapper.toEntity("i1", doc)).toEqual({ id: "i1", ...newItem, inCart: true, updatedAt });
   });
 
   it("невідома категорія стає «other»", (): void => {
@@ -34,7 +39,7 @@ describe("ChemicalMapper.toEntity", (): void => {
 });
 
 describe("ChemicalMapper.toDto", (): void => {
-  it("пише поля нової позиції з module «chemicals», без updatedAt (його ставить api)", (): void => {
-    expect(mapper.toDto(newItem)).toEqual({ ...newItem, module: "chemicals" });
+  it("пише поля нової позиції з module «chemicals», не в кошику, без updatedAt (його ставить api)", (): void => {
+    expect(mapper.toDto(newItem)).toEqual({ ...newItem, module: "chemicals", inCart: false });
   });
 });

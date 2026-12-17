@@ -177,15 +177,24 @@ service cloud.firestore {
           && data.category in ['laundry', 'kitchen', 'bathroom', 'cleaning', 'other'];
       }
 
+      // Статус ok знімає відмітку «у кошику» (REQ-DATA-08): хто ставить ok, пише й inCart: false.
+      function isValidInCart(data) {
+        let inCart = data.get('inCart', false);
+        return inCart is bool && !(inCart && data.status == 'ok');
+      }
+
       // request.resource.data — документ після запису, тож часткове оновлення (лише змінені поля
       // з updatedAt і updatedBy) перевіряється як цілий документ. 80 — ITEM_NAME_MAX_LENGTH
-      // (src/shared/consts/item.ts).
+      // (src/shared/consts/item.ts). inCart необов'язкове: документи, записані до SHOP-01, його не мають.
       function isValidItem() {
         let data = request.resource.data;
-        return hasExactly(['name', 'module', 'category', 'status', 'updatedAt', 'updatedBy'])
+        let required = ['name', 'module', 'category', 'status', 'updatedAt', 'updatedBy'];
+        return data.keys().hasAll(required)
+          && data.keys().hasOnly(required.concat(['inCart']))
           && data.name is string
           && data.name.trim().size() > 0 && data.name.size() <= 80
           && data.status in ['ok', 'low', 'urgent']
+          && isValidInCart(data)
           && isValidCategory(data);
       }
 

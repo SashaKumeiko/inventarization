@@ -9,7 +9,7 @@
 - vite-plugin-pwa (маніфест, service worker, офлайн)
 - Firebase: Firestore (дані, офлайн-кеш, синхронізація в реальному часі) + Authentication
 - Zustand — сховища стану (stores)
-- Effect 4.x, лише Effect Schema (`effect/Schema`) — перевірка документів Firestore у `schemas/` (ADR-026, ADR-027)
+- Effect 4.x, лише Effect Schema (`effect/Schema`) — перевірка документів Firestore у `schemas/`; `effect/Effect` — лише `Effect.succeed(…)` як значення за замовчуванням у схемі (ADR-026, ADR-027)
 - UI: власні компоненти в `shared/ui`, CSS-модулі + CSS-змінні, іконки `lucide-react`. Без бібліотек компонентів і Tailwind (ADR-011)
 - Oxlint — лінтер (з type-aware правилами), Oxfmt — форматування. ESLint і Prettier не використовуються
 - Хостинг — Firebase Hosting (статичні файли, `https://inventarization-d70af.firebaseapp.com`, ADR-024)
@@ -154,12 +154,13 @@ Api, mappers, services, stores і viewmodels — класи; залежност�
 
 - Структура:
   - `households/{householdId}` — `name`, `ownerId`, `memberIds: string[]`, `inviteCode` (8 символів без 0/O, 1/I; незмінний), `createdAt`
-  - `households/{householdId}/items/{itemId}` — позиції всіх модулів (поле `module`)
+  - `households/{householdId}/items/{itemId}` — позиції всіх модулів (поле `module`); `inCart: boolean` — спільна відмітка «у кошику», у старих документах поля може не бути (= `false`)
   - `households/{householdId}/maintenanceTasks/{taskId}`
   - `users/{uid}` — `displayName`, `householdId` (незмінний: профіль створюється лише разом із членством, OUT-02)
   - `invites/{code}` — `householdId`, `updatedAt`, `updatedBy`; id документа — код запрошення (ADR-029)
 - Домогосподарство створюється одним batch: `households/{id}` + `invites/{code}` + `users/{uid}` (ADR-029).
 - Кожен документ має `updatedAt` (serverTimestamp) і `updatedBy` (uid).
+- Статус `ok` знімає відмітку: хто ставить `ok`, тим самим записом ставить `inCart: false`; `ok` з `inCart: true` правила відхиляють (REQ-DATA-08).
 - Конфлікти: перемагає остання зміна. Оновлюй лише змінені поля (`updateDoc`), а не весь документ, щоб одночасні зміни різних полів не затирали одна одну.
 - Офлайн: `initializeFirestore` з `persistentLocalCache` і `persistentMultipleTabManager`. Запис не чекає підтвердження сервера — інтерфейс оновлюється одразу.
 - Дати без часу — ISO-рядки `YYYY-MM-DD`; моменти часу — `Timestamp` у Firestore і `Date` у доменних типах (перетворює схема `TimestampToDate` у `shared/schemas/`, ADR-023, ADR-027).

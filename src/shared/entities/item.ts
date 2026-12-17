@@ -12,6 +12,8 @@ export interface Item {
   module: ModuleId;
   category: string;
   status: Status;
+  /** Спільна відмітка «у кошику» в списку покупок; статус `ok` її знімає (REQ-DATA-08). */
+  inCart: boolean;
   updatedAt: Date;
   updatedBy: string;
 }
