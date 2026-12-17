@@ -1,8 +1,8 @@
 # Модуль: Домогосподарство (`household`)
 
-**Статус модуля:** ✅ MVP готовий (HOUSE-01…04); HOUSE-05 ⏸
+**Статус модуля:** 🔄 в роботі (HOUSE-01…04 ✅; HOUSE-06 — виправлення офлайну); HOUSE-05 ⏸
 **Вимоги:** REQ-DATA-01, REQ-DATA-04, REQ-DATA-05, REQ-SEC-01, REQ-TEST-04, REQ-HOUSE-01…03, REQ-HOUSE-05; REQ-HOUSE-04 ⏸
-**Тікети:** HOUSE-01 … HOUSE-04 у MVP; HOUSE-05 ⏸ ([TICKETS.md](../TICKETS.md), виконані — [TICKETS-DONE.md](../TICKETS-DONE.md))
+**Тікети:** HOUSE-01 … HOUSE-04, HOUSE-06 у MVP; HOUSE-05 ⏸ ([TICKETS.md](../TICKETS.md), виконані — [TICKETS-DONE.md](../TICKETS-DONE.md))
 
 > Документ пишеться коротко: **як і чому** працює модуль, а не переказ коду. Оновлюється в кожному тікеті модуля.
 
