@@ -17,30 +17,32 @@ const app = initializeApp(
 const auth = getAuth(app);
 connectAuthEmulator(auth, `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}`);
 
-afterAll(async () => {
+afterAll(async (): Promise<void> => {
   await deleteApp(app);
 });
 
-describe("AuthApi на емуляторі", () => {
-  it("subscribe повідомляє вхід користувачем Firebase і вихід після signOut", async () => {
+describe("AuthApi на емуляторі", (): void => {
+  it("subscribe повідомляє вхід користувачем Firebase і вихід після signOut", async (): Promise<void> => {
     const api = new AuthApi(auth);
     const changes: (AuthUserDto | null)[] = [];
-    const unsubscribe = api.subscribe((user) => changes.push(user));
+    const unsubscribe = api.subscribe((user): void => {
+      changes.push(user);
+    });
 
-    await vi.waitFor(() => {
+    await vi.waitFor((): void => {
       expect(changes).toEqual([null]);
     });
 
     const email = `${crypto.randomUUID()}@example.com`;
     const { user } = await createUserWithEmailAndPassword(auth, email, "secret123");
-    await vi.waitFor(() => {
+    await vi.waitFor((): void => {
       expect(changes).toHaveLength(2);
     });
     // Api не перетворює користувача: це робить AuthMapper.
     expect(changes[1]).toMatchObject({ uid: user.uid, email, displayName: null });
 
     await api.signOut();
-    await vi.waitFor(() => {
+    await vi.waitFor((): void => {
       expect(changes).toHaveLength(3);
     });
     expect(changes[2]).toBeNull();

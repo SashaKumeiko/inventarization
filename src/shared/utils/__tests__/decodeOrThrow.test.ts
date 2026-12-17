@@ -5,8 +5,8 @@ import { decodeOrThrow } from "../decodeOrThrow.ts";
 // Які поля пошкоджені, тестують схеми (shared/schemas/__tests__/); тут — текст помилки.
 const schema = Schema.Struct({ name: Schema.String, memberIds: Schema.Array(Schema.String) });
 
-describe("decodeOrThrow", () => {
-  it("повертає декодований документ без невідомих полів", () => {
+describe("decodeOrThrow", (): void => {
+  it("повертає декодований документ без невідомих полів", (): void => {
     expect(
       decodeOrThrow(schema, { name: "Дім", memberIds: ["a"], extra: 1 }, "households/h1"),
     ).toEqual({
@@ -15,13 +15,15 @@ describe("decodeOrThrow", () => {
     });
   });
 
-  it("кидає помилку з адресою документа, полем і причиною, якщо поля немає", () => {
-    expect(() => decodeOrThrow(schema, { memberIds: [] }, "households/h1")).toThrow(
-      /households\/h1: поле «name» відсутнє або має невірний тип \(Missing key\)/,
-    );
+  it("кидає помилку з адресою документа, полем і причиною, якщо поля немає", (): void => {
+    expect((): void => {
+      decodeOrThrow(schema, { memberIds: [] }, "households/h1");
+    }).toThrow(/households\/h1: поле «name» відсутнє або має невірний тип \(Missing key\)/);
   });
 
-  it("кидає помилку, якщо документа немає", () => {
-    expect(() => decodeOrThrow(schema, undefined, "users/alice")).toThrow(/users\/alice: документ/);
+  it("кидає помилку, якщо документа немає", (): void => {
+    expect((): void => {
+      decodeOrThrow(schema, undefined, "users/alice");
+    }).toThrow(/users\/alice: документ/);
   });
 });

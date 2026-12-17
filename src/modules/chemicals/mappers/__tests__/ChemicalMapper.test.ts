@@ -15,26 +15,26 @@ const newItem = {
 } as const;
 const doc = { ...newItem, module: "chemicals", updatedAt: Timestamp.fromDate(updatedAt) };
 
-describe("ChemicalMapper.toEntity", () => {
-  it("перетворює документ на ChemicalItem з Date замість Timestamp, без module", () => {
+describe("ChemicalMapper.toEntity", (): void => {
+  it("перетворює документ на ChemicalItem з Date замість Timestamp, без module", (): void => {
     expect(mapper.toEntity("i1", doc)).toEqual({ id: "i1", ...newItem, updatedAt });
   });
 
-  it("невідома категорія стає «other»", () => {
+  it("невідома категорія стає «other»", (): void => {
     expect(mapper.toEntity("i1", { ...doc, category: "garage" })?.category).toBe("other");
   });
 
-  it("пошкоджена позиція — null, а не помилка", () => {
+  it("пошкоджена позиція — null, а не помилка", (): void => {
     expect(mapper.toEntity("i1", { ...doc, status: "empty" })).toBeNull();
   });
 
-  it("документ не об'єкт — null", () => {
+  it("документ не об'єкт — null", (): void => {
     expect(mapper.toEntity("i1", undefined)).toBeNull();
   });
 });
 
-describe("ChemicalMapper.toDto", () => {
-  it("пише поля нової позиції з module «chemicals», без updatedAt (його ставить api)", () => {
+describe("ChemicalMapper.toDto", (): void => {
+  it("пише поля нової позиції з module «chemicals», без updatedAt (його ставить api)", (): void => {
     expect(mapper.toDto(newItem)).toEqual({ ...newItem, module: "chemicals" });
   });
 });

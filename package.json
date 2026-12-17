@@ -12,8 +12,8 @@
     "lint": "oxlint --type-aware --ignore-pattern=lint/__fixtures__/**",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "test": "vitest run",
-    "test:rules": "firebase emulators:exec --only firestore,auth \"vitest run --config vitest.rules.config.ts\"",
+    "test": "node scripts/vitest.ts run",
+    "test:rules": "firebase emulators:exec --only firestore,auth \"node scripts/vitest.ts run --config vitest.rules.config.ts\"",
     "deploy": "npm run build -- --mode deploy && firebase deploy --only hosting,firestore:rules --project prod",
     "deploy:rules": "firebase deploy --only firestore:rules --project prod",
     "icons": "node scripts/generate-icons.ts"

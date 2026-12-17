@@ -35,20 +35,20 @@ export class AuthApi {
    * (виконується).
    */
   signInWithGoogle(): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve, reject): void => {
       // «Назад» зі сторінки Google відновлює цю сторінку з bfcache, а проміс redirect так і
       // не завершується: без цього кнопка лишилася б у стані завантаження.
       const pageshow = new AbortController();
       window.addEventListener(
         "pageshow",
-        (event) => {
+        (event): void => {
           if (event.persisted) {
             resolve();
           }
         },
         { once: true, signal: pageshow.signal },
       );
-      signInWithRedirect(this.auth, new GoogleAuthProvider()).catch((error: unknown) => {
+      signInWithRedirect(this.auth, new GoogleAuthProvider()).catch((error: unknown): void => {
         pageshow.abort();
         reject(error);
       });

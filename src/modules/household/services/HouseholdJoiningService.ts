@@ -21,7 +21,7 @@ export class HouseholdJoiningService {
     }
 
     const invite = this.mapper.toInvite(code, raw);
-    await this.api.joinHouseholdBatch(uid, displayName, invite.householdId);
+    await this.api.joinHouseholdBatch(uid, displayName, invite.householdId, code);
     return true;
   }
 }

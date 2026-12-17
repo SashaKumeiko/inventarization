@@ -15,7 +15,9 @@ let vm: LoginViewModel;
 
 /** Дає store завершити дії, що чекають на проміси api. */
 function settle(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
+  return new Promise((resolve): void => {
+    setTimeout(resolve, 0);
+  });
 }
 
 /**
@@ -25,23 +27,23 @@ function settle(): Promise<void> {
 function pendingSignIn(): (code?: string) => Promise<void> {
   let finish!: (code?: string) => void;
   api.signInWithGoogle.mockReturnValue(
-    new Promise<void>((resolve, reject) => {
-      finish = (code) => (code ? reject(firebaseError(code)) : resolve());
+    new Promise<void>((resolve, reject): void => {
+      finish = (code): void => (code ? reject(firebaseError(code)) : resolve());
     }),
   );
-  return async (code) => {
+  return async (code): Promise<void> => {
     finish(code);
     await settle();
   };
 }
 
-beforeEach(() => {
+beforeEach((): void => {
   ({ api, store } = createTestAuthStore());
   vm = new LoginViewModel(store);
 });
 
-describe("LoginViewModel", () => {
-  it("до входу — активна кнопка «Увійти через Google» без помилки", () => {
+describe("LoginViewModel", (): void => {
+  it("до входу — активна кнопка «Увійти через Google» без помилки", (): void => {
     expect(vm.getSnapshot()).toMatchObject({
       signInLabel: uk.auth.signInWithGoogle,
       isSigningIn: false,
@@ -49,7 +51,7 @@ describe("LoginViewModel", () => {
     });
   });
 
-  it("поки вхід триває, кнопка неактивна й показує стан завантаження; натискання не дублюють вхід", () => {
+  it("поки вхід триває, кнопка неактивна й показує стан завантаження; натискання не дублюють вхід", (): void => {
     pendingSignIn();
 
     vm.signIn();
@@ -59,7 +61,7 @@ describe("LoginViewModel", () => {
     expect(vm.getSnapshot()).toMatchObject({ signInLabel: uk.auth.signingIn, isSigningIn: true });
   });
 
-  it("помилка входу показується українською, а кнопка знову активна", async () => {
+  it("помилка входу показується українською, а кнопка знову активна", async (): Promise<void> => {
     const finish = pendingSignIn();
 
     vm.signIn();
@@ -72,7 +74,7 @@ describe("LoginViewModel", () => {
     });
   });
 
-  it("скасування входу користувачем — не помилка", async () => {
+  it("скасування входу користувачем — не помилка", async (): Promise<void> => {
     const finish = pendingSignIn();
 
     vm.signIn();
@@ -81,7 +83,7 @@ describe("LoginViewModel", () => {
     expect(vm.getSnapshot()).toMatchObject({ isSigningIn: false, error: null });
   });
 
-  it("помилка з результату redirect показується після повернення з Google", async () => {
+  it("помилка з результату redirect показується після повернення з Google", async (): Promise<void> => {
     api.completeRedirect.mockRejectedValue(firebaseError("auth/web-storage-unsupported"));
 
     store.start();
@@ -90,7 +92,7 @@ describe("LoginViewModel", () => {
     expect(vm.getSnapshot().error).toBe(uk.auth.signInErrors.storageUnavailable);
   });
 
-  it("нова спроба прибирає помилку попередньої", async () => {
+  it("нова спроба прибирає помилку попередньої", async (): Promise<void> => {
     const finish = pendingSignIn();
     vm.signIn();
     await finish("auth/internal-error");

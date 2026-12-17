@@ -10,7 +10,7 @@ import { ErrorScreenViewModel } from "../viewmodels/ErrorScreenViewModel.ts";
  * Він заміняє `RootLayout`, тож сам показує підказку оновлення: виправлена версія має дійти
  * й до того, хто застряг на помилці.
  */
-export function ErrorScreen() {
+export function ErrorScreen(): React.JSX.Element {
   const [view, vm] = useViewModel(ErrorScreenViewModel);
 
   return (

@@ -1,5 +1,5 @@
 import { use, useState, useSyncExternalStore } from "react";
-import type { ViewModel, ViewModelParams } from "./ViewModel.ts";
+import type { AnyViewModel, ViewModel, ViewModelParams } from "./ViewModel.ts";
 import { type ViewModelClass, ViewModelContainerContext } from "./ViewModelContainer.ts";
 
 function missingContainer(): never {
@@ -8,8 +8,14 @@ function missingContainer(): never {
   );
 }
 
+/** Екземпляр viewmodel і параметри екрана, з якими його створено. */
+interface Current<VM extends AnyViewModel> {
+  params: ViewModelParams<VM>;
+  instance: VM;
+}
+
 function sameParams(a: readonly unknown[], b: readonly unknown[]): boolean {
-  return a.length === b.length && a.every((param, index) => Object.is(param, b[index]));
+  return a.length === b.length && a.every((param, index): boolean => Object.is(param, b[index]));
 }
 
 /**
@@ -23,7 +29,7 @@ export function useViewModel<View, VM extends ViewModel<View, readonly unknown[]
   ...params: ViewModelParams<VM>
 ): readonly [View, VM] {
   const container = use(ViewModelContainerContext) ?? missingContainer();
-  const [current, setCurrent] = useState(() => ({
+  const [current, setCurrent] = useState((): Current<VM> => ({
     params,
     instance: container.create(viewModel, params),
   }));

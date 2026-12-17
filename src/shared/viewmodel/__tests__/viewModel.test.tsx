@@ -1,18 +1,21 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, type RenderHookResult } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import { createStore } from "zustand/vanilla";
+import { createStore, type StoreApi } from "zustand/vanilla";
 import { useViewModel } from "../useViewModel.ts";
 import { ViewModel } from "../ViewModel.ts";
 import { provide, ViewModelContainer, ViewModelContainerContext } from "../ViewModelContainer.ts";
 
+type CounterState = { value: number };
+type CounterView = { result: number };
+
 /** Лічильник: знімок — значення store, помножене на параметр екрана `factor`. */
-function createCounter() {
-  return createStore<{ value: number }>()(() => ({ value: 1 }));
+function createCounter(): StoreApi<CounterState> {
+  return createStore<CounterState>()((): CounterState => ({ value: 1 }));
 }
 type Counter = ReturnType<typeof createCounter>;
 
-class CounterViewModel extends ViewModel<{ result: number }, [factor: number]> {
+class CounterViewModel extends ViewModel<CounterView, [factor: number]> {
   private readonly counter: Counter;
   private readonly factor: number;
 
@@ -22,12 +25,12 @@ class CounterViewModel extends ViewModel<{ result: number }, [factor: number]> {
     this.factor = factor;
   }
 
-  protected createView() {
+  protected createView(): CounterView {
     return { result: this.counter.getState().value * this.factor };
   }
 
-  readonly increment = () => {
-    this.counter.setState(({ value }) => ({ value: value + 1 }));
+  readonly increment = (): void => {
+    this.counter.setState(({ value }): CounterState => ({ value: value + 1 }));
   };
 }
 
@@ -37,36 +40,48 @@ class OtherViewModel extends ViewModel<null> {
   }
 }
 
-function counterContainer(counter: Counter) {
+function counterContainer(counter: Counter): ViewModelContainer {
   return new ViewModelContainer([
-    provide(CounterViewModel, (factor) => new CounterViewModel(counter, factor)),
+    provide(CounterViewModel, (factor): CounterViewModel => new CounterViewModel(counter, factor)),
   ]);
 }
 
-function renderCounter(counter: Counter, initialFactor: number) {
+function renderCounter(
+  counter: Counter,
+  initialFactor: number,
+): RenderHookResult<readonly [CounterView, CounterViewModel], { factor: number }> {
   const container = counterContainer(counter);
-  return renderHook(({ factor }) => useViewModel(CounterViewModel, factor), {
-    initialProps: { factor: initialFactor },
-    wrapper: ({ children }: { children: ReactNode }) => (
-      <ViewModelContainerContext value={container}>{children}</ViewModelContainerContext>
-    ),
-  });
+  return renderHook(
+    ({ factor }): readonly [CounterView, CounterViewModel] =>
+      useViewModel(CounterViewModel, factor),
+    {
+      initialProps: { factor: initialFactor },
+      wrapper: ({ children }: { children: ReactNode }): React.JSX.Element => (
+        <ViewModelContainerContext value={container}>{children}</ViewModelContainerContext>
+      ),
+    },
+  );
 }
 
 // Перевіряє `tsc -b` (npm run build): неправильні параметри екрана не компілюються.
-export function wrongParams(counter: Counter) {
+export function wrongParams(counter: Counter): unknown[] {
   return [
-    // @ts-expect-error фабрика має приймати параметр екрана `factor: number`
-    provide(CounterViewModel, (factor: string) => new CounterViewModel(counter, Number(factor))),
-    // @ts-expect-error без параметра екрана
-    () => useViewModel(CounterViewModel),
-    // @ts-expect-error параметр екрана іншого типу
-    () => useViewModel(CounterViewModel, "2"),
+    provide(
+      CounterViewModel,
+      // @ts-expect-error фабрика має приймати параметр екрана `factor: number`
+      (factor: string): CounterViewModel => new CounterViewModel(counter, Number(factor)),
+    ),
+    (): readonly [CounterView, CounterViewModel] =>
+      // @ts-expect-error без параметра екрана
+      useViewModel(CounterViewModel),
+    (): readonly [CounterView, CounterViewModel] =>
+      // @ts-expect-error параметр екрана іншого типу
+      useViewModel(CounterViewModel, "2"),
   ];
 }
 
-describe("ViewModel", () => {
-  it("getSnapshot повертає той самий об'єкт, поки стан джерела не змінився", () => {
+describe("ViewModel", (): void => {
+  it("getSnapshot повертає той самий об'єкт, поки стан джерела не змінився", (): void => {
     const counter = createCounter();
     const vm = new CounterViewModel(counter, 2);
     const first = vm.getSnapshot();
@@ -78,11 +93,11 @@ describe("ViewModel", () => {
     expect(vm.getSnapshot()).toEqual({ result: 2 });
   });
 
-  it("subscribe повідомляє про зміни всіх джерел, відписка — припиняє", () => {
+  it("subscribe повідомляє про зміни всіх джерел, відписка — припиняє", (): void => {
     const counter = createCounter();
     const vm = new CounterViewModel(counter, 2);
     let changes = 0;
-    const unsubscribe = vm.subscribe(() => {
+    const unsubscribe = vm.subscribe((): void => {
       changes += 1;
     });
 
@@ -94,8 +109,8 @@ describe("ViewModel", () => {
   });
 });
 
-describe("ViewModelContainer", () => {
-  it("кожен виклик create — новий екземпляр зареєстрованого класу з параметрами екрана", () => {
+describe("ViewModelContainer", (): void => {
+  it("кожен виклик create — новий екземпляр зареєстрованого класу з параметрами екрана", (): void => {
     const container = counterContainer(createCounter());
 
     const vm = container.create(CounterViewModel, [3]);
@@ -105,15 +120,15 @@ describe("ViewModelContainer", () => {
     expect(container.create(CounterViewModel, [3])).not.toBe(vm);
   });
 
-  it("незареєстрований клас — помилка з назвою класу", () => {
+  it("незареєстрований клас — помилка з назвою класу", (): void => {
     const container = new ViewModelContainer([]);
 
-    expect(() => container.create(OtherViewModel, [])).toThrow(/OtherViewModel/);
+    expect((): OtherViewModel => container.create(OtherViewModel, [])).toThrow(/OtherViewModel/);
   });
 });
 
-describe("useViewModel", () => {
-  it("тримає один екземпляр і перерендерює компонент при зміні стану store", () => {
+describe("useViewModel", (): void => {
+  it("тримає один екземпляр і перерендерює компонент при зміні стану store", (): void => {
     const { result, rerender } = renderCounter(createCounter(), 2);
     const [, vm] = result.current;
 
@@ -124,7 +139,7 @@ describe("useViewModel", () => {
     expect(result.current[1]).toBe(vm);
   });
 
-  it("нові параметри екрана — новий екземпляр", () => {
+  it("нові параметри екрана — новий екземпляр", (): void => {
     const { result, rerender } = renderCounter(createCounter(), 2);
     const [, vm] = result.current;
 

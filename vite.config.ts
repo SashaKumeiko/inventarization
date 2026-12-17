@@ -2,13 +2,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type UserConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { configDefaults } from "vitest/config";
 import { readFirebaseEnv } from "./src/shared/firebase/config.ts";
 import { uk } from "./src/shared/i18n/uk.ts";
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode }): UserConfig => {
   // Збірка для деплою без змінних Firebase або з конфігом не того проєкту падає (ADR-024).
   if (mode === "deploy") {
     const { projectId, authDomain } = readFirebaseEnv(loadEnv(mode, process.cwd()));

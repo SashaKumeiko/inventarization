@@ -10,7 +10,7 @@ import type { NewChemicalItem } from "../types/chemicalItem.ts";
 const decodeItem = Schema.decodeUnknownResult(ItemSchema);
 
 function isChemicalCategory(category: string): category is ChemicalCategory {
-  return CHEMICAL_CATEGORIES.some((known) => known === category);
+  return CHEMICAL_CATEGORIES.some((known): boolean => known === category);
 }
 
 /** Документ `items` ↔ позиція хімії (ADR-027). Без стану: store отримує один екземпляр. */

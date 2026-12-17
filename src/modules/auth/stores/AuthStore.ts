@@ -41,7 +41,7 @@ const initialState: AuthState = {
  * Api й маппер передає корінь композиції в `app/` (ADR-027).
  */
 export class AuthStore {
-  readonly #store = createStore<AuthState>()(() => initialState);
+  readonly #store = createStore<AuthState>()((): AuthState => initialState);
   readonly state: Pick<StoreApi<AuthState>, "getState" | "subscribe"> = this.#store;
   /** Відписка від api, коли `start` уже підписався; рендер її не читає. */
   #unsubscribe: (() => void) | null = null;
@@ -62,14 +62,14 @@ export class AuthStore {
     if (this.#unsubscribe) {
       return;
     }
-    this.#unsubscribe = this.api.subscribe((user) => {
+    this.#unsubscribe = this.api.subscribe((user): void => {
       this.#store.setState(
         user
           ? { status: "signedIn", user: this.mapper.toEntity(user) }
           : { status: "signedOut", user: null },
       );
     });
-    void this.api.completeRedirect().catch((error: unknown) => {
+    void this.api.completeRedirect().catch((error: unknown): void => {
       const signInError = this.mapper.toSignInError(error);
       // Нова спроба, почата раніше, ніж прийшла відповідь, важливіша за стару помилку.
       if (signInError && !this.#store.getState().signingIn) {
@@ -86,8 +86,8 @@ export class AuthStore {
     this.#store.setState({ signingIn: true, signInError: null });
     // Скасування входу — `null`, а не помилка.
     const signInError = await this.api.signInWithGoogle().then(
-      () => null,
-      (error: unknown) => this.mapper.toSignInError(error),
+      (): null => null,
+      (error: unknown): SignInError | null => this.mapper.toSignInError(error),
     );
     this.#store.setState({ signingIn: false, signInError });
   };
@@ -99,8 +99,8 @@ export class AuthStore {
   readonly signOut = async (): Promise<boolean> => {
     this.#store.setState({ signingOut: true, signOutFailed: false });
     const succeeded = await this.api.signOut().then(
-      () => true,
-      () => false,
+      (): boolean => true,
+      (): boolean => false,
     );
     this.#store.setState({ signingOut: false, signOutFailed: !succeeded });
     return succeeded;

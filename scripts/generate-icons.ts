@@ -60,5 +60,5 @@ for (const { file, size, rounded } of targets) {
 }
 
 process.stdout.write(
-  `Іконки збережено в public/: favicon.svg, ${targets.map((t) => t.file).join(", ")}\n`,
+  `Іконки збережено в public/: favicon.svg, ${targets.map((t): string => t.file).join(", ")}\n`,
 );

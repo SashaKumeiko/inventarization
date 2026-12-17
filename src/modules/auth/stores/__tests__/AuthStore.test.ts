@@ -18,18 +18,18 @@ function startStore(): (user: AuthUserDto | null) => void {
   return onChange;
 }
 
-beforeEach(() => {
+beforeEach((): void => {
   ({ api, store } = createTestAuthStore());
 });
 
-describe("AuthStore", () => {
-  it("до відповіді api — loading без користувача", () => {
+describe("AuthStore", (): void => {
+  it("до відповіді api — loading без користувача", (): void => {
     startStore();
 
     expect(store.state.getState()).toMatchObject({ status: "loading", user: null });
   });
 
-  it("loading → signedIn (користувач — простий об'єкт від маппера) → signedOut", () => {
+  it("loading → signedIn (користувач — простий об'єкт від маппера) → signedOut", (): void => {
     const onChange = startStore();
 
     // Як Firebase User: крім полів AuthUserDto, має й інші.
@@ -41,7 +41,7 @@ describe("AuthStore", () => {
     expect(store.state.getState()).toMatchObject({ status: "signedOut", user: null });
   });
 
-  it("повторний start не підписується вдруге", () => {
+  it("повторний start не підписується вдруге", (): void => {
     startStore();
     store.start();
 
@@ -49,19 +49,19 @@ describe("AuthStore", () => {
     expect(api.completeRedirect).toHaveBeenCalledTimes(1);
   });
 
-  it("помилка з результату redirect не затирає нову спробу входу, почату раніше", async () => {
+  it("помилка з результату redirect не затирає нову спробу входу, почату раніше", async (): Promise<void> => {
     const redirect = Promise.reject(firebaseError("auth/timeout"));
     api.completeRedirect.mockReturnValue(redirect);
-    api.signInWithGoogle.mockReturnValue(new Promise(() => {}));
+    api.signInWithGoogle.mockReturnValue(new Promise((): void => {}));
 
     startStore();
     void store.signInWithGoogle();
-    await redirect.catch(() => undefined);
+    await redirect.catch((): undefined => undefined);
 
     expect(store.state.getState()).toMatchObject({ signingIn: true, signInError: null });
   });
 
-  it("signOut викликає вихід в api: поки триває — signingOut, після — успіх", async () => {
+  it("signOut викликає вихід в api: поки триває — signingOut, після — успіх", async (): Promise<void> => {
     const result = store.signOut();
     expect(store.state.getState().signingOut).toBe(true);
 
@@ -70,7 +70,7 @@ describe("AuthStore", () => {
     expect(store.state.getState()).toMatchObject({ signingOut: false, signOutFailed: false });
   });
 
-  it("невдалий signOut не кидає, а позначає signOutFailed; нова спроба скидає позначку", async () => {
+  it("невдалий signOut не кидає, а позначає signOutFailed; нова спроба скидає позначку", async (): Promise<void> => {
     api.signOut.mockRejectedValueOnce(new Error("мережа"));
 
     await expect(store.signOut()).resolves.toBe(false);

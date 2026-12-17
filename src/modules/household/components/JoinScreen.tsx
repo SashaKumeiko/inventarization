@@ -1,17 +1,18 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import { Button } from "../../../shared/ui/Button.tsx";
 import screen from "../../../shared/ui/standaloneScreen.module.css";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { JoinViewModel } from "../viewmodels/JoinViewModel.ts";
-import styles from "./OnboardingScreen.module.css";
+import styles from "./HouseholdForm.module.css";
+import { TextField } from "./TextField.tsx";
 
 /** Екран приєднання за точним кодом запрошення. */
-export function JoinScreen() {
+export function JoinScreen(): React.JSX.Element {
   const [view, vm] = useViewModel(JoinViewModel);
   const [displayName, setDisplayName] = useState("");
   const [code, setCode] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
+  const message = validationError ? { text: validationError, isError: true } : view.message;
 
   return (
     <main className={styles.screen}>
@@ -19,64 +20,48 @@ export function JoinScreen() {
       <h1 className={screen.title}>{view.title}</h1>
       <form
         className={styles.form}
-        onSubmit={(event) => {
+        onSubmit={(event): void => {
           event.preventDefault();
           setValidationError(null);
           void vm.join(displayName, code).then(setValidationError);
         }}
       >
-        <label className={styles.field}>
-          {view.displayNameLabel}
-          <input
-            className={styles.input}
-            autoComplete="name"
-            maxLength={40}
-            required
-            value={displayName}
-            onChange={(event) => {
-              setDisplayName(event.currentTarget.value);
-              vm.clearStatus();
-              setValidationError(null);
-            }}
-          />
-        </label>
-        <label className={styles.field}>
-          {view.inviteCodeLabel}
-          <input
-            className={styles.input}
-            autoCapitalize="characters"
-            autoComplete="off"
-            maxLength={32}
-            required
-            value={code}
-            onChange={(event) => {
-              setCode(event.currentTarget.value);
-              vm.clearStatus();
-              setValidationError(null);
-            }}
-          />
-        </label>
-        <Button
-          type="submit"
-          disabled={view.status === "checking"}
-          aria-busy={view.status === "checking"}
-        >
-          {view.status === "checking" ? view.joiningLabel : view.joinLabel}
+        <TextField
+          label={view.displayNameLabel}
+          autoComplete="name"
+          maxLength={view.displayNameMaxLength}
+          value={displayName}
+          onChange={(value): void => {
+            setDisplayName(value);
+            vm.clearStatus();
+            setValidationError(null);
+          }}
+        />
+        <TextField
+          label={view.inviteCodeLabel}
+          autoCapitalize="characters"
+          autoComplete="off"
+          maxLength={view.inviteCodeMaxLength}
+          value={code}
+          onChange={(value): void => {
+            setCode(value);
+            vm.clearStatus();
+            setValidationError(null);
+          }}
+        />
+        <Button type="submit" disabled={view.checking} aria-busy={view.checking}>
+          {view.checking ? view.joiningLabel : view.joinLabel}
         </Button>
       </form>
-      <Link to="/onboarding">{view.backLabel}</Link>
-      {(validationError ?? view.error ?? view.successMessage) && (
+      <Button variant="secondary" onClick={vm.back}>
+        {view.backLabel}
+      </Button>
+      {message && (
         <p
-          className={view.status === "error" || validationError ? styles.error : undefined}
-          role={
-            view.status === "checking"
-              ? undefined
-              : view.status === "error" || validationError
-                ? "alert"
-                : "status"
-          }
+          className={message.isError ? styles.error : undefined}
+          role={message.isError ? "alert" : "status"}
         >
-          {validationError ?? view.error ?? view.successMessage}
+          {message.text}
         </p>
       )}
     </main>

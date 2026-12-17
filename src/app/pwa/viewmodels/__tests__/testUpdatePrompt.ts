@@ -1,6 +1,6 @@
-import { vi } from "vitest";
+import { vi, type Mock } from "vitest";
 import { provide, ViewModelContainer } from "../../../../shared/viewmodel/ViewModelContainer.ts";
-import { UpdateStore } from "../../stores/UpdateStore.ts";
+import { type ServiceWorkerControl, UpdateStore } from "../../stores/UpdateStore.ts";
 import { UpdatePromptViewModel } from "../UpdatePromptViewModel.ts";
 
 /**
@@ -8,11 +8,16 @@ import { UpdatePromptViewModel } from "../UpdatePromptViewModel.ts";
  * імпортує stores навіть у тесті. `available` — api уже повідомив про нову версію; активація
  * не завершується, тож після «Оновити» стан лишається `updating`.
  */
-export function createTestUpdatePromptContainer(available: boolean) {
-  const activateUpdate = vi.fn<() => Promise<void>>(() => new Promise(() => {}));
+export function createTestUpdatePromptContainer(available: boolean): {
+  container: ViewModelContainer;
+  activateUpdate: Mock<() => Promise<void>>;
+} {
+  const activateUpdate = vi.fn<() => Promise<void>>(
+    (): Promise<void> => new Promise((): void => {}),
+  );
   let onNeedRefresh: (() => void) | undefined;
   const store = new UpdateStore({
-    register: (callback) => {
+    register: (callback): ServiceWorkerControl => {
       onNeedRefresh = callback;
       return { activateUpdate };
     },
@@ -22,7 +27,7 @@ export function createTestUpdatePromptContainer(available: boolean) {
     onNeedRefresh?.();
   }
   const container = new ViewModelContainer([
-    provide(UpdatePromptViewModel, () => new UpdatePromptViewModel(store)),
+    provide(UpdatePromptViewModel, (): UpdatePromptViewModel => new UpdatePromptViewModel(store)),
   ]);
   return { container, activateUpdate };
 }

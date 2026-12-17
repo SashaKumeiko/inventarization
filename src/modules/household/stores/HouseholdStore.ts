@@ -1,43 +1,47 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Household } from "../../../shared/entities/household.ts";
-import type { UserProfile } from "../../../shared/entities/userProfile.ts";
 import type { Public } from "../../../shared/types/public.ts";
 import type { HouseholdApi } from "../api/HouseholdApi.ts";
 import type { HouseholdMapper } from "../mappers/HouseholdMapper.ts";
 import type { HouseholdCreationService } from "../services/HouseholdCreationService.ts";
 import type { HouseholdJoiningService } from "../services/HouseholdJoiningService.ts";
+import type { HouseholdErrorKind } from "../types/householdError.ts";
 import type { JoinStatus } from "../types/joinStatus.ts";
+import type { RawDocument } from "../types/rawDocument.ts";
+import { errorKind } from "../utils/errorKind.ts";
 
 export interface HouseholdState {
-  uid: string | null;
-  profile: UserProfile | null;
   household: Household | null;
+  /** Профіль і домогосподарство ще не відомі. */
   loading: boolean;
+  /** Офлайн-кеш не знає документа: щоб вирішити, потрібна відповідь сервера. */
+  awaitingServer: boolean;
+  loadError: HouseholdErrorKind | null;
   creating: boolean;
+  createError: HouseholdErrorKind | null;
   joinStatus: JoinStatus;
-  error: string | null;
-  loadError: string | null;
 }
 
 const initialState: HouseholdState = {
-  uid: null,
-  profile: null,
   household: null,
   loading: true,
-  creating: false,
-  joinStatus: "input",
-  error: null,
+  awaitingServer: false,
   loadError: null,
+  creating: false,
+  createError: null,
+  joinStatus: "input",
 };
 
 /** Стан профілю й поточного домогосподарства; підписки належать лише store (ADR-028). */
 export class HouseholdStore {
-  readonly #store = createStore<HouseholdState>()(() => initialState);
+  readonly #store = createStore<HouseholdState>()((): HouseholdState => initialState);
   readonly state: Pick<StoreApi<HouseholdState>, "getState" | "subscribe"> = this.#store;
   #unsubscribeProfile: (() => void) | null = null;
   #unsubscribeHousehold: (() => void) | null = null;
   #uid: string | null = null;
   #householdId: string | null = null;
+  /** Останній знімок профілю — локальний запис batch, якого сервер ще не підтвердив. */
+  #profilePending = false;
   private readonly api: Public<HouseholdApi>;
   private readonly mapper: HouseholdMapper;
   private readonly creation: HouseholdCreationService;
@@ -61,12 +65,22 @@ export class HouseholdStore {
     }
     this.stopSubscriptions();
     this.#uid = uid;
-    this.#store.setState({ ...initialState, uid, loading: true });
+    this.#store.setState(initialState);
     this.#unsubscribeProfile = this.api.subscribeProfile(
       uid,
-      (raw) => this.receiveProfile(uid, raw),
-      (error: unknown) => this.failLoad(uid, error),
+      (snapshot): void => this.receiveProfile(uid, snapshot),
+      (error: unknown): void => this.failLoad(uid, error),
     );
+  };
+
+  /** Повторна спроба після помилки завантаження: підписки з нуля для того самого користувача. */
+  readonly retry = (): void => {
+    const uid = this.#uid;
+    if (!uid) {
+      return;
+    }
+    this.stopSubscriptions();
+    this.start(uid);
   };
 
   readonly createHousehold = async (displayName: string, name: string): Promise<void> => {
@@ -74,13 +88,16 @@ export class HouseholdStore {
     if (!uid || this.#store.getState().creating) {
       return;
     }
-    this.#store.setState({ creating: true, error: null });
+    this.#store.setState({ creating: true, createError: null });
+    let createError: HouseholdErrorKind | null = null;
     try {
       await this.creation.createHousehold(uid, displayName, name);
     } catch (error) {
-      this.#store.setState({ error: this.errorMessage(error) });
-    } finally {
-      this.#store.setState({ creating: false });
+      console.error(error);
+      createError = errorKind(error);
+    }
+    if (uid === this.#uid) {
+      this.#store.setState({ creating: false, createError });
     }
   };
 
@@ -91,16 +108,17 @@ export class HouseholdStore {
     }
 
     this.#store.setState({ joinStatus: "checking" });
+    let joinStatus: JoinStatus;
     try {
       const joined = await this.joining.joinHousehold(uid, displayName, code);
-      this.#store.setState({ joinStatus: joined ? "success" : "error" });
-    } catch {
-      this.#store.setState({ joinStatus: "error" });
+      joinStatus = joined ? "success" : "notFound";
+    } catch (error) {
+      console.error(error);
+      joinStatus = this.joinFailure(errorKind(error));
     }
-  };
-
-  readonly setJoinError = (): void => {
-    this.#store.setState({ joinStatus: "error" });
+    if (uid === this.#uid) {
+      this.#store.setState({ joinStatus });
+    }
   };
 
   readonly clearJoinStatus = (): void => {
@@ -112,75 +130,116 @@ export class HouseholdStore {
   readonly reset = (): void => {
     this.stopSubscriptions();
     this.#uid = null;
-    this.#householdId = null;
     this.#store.setState(initialState);
   };
 
-  private receiveProfile(uid: string, raw: unknown): void {
+  private receiveProfile(uid: string, snapshot: RawDocument): void {
     if (uid !== this.#uid) {
       return;
     }
-    try {
-      if (raw === null) {
-        this.unsubscribeHousehold();
-        this.#store.setState({
-          profile: null,
-          household: null,
-          loading: false,
-          error: null,
-          loadError: null,
-        });
-        return;
-      }
-
-      const profile = this.mapper.toProfile(uid, raw);
-      this.#store.setState({ profile, error: null, loadError: null });
-      if (this.#householdId === profile.householdId && this.#unsubscribeHousehold) {
-        return;
-      }
+    this.#profilePending = snapshot.hasPendingWrites;
+    if (snapshot.raw === null) {
       this.unsubscribeHousehold();
-      this.#householdId = profile.householdId;
-      this.#store.setState({ loading: true, household: null });
-      this.#unsubscribeHousehold = this.api.subscribeHousehold(
-        profile.householdId,
-        (household) => this.receiveHousehold(uid, profile.householdId, household),
-        (error: unknown) => this.failLoad(uid, error),
+      // Кеш не знає профілю — це ще не «профілю немає»: онбординг лише після відповіді сервера.
+      this.#store.setState(
+        snapshot.fromCache
+          ? { household: null, loading: true, awaitingServer: true }
+          : { household: null, loading: false, awaitingServer: false, loadError: null },
       );
+      return;
+    }
+
+    let householdId: string;
+    try {
+      householdId = this.mapper.toProfile(uid, snapshot.raw).householdId;
     } catch (error) {
       this.unsubscribeHousehold();
-      this.#store.setState({
-        profile: null,
-        household: null,
-        loading: false,
-        loadError: this.errorMessage(error),
-      });
+      this.showLoadError(error, { household: null });
+      return;
     }
+    if (this.#householdId === householdId && this.#unsubscribeHousehold) {
+      return;
+    }
+    this.unsubscribeHousehold();
+    if (this.#store.getState().household?.id !== householdId) {
+      this.#store.setState({ household: null, loading: true, loadError: null });
+    }
+    this.subscribeHousehold(uid, householdId);
   }
 
-  private receiveHousehold(uid: string, householdId: string, raw: unknown): void {
+  private subscribeHousehold(uid: string, householdId: string): void {
+    const startedWhilePending = this.#profilePending;
+    this.#householdId = householdId;
+    this.#unsubscribeHousehold = this.api.subscribeHousehold(
+      householdId,
+      (snapshot): void => this.receiveHousehold(uid, householdId, snapshot),
+      (error: unknown): void => this.failHousehold(uid, householdId, startedWhilePending, error),
+    );
+  }
+
+  private receiveHousehold(uid: string, householdId: string, snapshot: RawDocument): void {
     if (uid !== this.#uid || householdId !== this.#householdId) {
       return;
     }
+    if (snapshot.raw === null && snapshot.fromCache) {
+      this.#store.setState({ loading: true, awaitingServer: true });
+      return;
+    }
     try {
-      if (raw === null) {
+      if (snapshot.raw === null) {
         throw new Error(`Документ households/${householdId} відсутній.`);
       }
-      const household = this.mapper.toHousehold(householdId, raw);
-      this.#store.setState({ household, loading: false, loadError: null });
+      const household = this.mapper.toHousehold(householdId, snapshot.raw);
+      this.#store.setState({ household, loading: false, awaitingServer: false, loadError: null });
     } catch (error) {
-      this.#store.setState({
-        household: null,
-        loading: false,
-        loadError: this.errorMessage(error),
-      });
+      this.showLoadError(error, { household: null });
+    }
+  }
+
+  /**
+   * Підписка, відкрита до підтвердження batch створення чи приєднання, може отримати від сервера
+   * `permission-denied`: правила ще не бачать членства. Слухач тоді мертвий, тож його прибираємо,
+   * а помилку не показуємо: підписуємося знову, щойно сервер підтвердить профіль.
+   */
+  private failHousehold(
+    uid: string,
+    householdId: string,
+    startedWhilePending: boolean,
+    error: unknown,
+  ): void {
+    if (uid !== this.#uid || householdId !== this.#householdId) {
+      return;
+    }
+    this.unsubscribeHousehold();
+    if (!startedWhilePending) {
+      this.showLoadError(error, {});
+    } else if (!this.#profilePending) {
+      this.subscribeHousehold(uid, householdId);
     }
   }
 
   private failLoad(uid: string, error: unknown): void {
-    if (uid !== this.#uid) {
-      return;
+    if (uid === this.#uid) {
+      this.showLoadError(error, {});
     }
-    this.#store.setState({ loading: false, loadError: this.errorMessage(error) });
+  }
+
+  /** Деталі (повідомлення Firebase чи Effect, адреси документів) — лише в консоль. */
+  private showLoadError(error: unknown, state: Partial<HouseholdState>): void {
+    console.error(error);
+    this.#store.setState({
+      ...state,
+      loading: false,
+      awaitingServer: false,
+      loadError: errorKind(error),
+    });
+  }
+
+  private joinFailure(kind: HouseholdErrorKind): JoinStatus {
+    if (kind === "network") {
+      return "offline";
+    }
+    return kind === "denied" ? "notFound" : "failed";
   }
 
   private unsubscribeHousehold(): void {
@@ -192,10 +251,7 @@ export class HouseholdStore {
   private stopSubscriptions(): void {
     this.#unsubscribeProfile?.();
     this.#unsubscribeProfile = null;
+    this.#profilePending = false;
     this.unsubscribeHousehold();
-  }
-
-  private errorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : "Невідома помилка.";
   }
 }

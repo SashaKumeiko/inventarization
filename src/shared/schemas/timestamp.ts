@@ -8,7 +8,7 @@ import { Timestamp } from "firebase/firestore";
  */
 export const TimestampToDate = Schema.instanceOf(Timestamp).pipe(
   Schema.decodeTo(Schema.Date, {
-    decode: SchemaGetter.transform((timestamp: Timestamp) => timestamp.toDate()),
-    encode: SchemaGetter.transform((date: Date) => Timestamp.fromDate(date)),
+    decode: SchemaGetter.transform((timestamp: Timestamp): Date => timestamp.toDate()),
+    encode: SchemaGetter.transform((date: Date): Timestamp => Timestamp.fromDate(date)),
   }),
 );

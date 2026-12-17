@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from "react-router";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import type { AccessLevel } from "../../registry/types.ts";
 import { AccessGateViewModel } from "../viewmodels/AccessGateViewModel.ts";
+import { LoadProblem } from "./LoadProblem.tsx";
 import { SplashScreen } from "./SplashScreen.tsx";
 
 interface AccessGateProps {
@@ -10,25 +11,39 @@ interface AccessGateProps {
 
 /**
  * Пропускає до вкладених маршрутів лише користувача в стані `access`, інакше перенаправляє.
- * Поки сесія відновлюється, показує splash. Перенаправлення замінює запис історії, тож
+ * Поки сесія й дані відновлюються, показує splash; без з'єднання чи після помилки
+ * завантаження — екран з повторною спробою. Перенаправлення замінює запис історії, тож
  * «Назад» не повертає на закритий маршрут.
  */
-export function AccessGate({ access }: AccessGateProps) {
+export function AccessGate({ access }: AccessGateProps): React.JSX.Element {
   const [view, vm] = useViewModel(AccessGateViewModel, access);
   const location = useLocation();
-  const decision = vm.decide({
-    status: view.status,
-    householdLoading: view.householdLoading,
-    hasHousehold: view.hasHousehold,
-    householdError: view.householdError,
-    location,
-  });
+  const decision = vm.decide({ ...view, location });
+  const { texts } = view;
 
   if (decision.kind === "splash") {
-    return <SplashScreen title={view.splashTitle} />;
+    return <SplashScreen title={texts.splashTitle} />;
   }
-  if (decision.kind === "error") {
-    return <SplashScreen title={view.splashTitle} error={decision.message} />;
+  if (decision.kind === "offline") {
+    return (
+      <LoadProblem
+        title={texts.offlineTitle}
+        message={texts.offlineMessage}
+        retryLabel={texts.retryLabel}
+        onRetry={vm.retry}
+      />
+    );
+  }
+  if (decision.kind === "loadError") {
+    return (
+      <LoadProblem
+        title={texts.loadFailedTitle}
+        message={texts.loadFailedMessage}
+        retryLabel={texts.retryLabel}
+        onRetry={vm.retry}
+        signOut={{ label: texts.signOutLabel, onClick: vm.signOut }}
+      />
+    );
   }
   if (decision.kind === "redirect") {
     return <Navigate to={decision.to} replace />;

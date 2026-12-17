@@ -1,36 +1,57 @@
-import { vi } from "vitest";
+import { vi, type Mock } from "vitest";
 import type { Public } from "../../../../shared/types/public.ts";
 import type { HouseholdApi } from "../../api/HouseholdApi.ts";
 import { HouseholdCreationService } from "../../services/HouseholdCreationService.ts";
 import { HouseholdJoiningService } from "../../services/HouseholdJoiningService.ts";
 import { HouseholdMapper } from "../../mappers/HouseholdMapper.ts";
+import type { RawDocument } from "../../types/rawDocument.ts";
 import { HouseholdStore } from "../HouseholdStore.ts";
 
-type ProfileListener = (raw: unknown) => void;
-type HouseholdListener = (raw: unknown) => void;
+type Listener = (snapshot: RawDocument) => void;
+type ErrorListener = (error: unknown) => void;
 
-/** Creates the real store over a fake api and lets tests drive its snapshot listeners. */
-export function createTestHouseholdStore(inviteMapper?: Pick<HouseholdMapper, "toInvite">): {
+/** Метадані знімка; за замовчуванням — підтверджений сервером документ. */
+export type SnapshotMetadata = Partial<Omit<RawDocument, "raw">>;
+
+function snapshot(raw: unknown, metadata: SnapshotMetadata = {}): RawDocument {
+  return { raw, fromCache: false, hasPendingWrites: false, ...metadata };
+}
+
+// Запрошення для тестів viewmodels: вони не імпортують mappers/ (і Timestamp) напряму.
+export { inviteDocument } from "../../mappers/__tests__/documents.ts";
+
+/** Створює справжній store над підміненим api; тест сам повідомляє знімки підписок. */
+export function createTestHouseholdStore(): {
   api: Public<HouseholdApi>;
   store: HouseholdStore;
-  notifyProfile: (raw: unknown) => void;
-  notifyHousehold: (raw: unknown) => void;
-  unsubscribeProfile: () => void;
-  unsubscribeHousehold: () => void;
+  notifyProfile: (raw: unknown, metadata?: SnapshotMetadata) => void;
+  notifyHousehold: (raw: unknown, metadata?: SnapshotMetadata) => void;
+  failProfile: (error: unknown) => void;
+  failHousehold: (error: unknown) => void;
+  unsubscribeProfile: Mock<() => void>;
+  unsubscribeHousehold: Mock<() => void>;
 } {
-  let onProfile: ProfileListener | undefined;
-  let onHousehold: HouseholdListener | undefined;
+  let onProfile: Listener | undefined;
+  let onProfileError: ErrorListener | undefined;
+  let onHousehold: Listener | undefined;
+  let onHouseholdError: ErrorListener | undefined;
   const unsubscribeProfile = vi.fn<() => void>();
   const unsubscribeHousehold = vi.fn<() => void>();
   const api: Public<HouseholdApi> = {
-    subscribeProfile: (_uid, onChange) => {
-      onProfile = onChange;
-      return unsubscribeProfile;
-    },
-    subscribeHousehold: (_id, onChange) => {
-      onHousehold = onChange;
-      return unsubscribeHousehold;
-    },
+    subscribeProfile: vi.fn<HouseholdApi["subscribeProfile"]>(
+      (_uid, onChange, onError): Mock<() => void> => {
+        onProfile = onChange;
+        onProfileError = onError;
+        return unsubscribeProfile;
+      },
+    ),
+    subscribeHousehold: vi.fn<HouseholdApi["subscribeHousehold"]>(
+      (_id, onChange, onError): Mock<() => void> => {
+        onHousehold = onChange;
+        onHouseholdError = onError;
+        return unsubscribeHousehold;
+      },
+    ),
     createHouseholdBatch: vi
       .fn<HouseholdApi["createHouseholdBatch"]>()
       .mockResolvedValue(undefined),
@@ -42,18 +63,15 @@ export function createTestHouseholdStore(inviteMapper?: Pick<HouseholdMapper, "t
     api,
     mapper,
     new HouseholdCreationService(api),
-    new HouseholdJoiningService(api, inviteMapper ?? mapper),
+    new HouseholdJoiningService(api, mapper),
   );
-
   return {
     api,
     store,
-    notifyProfile: (raw: unknown): void => {
-      onProfile?.(raw);
-    },
-    notifyHousehold: (raw: unknown): void => {
-      onHousehold?.(raw);
-    },
+    notifyProfile: (raw, metadata): void => onProfile?.(snapshot(raw, metadata)),
+    notifyHousehold: (raw, metadata): void => onHousehold?.(snapshot(raw, metadata)),
+    failProfile: (error): void => onProfileError?.(error),
+    failHousehold: (error): void => onHouseholdError?.(error),
     unsubscribeProfile,
     unsubscribeHousehold,
   };

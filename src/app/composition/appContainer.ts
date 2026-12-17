@@ -21,17 +21,27 @@ export function createAppContainer(
   modules: readonly AppModule[],
 ): ViewModelContainer {
   return new ViewModelContainer([
-    provide(LoginViewModel, () => new LoginViewModel(stores.auth)),
-    provide(OnboardingViewModel, () => new OnboardingViewModel(stores.household, router)),
-    provide(JoinViewModel, () => new JoinViewModel(stores.household)),
-    provide(UpdatePromptViewModel, () => new UpdatePromptViewModel(stores.update)),
+    provide(LoginViewModel, (): LoginViewModel => new LoginViewModel(stores.auth)),
+    provide(
+      OnboardingViewModel,
+      (): OnboardingViewModel => new OnboardingViewModel(stores.household, router),
+    ),
+    provide(JoinViewModel, (): JoinViewModel => new JoinViewModel(stores.household, router)),
+    provide(
+      UpdatePromptViewModel,
+      (): UpdatePromptViewModel => new UpdatePromptViewModel(stores.update),
+    ),
     provide(
       AccessGateViewModel,
-      (access) => new AccessGateViewModel(stores.auth, stores.household, access),
+      (access): AccessGateViewModel =>
+        new AccessGateViewModel(stores.auth, stores.household, stores.connectivity, access),
     ),
-    provide(ErrorScreenViewModel, () => new ErrorScreenViewModel(router)),
-    provide(RootLayoutViewModel, () => new RootLayoutViewModel()),
-    provide(AppLayoutViewModel, () => new AppLayoutViewModel(modules)),
-    provide(SettingsViewModel, () => new SettingsViewModel(stores.auth, router, modules)),
+    provide(ErrorScreenViewModel, (): ErrorScreenViewModel => new ErrorScreenViewModel(router)),
+    provide(RootLayoutViewModel, (): RootLayoutViewModel => new RootLayoutViewModel()),
+    provide(AppLayoutViewModel, (): AppLayoutViewModel => new AppLayoutViewModel(modules)),
+    provide(
+      SettingsViewModel,
+      (): SettingsViewModel => new SettingsViewModel(stores.auth, router, modules),
+    ),
   ]);
 }

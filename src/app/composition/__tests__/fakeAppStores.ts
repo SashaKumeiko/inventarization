@@ -7,13 +7,18 @@ import {
 } from "../../../modules/household/composition.ts";
 import type { HouseholdApi } from "../../../modules/household/composition.ts";
 import type { Public } from "../../../shared/types/public.ts";
-import { UpdateStore } from "../../pwa/composition.ts";
+import { ConnectivityStore } from "../../connectivity/composition.ts";
+import { type ServiceWorkerControl, UpdateStore } from "../../pwa/composition.ts";
 import type { AppStores } from "../appStores.ts";
 
-// oxlint-disable-next-line no-restricted-imports -- Raw fixtures need Firestore Timestamp for the real schemas.
+// oxlint-disable-next-line no-restricted-imports -- Сирі документи для справжніх схем потребують Timestamp з Firestore.
 import { Timestamp } from "firebase/firestore";
 
 type AuthChange = Parameters<Parameters<AuthApi["subscribe"]>[0]>[0];
+type SnapshotListener = Parameters<HouseholdApi["subscribeProfile"]>[1];
+type ErrorListener = Parameters<HouseholdApi["subscribeProfile"]>[2];
+/** Метадані знімка Firestore; за замовчуванням — підтверджений сервером документ. */
+type SnapshotMetadata = Partial<Omit<Parameters<SnapshotListener>[0], "raw">>;
 
 export interface FakeAppStores {
   stores: AppStores;
@@ -21,70 +26,70 @@ export interface FakeAppStores {
   setSignedIn: (signedIn: boolean) => void;
   /** Нова версія чекає, як після події vite-plugin-pwa `onNeedRefresh`. */
   announceUpdate: () => void;
+  /** Знімок `users/u1` (`null` — документа немає), як його повідомила б підписка. */
+  notifyProfile: (raw: unknown, metadata?: SnapshotMetadata) => void;
+  /** Знімок `households/h1` (`null` — документа немає). */
+  notifyHousehold: (raw: unknown, metadata?: SnapshotMetadata) => void;
+  /** Помилка підписки на профіль, як від Firestore. */
+  failProfile: (error: unknown) => void;
+  /** Подія мережі браузера `online`/`offline`. */
+  setOnline: (online: boolean) => void;
 }
+
+function snapshot(raw: unknown, metadata: SnapshotMetadata = {}): Parameters<SnapshotListener>[0] {
+  return { raw, fromCache: false, hasPendingWrites: false, ...metadata };
+}
+
+const householdId = "h1";
+const timestamp = Timestamp.fromDate(new Date("2026-12-17T00:00:00Z"));
+const profileDocument = { displayName: "Оля", householdId, updatedAt: timestamp, updatedBy: "u1" };
+const householdDocument = {
+  name: "Наш дім",
+  ownerId: "u1",
+  memberIds: ["u1"],
+  inviteCode: "ABCD2345",
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  updatedBy: "u1",
+};
 
 /**
  * Запущені stores застосунку над підміненими api без Firebase і service worker (ADR-028). Стан
- * тест задає не напряму, а так, як його повідомили б api: `setSignedIn`, `announceUpdate`.
- * `signOut` замінює вихід в api (за замовчуванням — успіх і `signedOut` через підписку).
+ * тест задає не напряму, а так, як його повідомили б api: `setSignedIn`, `notifyProfile`,
+ * `setOnline`, `announceUpdate`. `signOut` замінює вихід в api (за замовчуванням — успіх і
+ * `signedOut` через підписку). Підписка на профіль одразу віддає профіль (або його відсутність
+ * з `hasHousehold: false`), а на домогосподарство — домогосподарство.
  */
 export function createFakeAppStores(
   options: { signOut?: () => Promise<void>; hasHousehold?: boolean } = {},
 ): FakeAppStores {
   let onAuthChange: ((user: AuthChange) => void) | undefined;
   let onNeedRefresh: (() => void) | undefined;
-  let onProfileChange: ((raw: unknown) => void) | undefined;
-  let onHouseholdChange: ((raw: unknown) => void) | undefined;
-  const householdId = "h1";
-  const timestamp = Timestamp.fromDate(new Date("2026-12-17T00:00:00Z"));
-  const profileDocument = {
-    displayName: "Оля",
-    householdId,
-    updatedAt: timestamp,
-    updatedBy: "u1",
-  };
-  const householdDocument = {
-    name: "Наш дім",
-    ownerId: "u1",
-    memberIds: ["u1"],
-    inviteCode: "ABCD2345",
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    updatedBy: "u1",
-  };
+  let onOnlineChange: ((online: boolean) => void) | undefined;
+  let onProfileChange: SnapshotListener | undefined;
+  let onProfileError: ErrorListener | undefined;
+  let onHouseholdChange: SnapshotListener | undefined;
   const householdApi: Public<HouseholdApi> = {
-    subscribeProfile: (_uid, onChange) => {
+    subscribeProfile: (_uid, onChange, onError): (() => void) => {
       onProfileChange = onChange;
-      onChange(options.hasHousehold === false ? null : profileDocument);
-      return () => {};
+      onProfileError = onError;
+      onChange(snapshot(options.hasHousehold === false ? null : profileDocument));
+      return (): void => {};
     },
-    subscribeHousehold: (_id, onChange) => {
+    subscribeHousehold: (_id, onChange): (() => void) => {
       onHouseholdChange = onChange;
-      onChange(householdDocument);
-      return () => {};
+      onChange(snapshot(householdDocument));
+      return (): void => {};
     },
-    createHouseholdBatch: async (_uid, displayName, name, inviteCode) => {
-      onProfileChange?.({
-        displayName,
-        householdId,
-        updatedAt: timestamp,
-        updatedBy: "u1",
-      });
-      onHouseholdChange?.({
-        name,
-        ownerId: "u1",
-        memberIds: ["u1"],
-        inviteCode,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        updatedBy: "u1",
-      });
+    createHouseholdBatch: async (_uid, displayName, name, inviteCode): Promise<void> => {
+      onProfileChange?.(snapshot({ ...profileDocument, displayName }));
+      onHouseholdChange?.(snapshot({ ...householdDocument, name, inviteCode }));
     },
-    getInvite: async () => null,
-    joinHouseholdBatch: async () => {},
+    getInvite: async (): Promise<null> => null,
+    joinHouseholdBatch: async (): Promise<void> => {},
   };
   const householdMapper = new HouseholdMapper();
-  const setSignedIn = (signedIn: boolean) => {
+  const setSignedIn = (signedIn: boolean): void => {
     onAuthChange?.(signedIn ? { uid: "u1", email: null, displayName: "Оля" } : null);
     if (signedIn) {
       stores.household.start("u1");
@@ -95,15 +100,15 @@ export function createFakeAppStores(
   const stores: AppStores = {
     auth: new AuthStore(
       {
-        subscribe: (onChange) => {
+        subscribe: (onChange): (() => void) => {
           onAuthChange = onChange;
-          return () => {};
+          return (): void => {};
         },
-        signInWithGoogle: () => new Promise(() => {}),
-        completeRedirect: () => Promise.resolve(),
+        signInWithGoogle: (): Promise<void> => new Promise((): void => {}),
+        completeRedirect: (): Promise<void> => Promise.resolve(),
         signOut:
           options.signOut ??
-          (async () => {
+          (async (): Promise<void> => {
             setSignedIn(false);
           }),
       },
@@ -115,14 +120,30 @@ export function createFakeAppStores(
       new HouseholdCreationService(householdApi),
       new HouseholdJoiningService(householdApi, householdMapper),
     ),
+    connectivity: new ConnectivityStore({
+      isOnline: (): boolean => true,
+      subscribe: (onChange): (() => void) => {
+        onOnlineChange = onChange;
+        return (): void => {};
+      },
+    }),
     update: new UpdateStore({
-      register: (callback) => {
+      register: (callback): ServiceWorkerControl => {
         onNeedRefresh = callback;
-        return { activateUpdate: () => new Promise(() => {}) };
+        return { activateUpdate: (): Promise<void> => new Promise((): void => {}) };
       },
     }),
   };
   stores.auth.start();
+  stores.connectivity.start();
   stores.update.register();
-  return { stores, setSignedIn, announceUpdate: () => onNeedRefresh?.() };
+  return {
+    stores,
+    setSignedIn,
+    announceUpdate: (): void => onNeedRefresh?.(),
+    notifyProfile: (raw, metadata): void => onProfileChange?.(snapshot(raw, metadata)),
+    notifyHousehold: (raw, metadata): void => onHouseholdChange?.(snapshot(raw, metadata)),
+    failProfile: (error): void => onProfileError?.(error),
+    setOnline: (online): void => onOnlineChange?.(online),
+  };
 }

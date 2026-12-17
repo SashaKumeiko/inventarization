@@ -36,7 +36,7 @@ export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
       appTitle: uk.app.title,
       navAriaLabel: uk.nav.ariaLabel,
       navItems: buildNavItems([
-        ...this.modules.flatMap((module) => (module.nav ? [module.nav] : [])),
+        ...this.modules.flatMap((module): NavEntry[] => (module.nav ? [module.nav] : [])),
         settingsNavEntry,
       ]),
     };

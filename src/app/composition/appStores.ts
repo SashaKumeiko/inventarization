@@ -7,12 +7,14 @@ import {
   HouseholdStore,
 } from "../../modules/household/composition.ts";
 import type { FirebaseServices } from "../../shared/firebase/firebase.ts";
+import { ConnectivityApi, ConnectivityStore } from "../connectivity/composition.ts";
 import { ServiceWorkerApi, UpdateStore } from "../pwa/composition.ts";
 
 /** Stores застосунку, по одному екземпляру на весь час роботи. */
 export interface AppStores {
   auth: AuthStore;
   household: HouseholdStore;
+  connectivity: ConnectivityStore;
   update: UpdateStore;
 }
 
@@ -31,6 +33,7 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
       new HouseholdCreationService(householdApi),
       new HouseholdJoiningService(householdApi, householdMapper),
     ),
+    connectivity: new ConnectivityStore(new ConnectivityApi()),
     update: new UpdateStore(new ServiceWorkerApi()),
   };
 }

@@ -18,13 +18,19 @@ export interface SignOutView {
   error: string | null;
 }
 
+/** Секція модуля на екрані «Налаштування». */
+export interface SettingsSection {
+  id: string;
+  Component: ComponentType;
+}
+
 export interface SettingsView {
   title: string;
   documentTitle: string;
   /** Текст, поки жоден модуль не оголосив секцію. */
   emptyText: string;
   /** Секції модулів у порядку реєстрації. */
-  sections: readonly { id: string; Component: ComponentType }[];
+  sections: readonly SettingsSection[];
   signOut: SignOutView;
 }
 
@@ -47,7 +53,7 @@ export class SettingsViewModel extends ViewModel<SettingsView> {
       title: uk.settings.title,
       documentTitle: uk.settings.documentTitle,
       emptyText: uk.settings.empty,
-      sections: this.modules.flatMap(({ id, settingsSection }) =>
+      sections: this.modules.flatMap(({ id, settingsSection }): SettingsSection[] =>
         settingsSection ? [{ id, Component: settingsSection }] : [],
       ),
       signOut: {

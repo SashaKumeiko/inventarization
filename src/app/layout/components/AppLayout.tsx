@@ -5,7 +5,7 @@ import styles from "./AppLayout.module.css";
 import { AppLayoutViewModel } from "../viewmodels/AppLayoutViewModel.ts";
 
 /** Макет екранів учасника домогосподарства: шапка, вміст поточного екрана і нижня навігація. */
-export function AppLayout() {
+export function AppLayout(): React.JSX.Element {
   const [view] = useViewModel(AppLayoutViewModel);
 
   return (

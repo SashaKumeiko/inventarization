@@ -23,8 +23,8 @@ const calls: string[] = [];
 const modules: AppModule[] = [
   {
     id: "auth",
-    routes: [{ path: "/login", access: "public", Component: () => "Екран входу" }],
-    settingsSection: () => "Секція профілю",
+    routes: [{ path: "/login", access: "public", Component: (): string => "Екран входу" }],
+    settingsSection: (): string => "Секція профілю",
   },
   {
     id: "household",
@@ -35,10 +35,12 @@ const modules: AppModule[] = [
   },
   {
     id: "items",
-    routes: [{ path: "/items", access: "member", Component: () => "Екран позицій" }],
+    routes: [{ path: "/items", access: "member", Component: (): string => "Екран позицій" }],
     nav: { path: "/items", label: "Позиції", icon: List, order: 10 },
-    settingsSection: () => "Секція коду",
-    reset: () => calls.push("reset items"),
+    settingsSection: (): string => "Секція коду",
+    reset: (): void => {
+      calls.push("reset items");
+    },
   },
   {
     id: "broken",
@@ -46,7 +48,7 @@ const modules: AppModule[] = [
       {
         path: "/broken",
         access: "member",
-        Component: () => {
+        Component: (): never => {
           throw new Error("Технічна деталь");
         },
       },
@@ -56,7 +58,7 @@ const modules: AppModule[] = [
 
 let fake: FakeAppStores;
 
-function renderAt(path: string | string[]) {
+function renderAt(path: string | string[]): ReturnType<typeof createMemoryRouter> {
   const entries = typeof path === "string" ? [path] : path;
   const router = createMemoryRouter(createAppRoutes(modules), {
     initialEntries: entries,
@@ -71,23 +73,23 @@ function updatePromptRegion(): Element | null {
 }
 
 // Стан входу без Firebase: його повідомляє підмінений api.
-beforeEach(() => {
+beforeEach((): void => {
   fake = createFakeAppStores();
   fake.setSignedIn(true);
 });
 
-afterEach(() => {
+afterEach((): void => {
   calls.length = 0;
   vi.restoreAllMocks();
 });
 
-describe("оболонка застосунку", () => {
-  it("/ і невідома адреса ведуть на стартову сторінку", () => {
+describe("оболонка застосунку", (): void => {
+  it("/ і невідома адреса ведуть на стартову сторінку", (): void => {
     expect(renderAt("/").state.location.pathname).toBe(START_PATH);
     expect(renderAt("/no-such-page").state.location.pathname).toBe(START_PATH);
   });
 
-  it("екран учасника — з нижньою панеллю й активним пунктом", () => {
+  it("екран учасника — з нижньою панеллю й активним пунктом", (): void => {
     renderAt("/items");
 
     screen.getByText("Екран позицій");
@@ -98,7 +100,7 @@ describe("оболонка застосунку", () => {
     ).toBeNull();
   });
 
-  it("поки сесія відновлюється — splash замість екрана", () => {
+  it("поки сесія відновлюється — splash замість екрана", (): void => {
     fake = createFakeAppStores();
     const router = renderAt("/items");
 
@@ -107,7 +109,7 @@ describe("оболонка застосунку", () => {
     expect(router.state.location.pathname).toBe("/items");
   });
 
-  it("гостя веде на вхід, а після входу повертає на сторінку, з якої перенаправили", () => {
+  it("гостя веде на вхід, а після входу повертає на сторінку, з якої перенаправили", (): void => {
     fake.setSignedIn(false);
     const router = renderAt("/items");
 
@@ -115,7 +117,7 @@ describe("оболонка застосунку", () => {
     expect(router.state.location.pathname).toBe(LOGIN_PATH);
     expect(router.state.historyAction).toBe("REPLACE");
 
-    act(() => {
+    act((): void => {
       fake.setSignedIn(true);
     });
 
@@ -123,14 +125,14 @@ describe("оболонка застосунку", () => {
     expect(router.state.location.pathname).toBe("/items");
   });
 
-  it("екран входу учаснику не показується", () => {
+  it("екран входу учаснику не показується", (): void => {
     const router = renderAt(LOGIN_PATH);
 
     expect(screen.queryByText("Екран входу")).toBeNull();
     expect(router.state.location.pathname).toBe(START_PATH);
   });
 
-  it("користувач без домогосподарства з member-маршруту потрапляє на онбординг", () => {
+  it("користувач без домогосподарства з member-маршруту потрапляє на онбординг", (): void => {
     fake = createFakeAppStores({ hasHousehold: false });
     fake.setSignedIn(true);
     const router = renderAt("/items");
@@ -139,7 +141,7 @@ describe("оболонка застосунку", () => {
     expect(router.state.location.pathname).toBe("/onboarding");
   });
 
-  it("онбординг має обов’язкові поля та веде до зарезервованого входу HOUSE-03", () => {
+  it("онбординг має обов’язкові поля та веде до зарезервованого входу HOUSE-03", (): void => {
     fake = createFakeAppStores({ hasHousehold: false });
     fake.setSignedIn(true);
     const router = renderAt("/onboarding");
@@ -152,17 +154,17 @@ describe("оболонка застосунку", () => {
     expect(router.state.location.pathname).toBe("/join");
   });
 
-  it("«Налаштування» складаються із секцій модулів у порядку реєстрації", () => {
+  it("«Налаштування» складаються із секцій модулів у порядку реєстрації", (): void => {
     renderAt("/settings");
 
     screen.getByRole("heading", { level: 1, name: uk.settings.title });
     expect(document.body.textContent).toMatch(/Секція профілю.*Секція коду/);
   });
 
-  it("«Вийти» з підтвердженням скидає модулі, потім виходить; «Назад» не повертає до даних", async () => {
+  it("«Вийти» з підтвердженням скидає модулі, потім виходить; «Назад» не повертає до даних", async (): Promise<void> => {
     // Як справжній api: після signOut підписка повідомляє signedOut.
     fake = createFakeAppStores({
-      signOut: async () => {
+      signOut: async (): Promise<void> => {
         calls.push("signOut");
         fake.setSignedIn(false);
       },
@@ -174,7 +176,7 @@ describe("оболонка застосунку", () => {
     screen.getByText(uk.settings.signOutQuestion);
     expect(calls).toEqual([]);
 
-    await act(async () => {
+    await act(async (): Promise<void> => {
       fireEvent.click(screen.getByRole("button", { name: uk.settings.signOutConfirm }));
     });
 
@@ -183,14 +185,14 @@ describe("оболонка застосунку", () => {
     // Без `from`: після наступного входу відкриється стартова сторінка, а не «Налаштування».
     expect(router.state.location).toMatchObject({ pathname: LOGIN_PATH, search: "" });
 
-    await act(() => router.navigate(-1));
+    await act((): Promise<void> => router.navigate(-1));
 
     expect(screen.queryByText("Екран позицій")).toBeNull();
     screen.getByText("Екран входу");
     expect(router.state.location.pathname).toBe(LOGIN_PATH);
   });
 
-  it("підказка оновлення видна на маршруті без нижньої панелі", () => {
+  it("підказка оновлення видна на маршруті без нижньої панелі", (): void => {
     fake.setSignedIn(false);
     fake.announceUpdate();
     renderAt(LOGIN_PATH);
@@ -200,9 +202,9 @@ describe("оболонка застосунку", () => {
     expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
   });
 
-  it("помилка рендеру екрана показує український екран помилки без технічних деталей", () => {
+  it("помилка рендеру екрана показує український екран помилки без технічних деталей", (): void => {
     // Помилку в консоль пишуть React Router і React; у тесті приглушуємо вивід.
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation((): void => {});
     const router = renderAt("/broken");
 
     screen.getByRole("heading", { level: 1, name: uk.error.title });
@@ -217,8 +219,8 @@ describe("оболонка застосунку", () => {
     screen.getByRole("heading", { level: 1, name: uk.settings.title });
   });
 
-  it("підказка оновлення видна й на екрані помилки", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+  it("підказка оновлення видна й на екрані помилки", (): void => {
+    vi.spyOn(console, "error").mockImplementation((): void => {});
     fake.announceUpdate();
     renderAt("/broken");
 
@@ -227,7 +229,7 @@ describe("оболонка застосунку", () => {
     expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
   });
 
-  it("на екрані з нижньою панеллю підказка стоїть над нею", () => {
+  it("на екрані з нижньою панеллю підказка стоїть над нею", (): void => {
     fake.announceUpdate();
     renderAt("/items");
 

@@ -10,8 +10,8 @@ const invite = {
   updatedBy: "owner",
 };
 
-describe("InviteSchema", () => {
-  it("декодує запрошення і відкидає невідомі поля", () => {
+describe("InviteSchema", (): void => {
+  it("декодує запрошення і відкидає невідомі поля", (): void => {
     expect(decodeOrThrow(InviteSchema, { ...invite, extra: true }, "invites/ABCD2345")).toEqual({
       householdId: "h1",
       updatedAt,
@@ -23,9 +23,9 @@ describe("InviteSchema", () => {
     ["householdId", 42],
     ["updatedAt", "2026-12-17"],
     ["updatedBy", null],
-  ])("відхиляє пошкоджене поле %s", (field, value) => {
-    expect(() =>
-      decodeOrThrow(InviteSchema, { ...invite, [field]: value }, "invites/ABCD2345"),
-    ).toThrow(`поле «${field}»`);
+  ])("відхиляє пошкоджене поле %s", (field, value): void => {
+    expect((): void => {
+      decodeOrThrow(InviteSchema, { ...invite, [field]: value }, "invites/ABCD2345");
+    }).toThrow(`поле «${field}»`);
   });
 });

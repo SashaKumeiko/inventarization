@@ -9,7 +9,7 @@ export interface ServiceWorkerControl {
 /** Шукає нову версію, коли застосунок повертається на екран (не частіше ніж раз на годину). */
 function checkForUpdatesWhenVisible(registration: ServiceWorkerRegistration): void {
   let lastCheckAt = Date.now();
-  document.addEventListener("visibilitychange", () => {
+  document.addEventListener("visibilitychange", (): void => {
     const now = Date.now();
     const visible = document.visibilityState === "visible";
     if (!shouldCheckForUpdate({ visible, online: navigator.onLine, lastCheckAt, now })) {
@@ -18,7 +18,7 @@ function checkForUpdatesWhenVisible(registration: ServiceWorkerRegistration): vo
     lastCheckAt = now;
     // Знайдена нова версія прийде через onNeedRefresh. Невдала перевірка не заважає роботі:
     // наступна спроба — під час наступного повернення до застосунку.
-    registration.update().catch(() => undefined);
+    registration.update().catch((): undefined => undefined);
   });
 }
 
@@ -35,12 +35,12 @@ export class ServiceWorkerApi {
   register(onNeedRefresh: () => void): ServiceWorkerControl {
     const updateServiceWorker = registerSW({
       onNeedRefresh,
-      onRegisteredSW: (_swScriptUrl, registration) => {
+      onRegisteredSW: (_swScriptUrl, registration): void => {
         if (registration) {
           checkForUpdatesWhenVisible(registration);
         }
       },
     });
-    return { activateUpdate: () => updateServiceWorker() };
+    return { activateUpdate: (): Promise<void> => updateServiceWorker() };
   }
 }

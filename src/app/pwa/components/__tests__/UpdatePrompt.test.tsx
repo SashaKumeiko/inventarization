@@ -6,7 +6,7 @@ import { ViewModelContainerContext } from "../../../../shared/viewmodel/ViewMode
 import { createTestUpdatePromptContainer } from "../../viewmodels/__tests__/testUpdatePrompt.ts";
 import { UpdatePrompt } from "../UpdatePrompt.tsx";
 
-function renderPrompt(container: ViewModelContainer) {
+function renderPrompt(container: ViewModelContainer): void {
   render(
     <ViewModelContainerContext value={container}>
       <UpdatePrompt aboveBottomNav={false} />
@@ -14,8 +14,8 @@ function renderPrompt(container: ViewModelContainer) {
   );
 }
 
-describe("UpdatePrompt", () => {
-  it("дотик до «Оновити» активує нову версію й блокує кнопки", () => {
+describe("UpdatePrompt", (): void => {
+  it("дотик до «Оновити» активує нову версію й блокує кнопки", (): void => {
     const { container, activateUpdate } = createTestUpdatePromptContainer(true);
     renderPrompt(container);
 
@@ -28,7 +28,7 @@ describe("UpdatePrompt", () => {
     );
   });
 
-  it("«Пізніше» ховає підказку", () => {
+  it("«Пізніше» ховає підказку", (): void => {
     renderPrompt(createTestUpdatePromptContainer(true).container);
 
     fireEvent.click(screen.getByRole("button", { name: uk.update.dismiss }));
@@ -36,7 +36,7 @@ describe("UpdatePrompt", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("прихована підказка не має кнопок", () => {
+  it("прихована підказка не має кнопок", (): void => {
     renderPrompt(createTestUpdatePromptContainer(false).container);
 
     expect(screen.queryByRole("button")).toBeNull();

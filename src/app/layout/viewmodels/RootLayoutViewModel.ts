@@ -12,6 +12,6 @@ export class RootLayoutViewModel extends ViewModel<null> {
    * (`useMatches()`), бо React Router рендерить їх у transition (ADR-028).
    */
   hasBottomNav(matches: readonly { id: string }[]): boolean {
-    return matches.some((match) => match.id === BOTTOM_NAV_ROUTE_ID);
+    return matches.some((match): boolean => match.id === BOTTOM_NAV_ROUTE_ID);
   }
 }

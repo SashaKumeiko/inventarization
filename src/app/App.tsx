@@ -11,7 +11,7 @@ interface AppProps {
 }
 
 /** Корінь дерева: контейнер viewmodels для `useViewModel` і роутер з кореня композиції (ADR-028). */
-export function App({ router, container }: AppProps) {
+export function App({ router, container }: AppProps): React.JSX.Element {
   return (
     <ViewModelContainerContext value={container}>
       <RouterProvider router={router} />

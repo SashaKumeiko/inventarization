@@ -12,7 +12,7 @@ export function SignOutSection({
   pending,
   error,
   onSignOut,
-}: SignOutView & { onSignOut: () => void }) {
+}: SignOutView & { onSignOut: () => void }): React.JSX.Element {
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -24,13 +24,13 @@ export function SignOutSection({
             <Button disabled={pending} onClick={onSignOut}>
               {confirmLabel}
             </Button>
-            <Button variant="secondary" onClick={() => setConfirming(false)}>
+            <Button variant="secondary" onClick={(): void => setConfirming(false)}>
               {cancelLabel}
             </Button>
           </div>
         </>
       ) : (
-        <Button variant="secondary" onClick={() => setConfirming(true)}>
+        <Button variant="secondary" onClick={(): void => setConfirming(true)}>
           {label}
         </Button>
       )}

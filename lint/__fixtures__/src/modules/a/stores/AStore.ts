@@ -6,7 +6,7 @@ export class AStore {
   readonly api: AApi | null = null;
   mapper = new AMapper();
   #ticks = 0;
-  readonly tick = () => {
+  readonly tick = (): number => {
     this.#ticks += 1;
     return this.#ticks;
   };

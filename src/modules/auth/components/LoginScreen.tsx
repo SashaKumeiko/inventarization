@@ -5,7 +5,7 @@ import styles from "./LoginScreen.module.css";
 import { LoginViewModel } from "../viewmodels/LoginViewModel.ts";
 
 /** Екран входу (`/login`, рівень `public`). Після входу захист маршрутів сам веде далі. */
-export function LoginScreen() {
+export function LoginScreen(): React.JSX.Element {
   const [view, vm] = useViewModel(LoginViewModel);
 
   return (

@@ -20,7 +20,7 @@ export function provide<VM extends AnyViewModel>(
   viewModel: ViewModelClass<VM>,
   create: (...params: ViewModelParams<VM>) => VM,
 ): ViewModelProvider {
-  return { viewModel, create: (params: ViewModelParams<VM>) => create(...params) };
+  return { viewModel, create: (params: ViewModelParams<VM>): VM => create(...params) };
 }
 
 /**
@@ -31,7 +31,12 @@ export class ViewModelContainer {
   private readonly providers: ReadonlyMap<ViewModelClass<AnyViewModel>, ViewModelProvider>;
 
   constructor(providers: readonly ViewModelProvider[]) {
-    this.providers = new Map(providers.map((provider) => [provider.viewModel, provider]));
+    this.providers = new Map(
+      providers.map((provider): [ViewModelClass<AnyViewModel>, ViewModelProvider] => [
+        provider.viewModel,
+        provider,
+      ]),
+    );
   }
 
   /** Новий екземпляр `viewModel`; клас без реєстрації — помилка кореня композиції. */

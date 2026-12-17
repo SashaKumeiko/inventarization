@@ -50,6 +50,7 @@ service cloud.firestore {
 
     // Профіль створюється лише разом із членством (batch створення чи приєднання) і завжди має
     // householdId, який потім не змінюється: друге домогосподарство мати не можна (OUT-02, ADR-029).
+    // 40 — DISPLAY_NAME_MAX_LENGTH (src/modules/household/consts/names.ts).
     match /users/{uid} {
       function isValidProfile() {
         let data = request.resource.data;
@@ -72,7 +73,7 @@ service cloud.firestore {
 
     match /households/{householdId} {
       // Код запрошення (Q-11): 8 символів без схожих 0/O, 1/I — алфавіт INVITE_CODE_ALPHABET
-      // (src/modules/household/utils/inviteCode.ts).
+      // (src/modules/household/consts/inviteCode.ts). 60 — HOUSEHOLD_NAME_MAX_LENGTH (consts/names.ts).
       function isValidHousehold() {
         let data = request.resource.data;
         return hasExactly(['name', 'ownerId', 'memberIds', 'inviteCode', 'createdAt', 'updatedAt', 'updatedBy'])
@@ -81,23 +82,24 @@ service cloud.firestore {
           && data.inviteCode is string && data.inviteCode.matches('^[A-HJ-NP-Z2-9]{8}$');
       }
 
-      // Allows the batch only when it adds this uid and creates its matching profile.
+      // Приєднання: batch додає лише цей uid, створює його профіль і ставить штамп на запрошення
+      // за кодом цього домогосподарства. Id запрошення — сам код, тож запис у нього доводить, що
+      // користувач знає код, а не лише householdId (ADR-029).
       function canJoinHouseholdWithOwnProfile() {
         let uid = request.auth.uid;
-        let invite = invitePath(resource.data.inviteCode);
+        let inviteAfter = getAfter(invitePath(resource.data.inviteCode)).data;
         return isSignedIn()
           && !exists(profilePath(uid))
           && !(uid in resource.data.memberIds)
-          && exists(invite)
-          && get(invite).data.householdId == householdId
-          && request.resource.data.memberIds is list
           && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
           && request.resource.data.memberIds.hasAll(resource.data.memberIds)
           && uid in request.resource.data.memberIds
           && unchanged(['name', 'ownerId', 'inviteCode', 'createdAt'])
           && isValidHousehold()
           && isStamped()
-          && getAfter(profilePath(uid)).data.householdId == householdId;
+          && getAfter(profilePath(uid)).data.householdId == householdId
+          && inviteAfter.updatedBy == uid
+          && inviteAfter.updatedAt == request.time;
       }
 
       function isOwnNewHousehold() {
@@ -123,15 +125,17 @@ service cloud.firestore {
       allow create: if isOwnNewHousehold() && isValidHousehold() && isStamped()
         && isCreatedWithProfileAndInvite();
       // Учасник змінює лише назву; не-учасник додає лише себе через запрошення і batch профілю.
-      allow update: if isListedMember()
-        && unchanged(['ownerId', 'memberIds', 'inviteCode', 'createdAt'])
-        && isValidHousehold() && isStamped()
+      allow update: if (isListedMember()
+          && unchanged(['ownerId', 'memberIds', 'inviteCode', 'createdAt'])
+          && isValidHousehold() && isStamped())
         || canJoinHouseholdWithOwnProfile();
     }
 
     // Запрошення: id — код, документ веде до домогосподарства (ADR-029). Створюється лише в batch
-    // з новим домогосподарством, чий inviteCode — цей код. Update і delete немає, тож set на
-    // зайнятий код (це update) відхиляється: код унікальний. Читається лише точний код, без list.
+    // з новим домогосподарством, чий inviteCode — цей код. Update — лише штамп updatedAt/updatedBy
+    // у batch приєднання нового учасника; householdId незмінний, тож batch створення із зайнятим
+    // кодом (set — це update) відхиляється: код унікальний. Delete немає. Читається лише точний
+    // код, без list.
     match /invites/{code} {
       function isValidInvite() {
         return hasExactly(['householdId', 'updatedAt', 'updatedBy'])
@@ -145,10 +149,23 @@ service cloud.firestore {
           && isMemberAfter(householdId);
       }
 
+      // Штамп приєднання: змінюються лише updatedAt/updatedBy, автор до batch не був учасником, а
+      // після нього — учасник домогосподарства, чий inviteCode — цей код.
+      function isJoinStamp() {
+        let householdId = resource.data.householdId;
+        return isSignedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt', 'updatedBy'])
+          && isStamped()
+          && !(request.auth.uid in get(householdPath(householdId)).data.memberIds)
+          && isMemberAfter(householdId)
+          && getAfter(householdPath(householdId)).data.inviteCode == code;
+      }
+
       allow get: if isSignedIn()
         && get(householdPath(resource.data.householdId)).data.inviteCode == code;
       allow list: if false;
       allow create: if isSignedIn() && isValidInvite() && isStamped() && isNewHouseholdInvite();
+      allow update: if isJoinStamp();
     }
 
     // Позиції всіх модулів (REQ-DATA-02). Чому так — docs/modules/chemicals.md, «Модель даних».

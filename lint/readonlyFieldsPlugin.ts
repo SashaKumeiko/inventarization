@@ -16,13 +16,19 @@ interface RuleContext {
   report: (descriptor: { node: ClassMember; message: string }) => void;
 }
 
+interface Visitor {
+  PropertyDefinition: (node: ClassMember) => void;
+  AccessorProperty: (node: ClassMember) => void;
+  MethodDefinition: (node: ClassMember) => void;
+}
+
 const message =
   "Поле класу має бути readonly: стан — лише в Zustand (`state`), залежності — з конструктора; змінне — лише службове `#private` поле, якого не читає рендер (CLAUDE.md, «Шари модуля»; ADR-028).";
 
 const readonlyClassFields = {
   meta: { type: "problem" },
-  create(context: RuleContext) {
-    const checkField = (node: ClassMember) => {
+  create(context: RuleContext): Visitor {
+    const checkField = (node: ClassMember): void => {
       if (!node.readonly && !node.declare && node.key?.type !== "PrivateIdentifier") {
         context.report({ node, message });
       }
@@ -30,7 +36,7 @@ const readonlyClassFields = {
     return {
       PropertyDefinition: checkField,
       AccessorProperty: checkField,
-      MethodDefinition(node: ClassMember) {
+      MethodDefinition(node: ClassMember): void {
         if (node.kind === "set") {
           context.report({ node, message: `Сетер змінює стан класу. ${message}` });
         }

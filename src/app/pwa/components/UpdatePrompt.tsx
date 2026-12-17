@@ -12,7 +12,7 @@ interface UpdatePromptProps {
  * Підказка «Доступна нова версія» внизу екрана. Область `aria-live` існує завжди,
  * щоб читач екрана оголосив підказку, коли вона з'явиться.
  */
-export function UpdatePrompt({ aboveBottomNav }: UpdatePromptProps) {
+export function UpdatePrompt({ aboveBottomNav }: UpdatePromptProps): React.JSX.Element {
   const [view, vm] = useViewModel(UpdatePromptViewModel);
   const regionClass = aboveBottomNav ? `${styles.region} ${styles.aboveBottomNav}` : styles.region;
 

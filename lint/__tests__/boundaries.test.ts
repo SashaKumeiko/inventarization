@@ -27,22 +27,29 @@ const expected = [
   `app/feature/index.ts:3 ${imports}`,
   `modules/a/index.ts:3 ${imports}`,
   `modules/a/index.ts:4 ${imports}`,
+  `modules/a/index.ts:5 ${imports}`,
   `modules/a/types/AType.ts:1 ${imports}`,
   `modules/a/types/__tests__/typeData.ts:1 ${imports}`,
-  // Шари: components → viewmodels → stores → (api, mappers, services); consts/ — не шар.
+  // Шари: components → viewmodels → stores → (api, mappers, services); consts/ — не шар;
+  // services — лише для stores.
   `app/feature/components/FeatureScreen.tsx:6 ${imports}`,
   `modules/a/components/AScreen.tsx:2 ${imports}`,
   `modules/a/components/AScreen.tsx:3 ${imports}`,
+  `modules/a/components/AScreen.tsx:4 ${imports}`,
   `modules/a/viewmodels/AViewModel.ts:2 ${imports}`,
   `modules/a/viewmodels/AViewModel.ts:3 ${imports}`,
   `modules/a/viewmodels/AViewModel.ts:4 ${imports}`,
+  `modules/a/viewmodels/AViewModel.ts:6 ${imports}`,
   `modules/a/stores/AStore.ts:2 ${imports}`,
   `modules/a/stores/AStore.ts:3 ${imports}`,
   `modules/a/stores/__tests__/fakeApi.ts:2 ${imports}`,
   `modules/a/services/AService.ts:1 ${imports}`,
   `modules/a/services/AService.ts:2 ${imports}`,
+  `modules/a/services/AService.ts:3 ${imports}`,
   `modules/a/api/AApi.ts:3 ${imports}`,
+  `modules/a/api/AApi.ts:4 ${imports}`,
   `modules/a/consts/aConsts.ts:1 ${imports}`,
+  `modules/a/consts/aConsts.ts:2 ${imports}`,
   // shared/ не імпортує modules/ і app/.
   `shared/utils/decode.ts:2 ${imports}`,
   `shared/ui/Button.tsx:1 ${imports}`,
@@ -52,6 +59,7 @@ const expected = [
   `modules/a/mappers/AMapper.ts:2 ${imports}`,
   `modules/a/schemas/ASchema.ts:3 ${imports}`,
   `modules/a/api/AApi.ts:2 ${imports}`,
+  `modules/a/services/AService.ts:4 ${imports}`,
   // Плагін lint/readonlyFieldsPlugin.ts: змінне поле без `#` — помилка, `#private` — ні.
   `modules/a/stores/AStore.ts:7 ${readonly}`,
   `shared/viewmodel/ViewModel.ts:2 ${readonly}`,
@@ -63,8 +71,8 @@ interface Diagnostic {
   labels: { span: { line: number } }[];
 }
 
-describe("межі шарів і модулів (oxlint.config.ts)", () => {
-  it("на фікстурах — рівно очікувані помилки, зокрема від власного плагіна", () => {
+describe("межі шарів і модулів (oxlint.config.ts)", (): void => {
+  it("на фікстурах — рівно очікувані помилки, зокрема від власного плагіна", (): void => {
     const result = spawnSync(
       process.execPath,
       [oxlint, "--config=oxlint.config.ts", "--format=json", "lint/__fixtures__"],
@@ -73,7 +81,7 @@ describe("межі шарів і модулів (oxlint.config.ts)", () => {
     const { diagnostics }: { diagnostics: Diagnostic[] } = JSON.parse(result.stdout);
     const found = new Set(
       diagnostics.map(
-        ({ filename, labels, code }) =>
+        ({ filename, labels, code }): string =>
           `${filename.replaceAll("\\", "/").replace("lint/__fixtures__/src/", "")}:${labels[0]?.span.line} ${code}`,
       ),
     );

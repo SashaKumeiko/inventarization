@@ -2,15 +2,13 @@ import styles from "./SplashScreen.module.css";
 
 interface SplashScreenProps {
   title: string;
-  error?: string;
 }
 
-/** Заставка, поки Firebase відновлює збережену сесію (зазвичай мить, навіть офлайн). */
-export function SplashScreen({ title, error }: SplashScreenProps) {
+/** Заставка, поки Firebase відновлює збережену сесію й дані (зазвичай мить, навіть офлайн). */
+export function SplashScreen({ title }: SplashScreenProps): React.JSX.Element {
   return (
-    <main className={styles.splash} aria-busy={!error}>
+    <main className={styles.splash} aria-busy>
       <p className={styles.title}>{title}</p>
-      {error && <p role="alert">{error}</p>}
     </main>
   );
 }

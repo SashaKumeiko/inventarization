@@ -30,9 +30,9 @@ export abstract class ViewModel<View, Params extends readonly unknown[] = []> {
     this.#sources = sources;
     // Кеш у замиканні, а не в полі: поля viewmodel лишаються `readonly` (ADR-028).
     let last: { states: readonly unknown[]; view: View } | undefined;
-    this.getSnapshot = () => {
-      const states = this.#sources.map((source) => source.getState());
-      if (!last || states.some((state, index) => state !== last?.states[index])) {
+    this.getSnapshot = (): View => {
+      const states = this.#sources.map((source): unknown => source.getState());
+      if (!last || states.some((state, index): boolean => state !== last?.states[index])) {
         last = { states, view: this.createView() };
       }
       return last.view;
@@ -43,8 +43,8 @@ export abstract class ViewModel<View, Params extends readonly unknown[] = []> {
   protected abstract createView(): View;
 
   readonly subscribe = (onChange: () => void): (() => void) => {
-    const unsubscribes = this.#sources.map((source) => source.subscribe(onChange));
-    return () => {
+    const unsubscribes = this.#sources.map((source): (() => void) => source.subscribe(onChange));
+    return (): void => {
       for (const unsubscribe of unsubscribes) {
         unsubscribe();
       }

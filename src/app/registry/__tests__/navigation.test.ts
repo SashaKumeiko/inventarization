@@ -7,10 +7,10 @@ function entry(path: string, order: number): NavEntry {
   return { path, label: path, icon: List, order };
 }
 
-describe("buildNavItems", () => {
-  it("впорядковує за order, за однакового order — у порядку переліку", () => {
+describe("buildNavItems", (): void => {
+  it("впорядковує за order, за однакового order — у порядку переліку", (): void => {
     const items = buildNavItems([entry("/c", 20), entry("/b", 10), entry("/a", 10)]);
 
-    expect(items.map((item) => item.path)).toEqual(["/b", "/a", "/c"]);
+    expect(items.map((item): string => item.path)).toEqual(["/b", "/a", "/c"]);
   });
 });

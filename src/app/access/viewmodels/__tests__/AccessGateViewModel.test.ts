@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ONBOARDING_PATH } from "../../../../modules/household/index.ts";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { createFakeAppStores } from "../../../composition/__tests__/fakeAppStores.ts";
 import { LOGIN_PATH, START_PATH } from "../../../paths.ts";
 import type { AccessLevel } from "../../../registry/types.ts";
+import type { GateDecision } from "../AccessGateViewModel.ts";
 import { AccessGateViewModel } from "../AccessGateViewModel.ts";
 
 const BASE = "https://app.example";
@@ -11,76 +13,84 @@ const BASE = "https://app.example";
 // лише від аргументів decide, тож store спільний.
 const { stores } = createFakeAppStores();
 
+function createGate(access: AccessLevel, fake = stores): AccessGateViewModel {
+  return new AccessGateViewModel(fake.auth, fake.household, fake.connectivity, access);
+}
+
 function decide(
   access: AccessLevel,
   status: "loading" | "signedIn" | "signedOut",
   path: string,
   hasHousehold = true,
-) {
-  return new AccessGateViewModel(stores.auth, stores.household, access).decide({
+): GateDecision {
+  return createGate(access).decide({
     status,
     householdLoading: status !== "signedIn",
     hasHousehold,
-    householdError: null,
+    householdFailed: false,
+    offline: false,
     location: new URL(path, BASE),
   });
 }
 
-describe("AccessGateViewModel", () => {
-  it("знімок — стан входу з store і назва застосунку для splash", () => {
+describe("AccessGateViewModel", (): void => {
+  it("знімок — стан входу з store і назва застосунку для splash", (): void => {
     const fake = createFakeAppStores();
-    const vm = new AccessGateViewModel(fake.stores.auth, fake.stores.household, "public");
-    expect(vm.getSnapshot()).toMatchObject({ status: "loading", splashTitle: uk.app.title });
+    const vm = createGate("public", fake.stores);
+    expect(vm.getSnapshot()).toMatchObject({
+      status: "loading",
+      texts: { splashTitle: uk.app.title },
+    });
 
     fake.setSignedIn(false);
 
-    expect(vm.getSnapshot()).toMatchObject({ status: "signedOut", splashTitle: uk.app.title });
+    expect(vm.getSnapshot()).toMatchObject({ status: "signedOut" });
   });
 
   it.each(["public", "signedIn", "member"] as const)(
     "поки сесія відновлюється — splash на маршруті %s",
-    (access) => {
+    (access): void => {
       expect(decide(access, "loading", "/items")).toEqual({ kind: "splash" });
     },
   );
 
-  it("гість бачить публічний маршрут", () => {
+  it("гість бачить публічний маршрут", (): void => {
     expect(decide("public", "signedOut", LOGIN_PATH)).toEqual({ kind: "allow" });
   });
 
-  it("гостя з екрана учасника веде на вхід із адресою повернення", () => {
+  it("гостя з екрана учасника веде на вхід із адресою повернення", (): void => {
     expect(decide("member", "signedOut", "/items/42?tab=all#top")).toEqual({
       kind: "redirect",
       to: `${LOGIN_PATH}?from=%2Fitems%2F42%3Ftab%3Dall%23top`,
     });
   });
 
-  it("гостя з онбордингу теж веде на вхід", () => {
+  it("гостя з онбордингу теж веде на вхід", (): void => {
     expect(decide("signedIn", "signedOut", "/onboarding")).toEqual({
       kind: "redirect",
       to: `${LOGIN_PATH}?from=%2Fonboarding`,
     });
   });
 
-  it("учасник бачить екрани учасника", () => {
+  it("учасник бачить екрани учасника", (): void => {
     expect(decide("member", "signedIn", "/items")).toEqual({ kind: "allow" });
   });
 
-  it("користувач без домогосподарства переходить на онбординг замість екранів учасника", () => {
+  it("користувач без домогосподарства переходить на онбординг замість екранів учасника", (): void => {
     expect(decide("member", "signedIn", "/items", false)).toEqual({
       kind: "redirect",
-      to: "/onboarding",
+      to: ONBOARDING_PATH,
     });
     expect(decide("signedIn", "signedIn", "/onboarding", false)).toEqual({ kind: "allow" });
   });
 
-  it("після входу — повернення на сторінку, з якої перенаправили", () => {
+  it("після входу — повернення на сторінку, з якої перенаправили", (): void => {
     expect(
       decide("public", "signedIn", `${LOGIN_PATH}?from=%2Fitems%2F42%3Ftab%3Dall%23top`),
     ).toEqual({ kind: "redirect", to: "/items/42?tab=all#top" });
   });
 
-  it("після входу без адреси повернення — стартова сторінка", () => {
+  it("після входу без адреси повернення — стартова сторінка", (): void => {
     expect(decide("public", "signedIn", LOGIN_PATH)).toEqual({
       kind: "redirect",
       to: START_PATH,
@@ -89,7 +99,7 @@ describe("AccessGateViewModel", () => {
 
   it.each(["https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example"])(
     "адреса повернення на інший сайт ігнорується: %j",
-    (from) => {
+    (from): void => {
       const search = new URLSearchParams({ from });
 
       expect(decide("public", "signedIn", `${LOGIN_PATH}?${search}`)).toEqual({
@@ -99,10 +109,58 @@ describe("AccessGateViewModel", () => {
     },
   );
 
-  it("учасника з онбордингу веде на стартову сторінку", () => {
+  it("учасника з онбордингу веде на стартову сторінку", (): void => {
     expect(decide("signedIn", "signedIn", "/onboarding")).toEqual({
       kind: "redirect",
       to: START_PATH,
+    });
+  });
+
+  describe("дані домогосподарства не завантажилися", (): void => {
+    it("помилка завантаження — екран помилки; «Спробувати ще» підписується знову", (): void => {
+      vi.spyOn(console, "error").mockImplementation((): void => {});
+      const fake = createFakeAppStores();
+      fake.setSignedIn(true);
+      const vm = createGate("member", fake.stores);
+      fake.failProfile({ code: "permission-denied", message: "users/u1" });
+
+      const view = vm.getSnapshot();
+      expect(view).toMatchObject({ householdFailed: true, offline: false });
+      expect(JSON.stringify(view)).not.toContain("users/u1");
+      expect(vm.decide({ ...view, location: new URL("/items", BASE) })).toEqual({
+        kind: "loadError",
+      });
+
+      vm.retry();
+      expect(vm.getSnapshot()).toMatchObject({ householdFailed: false, hasHousehold: true });
+      vi.restoreAllMocks();
+    });
+
+    it("«Вийти» з екрана помилки виходить з акаунта", async (): Promise<void> => {
+      const signOut = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+      const fake = createFakeAppStores({ signOut });
+      fake.setSignedIn(true);
+
+      createGate("member", fake.stores).signOut();
+      await Promise.resolve();
+
+      expect(signOut).toHaveBeenCalledOnce();
+    });
+
+    it("офлайн без профілю в кеші — «Немає з'єднання», з мережею — splash до відповіді сервера", (): void => {
+      const fake = createFakeAppStores({ hasHousehold: false });
+      fake.setSignedIn(true);
+      const vm = createGate("signedIn", fake.stores);
+      const location = new URL("/onboarding", BASE);
+      fake.notifyProfile(null, { fromCache: true });
+
+      expect(vm.decide({ ...vm.getSnapshot(), location })).toEqual({ kind: "splash" });
+
+      fake.setOnline(false);
+      expect(vm.decide({ ...vm.getSnapshot(), location })).toEqual({ kind: "offline" });
+
+      fake.notifyProfile(null);
+      expect(vm.decide({ ...vm.getSnapshot(), location })).toEqual({ kind: "allow" });
     });
   });
 });

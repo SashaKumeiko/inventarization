@@ -22,13 +22,13 @@ const db = getFirestore(app);
 const [firestoreHost, firestorePort] = (process.env.FIRESTORE_EMULATOR_HOST ?? "").split(":");
 connectFirestoreEmulator(db, firestoreHost ?? "127.0.0.1", Number(firestorePort ?? 8080));
 
-afterAll(async () => {
+afterAll(async (): Promise<void> => {
   await signOut(auth);
   await deleteApp(app);
 });
 
-describe("HouseholdApi на емуляторах", () => {
-  it("створює три документи атомарно й віддає сирі документи з підписок", async () => {
+describe("HouseholdApi на емуляторах", (): void => {
+  it("створює три документи атомарно й віддає сирі документи з підписок", async (): Promise<void> => {
     const email = `${crypto.randomUUID()}@example.com`;
     const { user } = await createUserWithEmailAndPassword(auth, email, "secret123");
     await user.getIdToken();
@@ -36,20 +36,21 @@ describe("HouseholdApi на емуляторах", () => {
     const inviteCode = createInviteCode();
     let resolveProfile: ((raw: unknown) => void) | undefined;
     let rejectProfile: ((error: unknown) => void) | undefined;
-    const profileReady = new Promise<unknown>((resolve, reject) => {
+    const profileReady = new Promise<unknown>((resolve, reject): void => {
       resolveProfile = resolve;
       rejectProfile = reject;
     });
     const profileUnsubscribe = api.subscribeProfile(
       user.uid,
-      (raw) => {
-        if (raw) {
-          resolveProfile?.(raw);
+      (snapshot): void => {
+        // Лише підтверджений сервером профіль: до того правила ще не бачать членства.
+        if (snapshot.raw && !snapshot.hasPendingWrites) {
+          resolveProfile?.(snapshot.raw);
         }
       },
-      (error) => rejectProfile?.(error),
+      (error): void => rejectProfile?.(error),
     );
-    const householdReady = profileReady.then((profile) => {
+    const householdReady = profileReady.then((profile): Promise<unknown> => {
       if (
         typeof profile !== "object" ||
         profile === null ||
@@ -61,18 +62,18 @@ describe("HouseholdApi на емуляторах", () => {
 
       let resolveHousehold: ((raw: unknown) => void) | undefined;
       let rejectHousehold: ((error: unknown) => void) | undefined;
-      const householdResult = new Promise<unknown>((resolve, reject) => {
+      const householdResult = new Promise<unknown>((resolve, reject): void => {
         resolveHousehold = resolve;
         rejectHousehold = reject;
       });
       const unsubscribe = api.subscribeHousehold(
         profile.householdId,
-        (raw) => {
-          if (raw) {
-            resolveHousehold?.(raw);
+        (snapshot): void => {
+          if (snapshot.raw) {
+            resolveHousehold?.(snapshot.raw);
           }
         },
-        (error) => rejectHousehold?.(error),
+        (error): void => rejectHousehold?.(error),
       );
       return householdResult.finally(unsubscribe);
     });
@@ -93,7 +94,7 @@ describe("HouseholdApi на емуляторах", () => {
     }
   });
 
-  it("читає точне запрошення і приєднує нового користувача атомарним batch-записом", async () => {
+  it("читає точне запрошення і приєднує нового користувача атомарним batch-записом", async (): Promise<void> => {
     const api = new HouseholdApi(db);
     const owner = await createUserWithEmailAndPassword(
       auth,
@@ -125,12 +126,17 @@ describe("HouseholdApi на емуляторах", () => {
       await expect(api.getInvite(inviteCode)).resolves.toMatchObject({
         householdId: invite.householdId,
       });
-      await api.joinHouseholdBatch(joiner.user.uid, "Тарас", invite.householdId);
+      await api.joinHouseholdBatch(joiner.user.uid, "Тарас", invite.householdId, inviteCode);
 
-      const [profile, household] = await Promise.all([
+      const [profile, household, stampedInvite] = await Promise.all([
         getDoc(doc(db, "users", joiner.user.uid)),
         getDoc(doc(db, "households", invite.householdId)),
+        api.getInvite(inviteCode),
       ]);
+      expect(stampedInvite).toMatchObject({
+        householdId: invite.householdId,
+        updatedBy: joiner.user.uid,
+      });
       expect(profile.data()).toMatchObject({
         displayName: "Тарас",
         householdId: invite.householdId,

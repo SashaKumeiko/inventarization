@@ -11,11 +11,11 @@ interface BottomNavProps {
  * Нижня панель. Активний пункт позначає `NavLink` атрибутом `aria-current="page"`,
  * а стилі виділяють його формою й жирним підписом, не лише кольором.
  */
-export function BottomNav({ ariaLabel, items }: BottomNavProps) {
+export function BottomNav({ ariaLabel, items }: BottomNavProps): React.JSX.Element {
   return (
     <nav className={styles.nav} aria-label={ariaLabel}>
       <ul className={styles.list}>
-        {items.map(({ path, label, icon: Icon }) => (
+        {items.map(({ path, label, icon: Icon }): React.JSX.Element => (
           <li key={path} className={styles.item}>
             <NavLink to={path} className={styles.link}>
               <span className={styles.iconWrap}>

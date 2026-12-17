@@ -8,8 +8,8 @@ const fullEnv = {
   VITE_FIREBASE_APP_ID: "1:2:web:3",
 };
 
-describe("readFirebaseEnv", () => {
-  it("збирає конфіг Firebase зі змінних VITE_FIREBASE_*", () => {
+describe("readFirebaseEnv", (): void => {
+  it("збирає конфіг Firebase зі змінних VITE_FIREBASE_*", (): void => {
     expect(readFirebaseEnv(fullEnv)).toEqual({
       apiKey: "key",
       authDomain: "example.firebaseapp.com",
@@ -18,10 +18,10 @@ describe("readFirebaseEnv", () => {
     });
   });
 
-  it("називає в помилці кожну відсутню чи порожню змінну", () => {
+  it("називає в помилці кожну відсутню чи порожню змінну", (): void => {
     const env = { ...fullEnv, VITE_FIREBASE_API_KEY: "", VITE_FIREBASE_APP_ID: undefined };
-    expect(() => readFirebaseEnv(env)).toThrow(
-      /бракує змінних середовища VITE_FIREBASE_API_KEY, VITE_FIREBASE_APP_ID\./,
-    );
+    expect((): void => {
+      readFirebaseEnv(env);
+    }).toThrow(/бракує змінних середовища VITE_FIREBASE_API_KEY, VITE_FIREBASE_APP_ID\./);
   });
 });

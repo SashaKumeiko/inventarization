@@ -1,0 +1,12 @@
+.screen {
+  composes: screen from "../../../shared/ui/standaloneScreen.module.css";
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 100dvh;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

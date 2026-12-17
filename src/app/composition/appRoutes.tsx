@@ -3,7 +3,7 @@ import { AccessGate } from "../access/index.ts";
 import { ErrorScreen } from "../error/index.ts";
 import { AppLayout, RootLayout } from "../layout/index.ts";
 import { BOTTOM_NAV_ROUTE_ID, SETTINGS_PATH, START_PATH } from "../paths.ts";
-import type { AccessLevel, AppModule } from "../registry/types.ts";
+import type { AccessLevel, AppModule, ModuleRoute } from "../registry/types.ts";
 import { SettingsScreen } from "../settings/index.ts";
 
 /**
@@ -14,7 +14,9 @@ import { SettingsScreen } from "../settings/index.ts";
  */
 export function createAppRoutes(modules: readonly AppModule[]): RouteObject[] {
   const moduleRoutes = (access: AccessLevel): RouteObject[] =>
-    modules.flatMap((module) => module.routes).filter((route) => route.access === access);
+    modules
+      .flatMap((module): ModuleRoute[] => module.routes)
+      .filter((route): boolean => route.access === access);
 
   return [
     {

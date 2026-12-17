@@ -23,10 +23,10 @@ export interface TestAuthStore {
  */
 export function createTestAuthStore(): TestAuthStore {
   const api: FakeAuthApi = {
-    subscribe: vi.fn<AuthApi["subscribe"]>(() => () => {}),
+    subscribe: vi.fn<AuthApi["subscribe"]>((): (() => void) => (): void => {}),
     signInWithGoogle: vi.fn<AuthApi["signInWithGoogle"]>(),
-    completeRedirect: vi.fn<AuthApi["completeRedirect"]>(() => Promise.resolve()),
-    signOut: vi.fn<AuthApi["signOut"]>(() => Promise.resolve()),
+    completeRedirect: vi.fn<AuthApi["completeRedirect"]>((): Promise<void> => Promise.resolve()),
+    signOut: vi.fn<AuthApi["signOut"]>((): Promise<void> => Promise.resolve()),
   };
   return { store: new AuthStore(api, new AuthMapper()), api };
 }

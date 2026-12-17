@@ -2,6 +2,9 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Public } from "../../../shared/types/public.ts";
 import type { ServiceWorkerApi, ServiceWorkerControl } from "../api/ServiceWorkerApi.ts";
 
+// Тести viewmodel підміняють api, але не імпортують api/ (ADR-028): тип керування — звідси.
+export type { ServiceWorkerControl };
+
 /**
  * `idle` — оновлень немає; `available` — нова версія чекає; `dismissed` — користувач відклав
  * оновлення («Пізніше»), наступна нова версія знову дасть `available`; `updating` — користувач
@@ -18,7 +21,7 @@ export interface UpdateState {
  * Api передає корінь композиції в `app/` (ADR-027).
  */
 export class UpdateStore {
-  readonly #store = createStore<UpdateState>()(() => ({ status: "idle" }));
+  readonly #store = createStore<UpdateState>()((): UpdateState => ({ status: "idle" }));
   readonly state: Pick<StoreApi<UpdateState>, "getState" | "subscribe"> = this.#store;
   /** Керування service worker після `register`; рендер його не читає. */
   #control: ServiceWorkerControl | null = null;
@@ -30,7 +33,7 @@ export class UpdateStore {
 
   /** Реєструє service worker. Викликається один раз із `main.tsx`, поза React. */
   readonly register = (): void => {
-    this.#control = this.api.register(() => {
+    this.#control = this.api.register((): void => {
       this.#store.setState({ status: "available" });
     });
   };

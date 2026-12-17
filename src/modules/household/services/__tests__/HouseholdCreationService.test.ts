@@ -1,34 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 import type { HouseholdApi } from "../../api/HouseholdApi.ts";
+import { isInviteCode } from "../../utils/inviteCode.ts";
 import { HouseholdCreationService } from "../HouseholdCreationService.ts";
 
-describe("HouseholdCreationService", () => {
-  it("creates an invite code and sends each request to the atomic api", async () => {
+describe("HouseholdCreationService", (): void => {
+  it("генерує код запрошення й передає все в атомарне створення", async (): Promise<void> => {
     const createHouseholdBatch = vi
       .fn<HouseholdApi["createHouseholdBatch"]>()
-      .mockImplementation(() => Promise.resolve());
-    const service = new HouseholdCreationService({ createHouseholdBatch });
+      .mockResolvedValue(undefined);
 
-    const first = service.createHousehold("u1", "Оля", "Наш дім");
-    const second = service.createHousehold("u1", "Оля", "Наш дім");
-
-    expect(second).not.toBe(first);
-    expect(createHouseholdBatch).toHaveBeenCalledTimes(2);
-    expect(createHouseholdBatch).toHaveBeenNthCalledWith(
-      1,
+    await new HouseholdCreationService({ createHouseholdBatch }).createHousehold(
       "u1",
       "Оля",
       "Наш дім",
-      expect.stringMatching(/^[A-HJ-NP-Z2-9]{8}$/),
-    );
-    expect(createHouseholdBatch).toHaveBeenNthCalledWith(
-      2,
-      "u1",
-      "Оля",
-      "Наш дім",
-      expect.stringMatching(/^[A-HJ-NP-Z2-9]{8}$/),
     );
 
-    await Promise.all([first, second]);
+    expect(createHouseholdBatch).toHaveBeenCalledWith("u1", "Оля", "Наш дім", expect.any(String));
+    expect(isInviteCode(createHouseholdBatch.mock.calls[0]?.[3] ?? "")).toBe(true);
   });
 });

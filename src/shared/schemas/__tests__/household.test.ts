@@ -18,10 +18,11 @@ const doc = {
   updatedAt: Timestamp.fromDate(updatedAt),
 };
 
-const decode = (raw: unknown) => decodeOrThrow(HouseholdSchema, raw, "households/h1");
+const decode = (raw: unknown): (typeof HouseholdSchema)["Type"] =>
+  decodeOrThrow(HouseholdSchema, raw, "households/h1");
 
-describe("HouseholdSchema", () => {
-  it("декодує документ з Date замість Timestamp і ігнорує невідомі поля", () => {
+describe("HouseholdSchema", (): void => {
+  it("декодує документ з Date замість Timestamp і ігнорує невідомі поля", (): void => {
     expect(decode({ ...doc, extra: 1 })).toEqual({ ...fields, createdAt, updatedAt });
   });
 
@@ -32,7 +33,9 @@ describe("HouseholdSchema", () => {
     ["inviteCode", undefined],
     ["createdAt", "2026-12-01"],
     ["updatedAt", null],
-  ])("відхиляє документ, якщо поле %s пошкоджене (%j)", (field, value) => {
-    expect(() => decode({ ...doc, [field]: value })).toThrow(`поле «${field}»`);
+  ])("відхиляє документ, якщо поле %s пошкоджене (%j)", (field, value): void => {
+    expect((): void => {
+      decode({ ...doc, [field]: value });
+    }).toThrow(`поле «${field}»`);
   });
 });

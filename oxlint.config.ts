@@ -9,7 +9,7 @@ type Pattern = { group?: string[]; regex?: string; allowTypeImports?: boolean; m
 
 /** Глибина файлу від кореня модуля, `shared/` чи фічі `app/`: файл папки — 1, тест у `__tests__/` — 2. */
 type Depth = 1 | 2;
-const up = (depth: number) => "../".repeat(depth);
+const up = (depth: number): string => "../".repeat(depth);
 
 const noManualMemo = {
   name: "react",
@@ -78,9 +78,16 @@ const effect = {
 
 // Шари: components → viewmodels → stores → (api, mappers, services) (ADR-027).
 const components = {
-  group: ["**/stores/**", "**/api/**", "**/mappers/**", "**/dto/**", "**/schemas/**"],
+  group: [
+    "**/stores/**",
+    "**/api/**",
+    "**/mappers/**",
+    "**/services/**",
+    "**/dto/**",
+    "**/schemas/**",
+  ],
   message:
-    "Компонент не імпортує stores, api, mappers, dto і schemas: усе бере з viewmodel (CLAUDE.md, «Шари модуля»).",
+    "Компонент не імпортує stores, api, mappers, services, dto і schemas: усе бере з viewmodel (CLAUDE.md, «Шари модуля»).",
 };
 // Компонент отримує viewmodel лише через useViewModel; контейнер створює корінь композиції в app/
 // (ADR-028). Тест компонента сам передає підмінений контейнер.
@@ -90,9 +97,16 @@ const container = {
     "Компонент бере viewmodel через useViewModel(XxxViewModel), а не з контейнера (CLAUDE.md, «Шари модуля»; ADR-028).",
 };
 const viewmodels = {
-  group: ["**/api/**", "**/components/**", "**/mappers/**", "**/dto/**", "**/schemas/**"],
+  group: [
+    "**/api/**",
+    "**/components/**",
+    "**/mappers/**",
+    "**/services/**",
+    "**/dto/**",
+    "**/schemas/**",
+  ],
   message:
-    "Viewmodel не імпортує api, mappers, dto, schemas і components: дані бере зі store (CLAUDE.md, «Шари модуля»).",
+    "Viewmodel не імпортує api, mappers, services, dto, schemas і components: дані й дії бере зі store (CLAUDE.md, «Шари модуля»).",
 };
 // Viewmodel отримує store в конструкторі від кореня композиції (ADR-028). Тест viewmodel створює
 // справжній store, тож імпортує його як значення.
@@ -113,10 +127,10 @@ const services = {
     "Service не імпортує viewmodels, components і schemas (схеми — через маппер) (CLAUDE.md, «Шари модуля»; ADR-027).",
 };
 const storeDeps = (...folders: string[]): Pattern => ({
-  group: folders.map((folder) => `**/${folder}/**`),
+  group: folders.map((folder): string => `**/${folder}/**`),
   allowTypeImports: true,
   message:
-    "Store імпортує api і mappers лише як тип (`import type`): реалізації передає корінь композиції в app/ (CLAUDE.md, «Шари модуля»; ADR-027).",
+    "Store і service імпортують свої залежності (api, mappers, services) лише як тип (`import type`): реалізації передає корінь композиції в app/ (CLAUDE.md, «Шари модуля»; ADR-027).",
 });
 const api = {
   group: [
@@ -126,22 +140,23 @@ const api = {
     "**/entities/**",
     "**/schemas/**",
     "**/mappers/**",
+    "**/services/**",
   ],
   message:
-    "api/ працює лише з Firebase SDK і типами DTO: не імпортує сутності, схеми, маппери й шари вище (CLAUDE.md, «Шари модуля»; ADR-027).",
+    "api/ працює лише з Firebase SDK і типами DTO: не імпортує сутності, схеми, маппери, services і шари вище (CLAUDE.md, «Шари модуля»; ADR-027).",
 };
 // consts/ — не шар: їх імпортує будь-який шар модуля, а вони шарів не імпортують (ADR-025).
 const constsLayers = {
-  group: ["**/api/**", "**/stores/**", "**/viewmodels/**", "**/components/**"],
+  group: ["**/api/**", "**/stores/**", "**/services/**", "**/viewmodels/**", "**/components/**"],
   message:
     "consts/ не імпортують шари: це шари залежать від них (CLAUDE.md, «Структура»; ADR-025).",
 };
 // index.ts віддає іншим модулям лише екрани й типи; класи для зв'язування — у composition.ts.
 const indexExports: Pattern = {
-  group: ["./api/**", "./stores/**", "./mappers/**", "./viewmodels/**"],
+  group: ["./api/**", "./stores/**", "./mappers/**", "./services/**", "./viewmodels/**"],
   allowTypeImports: true,
   message:
-    "index.ts експортує лише екрани й типи; класи api, stores, mappers і viewmodels — через composition.ts (CLAUDE.md, «Структура»; ADR-028).",
+    "index.ts експортує лише екрани й типи; класи api, stores, mappers, services і viewmodels — через composition.ts (CLAUDE.md, «Структура»; ADR-028).",
 };
 
 /**
@@ -175,7 +190,7 @@ const restrictImports = (
  * глибше (ADR-027, REQ-TEST-05). Пізніші override перемагають ранні.
  */
 const folderOverrides = (folder: string, patterns: (depth: Depth) => Pattern[]): OxlintOverride[] =>
-  ([1, 2] as const).flatMap((depth) => {
+  ([1, 2] as const).flatMap((depth): OxlintOverride[] => {
     const path = `${folder ? `${folder}/` : "*/"}${depth === 2 ? "__tests__/" : ""}**`;
     return [
       { files: [`**/${path}`], rules: restrictImports(depth, patterns(depth)) },
@@ -200,6 +215,16 @@ export default defineConfig({
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
     "typescript/no-explicit-any": "error", // REQ-TECH-11
+    // Явний тип повернення в кожної функції, зокрема inline callbacks (CLAUDE.md, «Код»).
+    "typescript/explicit-function-return-type": [
+      "error",
+      {
+        allowExpressions: false,
+        allowTypedFunctionExpressions: false,
+        allowHigherOrderFunctions: false,
+        allowIIFEs: false,
+      },
+    ],
 
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
@@ -231,41 +256,43 @@ export default defineConfig({
   overrides: [
     // Будь-яка папка: app/, shared/ (не імпортує modules/) і модулі (межа модулів); тести,
     // зокрема в корені app/ і фіч (app/__tests__/routes.test.tsx), — на рівень глибше.
-    ...folderOverrides("", () => [firebase, effect]),
+    ...folderOverrides("", (): Pattern[] => [firebase, effect]),
     // shared/firebase/ — єдине місце ініціалізації SDK.
     { files: ["**/shared/firebase/**"], rules: restrictImports(1, [effect, toModules]) },
-    ...folderOverrides("components", (depth) => [
+    ...folderOverrides("components", (depth): Pattern[] => [
       firebase,
       effect,
       components,
       ...(depth === 1 ? [container] : []),
     ]),
-    ...folderOverrides("viewmodels", (depth) => [
+    ...folderOverrides("viewmodels", (depth): Pattern[] => [
       firebase,
       effect,
       viewmodels,
       ...(depth === 1 ? [viewmodelStores] : []),
     ]),
     // Тест store передає справжній маппер, тож імпортує його як значення (ADR-027).
-    ...folderOverrides("stores", (depth) => [
+    ...folderOverrides("stores", (depth): Pattern[] => [
       firebase,
       effect,
       stores,
       depth === 1 ? storeDeps("api", "mappers", "services") : storeDeps("api"),
     ]),
-    ...folderOverrides("services", (depth) => [
+    ...folderOverrides("services", (depth): Pattern[] => [
       firebase,
       effect,
       services,
       ...(depth === 1 ? [storeDeps("api", "mappers")] : []),
     ]),
     // Firebase SDK тут дозволено; тест api на емуляторі — теж (ADR-021).
-    ...folderOverrides("api", () => [effect, api]),
-    ...folderOverrides("consts", () => [firebase, effect, constsLayers]),
+    ...folderOverrides("api", (): Pattern[] => [effect, api]),
+    ...folderOverrides("consts", (): Pattern[] => [firebase, effect, constsLayers]),
     // Effect Schema — у schemas/, mappers/ і shared/utils/; Timestamp — у схемах і тестах мапперів.
-    ...folderOverrides("schemas", () => [firebaseExceptFirestore]),
-    ...folderOverrides("mappers", (depth) => [depth === 1 ? firebase : firebaseExceptFirestore]),
-    ...folderOverrides("utils", () => [firebase]),
+    ...folderOverrides("schemas", (): Pattern[] => [firebaseExceptFirestore]),
+    ...folderOverrides("mappers", (depth): Pattern[] => [
+      depth === 1 ? firebase : firebaseExceptFirestore,
+    ]),
+    ...folderOverrides("utils", (): Pattern[] => [firebase]),
     // Публічний інтерфейс: index.ts — для всіх, composition.ts — лише для кореня композиції.
     {
       files: ["**/modules/*/*.ts"],

@@ -15,8 +15,8 @@ const doc = { ...fields, updatedAt: Timestamp.fromDate(updatedAt) };
 
 const decode = Schema.decodeUnknownSync(ItemSchema);
 
-describe("ItemSchema", () => {
-  it("декодує документ у поля Item з Date замість Timestamp і відкидає невідомі поля", () => {
+describe("ItemSchema", (): void => {
+  it("декодує документ у поля Item з Date замість Timestamp і відкидає невідомі поля", (): void => {
     expect(decode({ ...doc, quantity: 3 })).toEqual({ ...fields, updatedAt });
   });
 
@@ -28,11 +28,13 @@ describe("ItemSchema", () => {
     ["status", 1],
     ["updatedAt", "2026-12-02"],
     ["updatedBy", undefined],
-  ])("не декодує документ з пошкодженим чи невідомим полем %s (%j)", (field, value) => {
-    expect(() => decode({ ...doc, [field]: value })).toThrow(field);
+  ])("не декодує документ з пошкодженим чи невідомим полем %s (%j)", (field, value): void => {
+    expect((): void => {
+      decode({ ...doc, [field]: value });
+    }).toThrow(field);
   });
 
-  it("кодує поля назад у документ з Timestamp", () => {
+  it("кодує поля назад у документ з Timestamp", (): void => {
     expect(Schema.encodeSync(ItemSchema)({ ...fields, updatedAt })).toEqual(doc);
   });
 });

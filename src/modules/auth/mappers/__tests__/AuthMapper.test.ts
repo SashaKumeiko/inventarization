@@ -4,13 +4,20 @@ import { AuthMapper } from "../AuthMapper.ts";
 const mapper = new AuthMapper();
 
 /** Як FirebaseError: Error з полем `code`. */
-function firebaseError(code: string) {
+function firebaseError(code: string): Error & {
+  code: string;
+} {
   return Object.assign(new Error(code), { code });
 }
 
-describe("AuthMapper.toEntity", () => {
-  it("копіює поля користувача в простий об'єкт без решти полів Firebase User", () => {
-    const user = { uid: "u1", email: "olia@example.com", displayName: "Оля", getIdToken: () => "" };
+describe("AuthMapper.toEntity", (): void => {
+  it("копіює поля користувача в простий об'єкт без решти полів Firebase User", (): void => {
+    const user = {
+      uid: "u1",
+      email: "olia@example.com",
+      displayName: "Оля",
+      getIdToken: (): string => "",
+    };
     // toStrictEqual відрізняє простий об'єкт від об'єкта з зайвими полями.
     expect(mapper.toEntity(user)).toStrictEqual({
       uid: "u1",
@@ -20,7 +27,7 @@ describe("AuthMapper.toEntity", () => {
   });
 });
 
-describe("AuthMapper.toSignInError", () => {
+describe("AuthMapper.toSignInError", (): void => {
   it.each([
     ["auth/redirect-cancelled-by-user", null],
     ["auth/user-cancelled", null],
@@ -29,11 +36,11 @@ describe("AuthMapper.toSignInError", () => {
     ["auth/web-storage-unsupported", "storageUnavailable"],
     ["auth/unauthorized-domain", "configuration"],
     ["auth/operation-not-allowed", "configuration"],
-  ])("%s → %s", (code, expected) => {
+  ])("%s → %s", (code, expected): void => {
     expect(mapper.toSignInError(firebaseError(code))).toBe(expected);
   });
 
-  it("невідомий код, помилка без коду чи не-об'єкт → unknown", () => {
+  it("невідомий код, помилка без коду чи не-об'єкт → unknown", (): void => {
     expect(mapper.toSignInError(firebaseError("auth/internal-error"))).toBe("unknown");
     expect(mapper.toSignInError(new Error("boom"))).toBe("unknown");
     expect(mapper.toSignInError("boom")).toBe("unknown");
