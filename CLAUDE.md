@@ -59,6 +59,14 @@ src/
   modules/
     auth/           # вхід, вихід, профіль
     household/      # домогосподарство, запрошення, учасники
+      api/          # Firestore: профіль, домогосподарство й атомарне створення
+      mappers/      # декодування Household і UserProfile через Effect Schema
+      services/     # багатокрокові дії, зокрема batch створення
+      stores/       # стан і підписки на профіль та домогосподарство
+      viewmodels/   # логіка онбордингу
+      components/   # онбординг і точка входу до HOUSE-03
+      index.ts      # екрани й типи для app/
+      composition.ts # класи шарів лише для кореня композиції
     chemicals/      # побутова хімія
       api/          # доступ до даних: лише Firebase SDK і DTO
       mappers/      # класи складного мапінгу DTO ↔ сутність (ChemicalMapper)
@@ -101,11 +109,11 @@ firebase.json       # хостинг (ADR-024), емулятори (порти);
 
 Залежності йдуть лише в один бік:
 
-`components → viewmodels → stores → (api, mappers)`
+`components → viewmodels → stores → (api, mappers, services)`
 
 Шар може звертатися тільки до шару праворуч від себе. Пропускати шари не можна: компонент не читає store напряму, viewmodel не викликає Firestore (REQ-TECH-09, ADR-027).
 
-Api, mappers, stores і viewmodels — класи; залежності — у конструкторі, екземпляри створює корінь композиції `app/composition/`. Як це працює (readonly-поля і Zustand, `ViewModel`, `useViewModel`, контейнер і `provide`, чисті методи в рендері) — ADR-028. Правила:
+Api, mappers, services, stores і viewmodels — класи; залежності — у конструкторі, екземпляри створює корінь композиції `app/composition/`. Як це працює (readonly-поля і Zustand, `ViewModel`, `useViewModel`, контейнер і `provide`, чисті методи в рендері) — ADR-028. Правила:
 
 - Поля класів `readonly` (лінтер: `layers/readonly-class-fields`), сетерів немає. Змінне поле — лише службове `#private`, якого не читає рендер (відписка, керування service worker). Стан, який бачить інтерфейс, — лише в Zustand. Змінних на рівні модуля зі станом у шарах немає.
 - Один viewmodel на екран; крім екранів — лише елементи оболонки з логікою (захист маршрутів, макети, підказка оновлення). Дрібні компоненти отримують дані й обробники через props.
@@ -117,6 +125,11 @@ Api, mappers, stores і viewmodels — класи; залежності — у �
 - Клас `new ChemicalsApi(db)`, `new AuthApi(auth)` (ADR-021, ADR-028) з методами читання/запису і підписки (`subscribe(householdId, onChange)`, `setStatus(id, status)`).
 - Лише Firebase SDK: єдиний шар, де імпортується SDK (крім `shared/firebase/` і `Timestamp` у `schemas/`). Читає й пише DTO (типи з `dto/`), підписка віддає сирі дані (`snapshot.data(snapshotOptions)`, Firebase `User`); під час запису сам ставить `serverTimestamp()`.
 - Не знає сутностей, схем, мапперів і `effect`. Ніякої логіки інтерфейсу і стану.
+
+**services/** — дії, що координують кілька записів чи кроків.
+
+- Використовуються лише коли дія має кілька кроків (наприклад, створення домогосподарства одним batch); store передає їм дію, а service викликає api.
+- Не імпортують stores, viewmodels, components, schemas, Firebase SDK чи `effect`.
 
 **mappers/** — перетворення DTO ↔ сутність.
 
@@ -146,10 +159,12 @@ Api, mappers, stores і viewmodels — класи; залежності — у �
 ## Дані (Firestore)
 
 - Структура:
-  - `households/{householdId}` — `name`, `ownerId`, `memberIds: string[]`, `inviteCode`, `createdAt`
+  - `households/{householdId}` — `name`, `ownerId`, `memberIds: string[]`, `inviteCode` (8 символів без 0/O, 1/I; незмінний), `createdAt`
   - `households/{householdId}/items/{itemId}` — позиції всіх модулів (поле `module`)
   - `households/{householdId}/maintenanceTasks/{taskId}`
-  - `users/{uid}` — `displayName`, `householdId`
+  - `users/{uid}` — `displayName`, `householdId` (незмінний: профіль створюється лише разом із членством, OUT-02)
+  - `invites/{code}` — `householdId`, `updatedAt`, `updatedBy`; id документа — код запрошення (ADR-029)
+- Домогосподарство створюється одним batch: `households/{id}` + `invites/{code}` + `users/{uid}` (ADR-029).
 - Кожен документ має `updatedAt` (serverTimestamp) і `updatedBy` (uid).
 - Конфлікти: перемагає остання зміна. Оновлюй лише змінені поля (`updateDoc`), а не весь документ, щоб одночасні зміни різних полів не затирали одна одну.
 - Офлайн: `initializeFirestore` з `persistentLocalCache` і `persistentMultipleTabManager`. Запис не чекає підтвердження сервера — інтерфейс оновлюється одразу.

@@ -1,4 +1,5 @@
 import { LoginViewModel } from "../../modules/auth/composition.ts";
+import { OnboardingViewModel } from "../../modules/household/composition.ts";
 import type { RouterNavigation } from "../../shared/types/router.ts";
 import { provide, ViewModelContainer } from "../../shared/viewmodel/ViewModelContainer.ts";
 import { AccessGateViewModel } from "../access/composition.ts";
@@ -21,8 +22,12 @@ export function createAppContainer(
 ): ViewModelContainer {
   return new ViewModelContainer([
     provide(LoginViewModel, () => new LoginViewModel(stores.auth)),
+    provide(OnboardingViewModel, () => new OnboardingViewModel(stores.household, router)),
     provide(UpdatePromptViewModel, () => new UpdatePromptViewModel(stores.update)),
-    provide(AccessGateViewModel, (access) => new AccessGateViewModel(stores.auth, access)),
+    provide(
+      AccessGateViewModel,
+      (access) => new AccessGateViewModel(stores.auth, stores.household, access),
+    ),
     provide(ErrorScreenViewModel, () => new ErrorScreenViewModel(router)),
     provide(RootLayoutViewModel, () => new RootLayoutViewModel()),
     provide(AppLayoutViewModel, () => new AppLayoutViewModel(modules)),

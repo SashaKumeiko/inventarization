@@ -30,6 +30,24 @@ export const uk = {
       unknown: "Не вдалося увійти. Спробуйте ще раз.",
     },
   },
+  household: {
+    onboardingDocumentTitle: "Створення домогосподарства · Домашні запаси",
+    onboardingTitle: "Створіть домогосподарство",
+    onboardingMessage: "Як до вас звертатися та як називається ваш дім?",
+    displayNameLabel: "Як вас звати?",
+    householdNameLabel: "Назва домогосподарства",
+    create: "Створити",
+    creating: "Створюємо…",
+    join: "У мене є код запрошення",
+    displayNameRequired: "Введіть коротке ім’я.",
+    displayNameTooLong: "Ім’я має містити не більше 40 символів.",
+    householdNameRequired: "Введіть назву домогосподарства.",
+    householdNameTooLong: "Назва має містити не більше 60 символів.",
+    joinDocumentTitle: "Приєднання · Домашні запаси",
+    joinTitle: "Приєднання за кодом",
+    joinComingSoon: "Приєднання за кодом буде доступне в наступному оновленні.",
+    backToOnboarding: "Назад до створення домогосподарства",
+  },
   chemicals: {
     /** Підписи категорій хімії за id з `CHEMICAL_CATEGORIES` (modules/chemicals/consts/categories.ts). */
     categories: {

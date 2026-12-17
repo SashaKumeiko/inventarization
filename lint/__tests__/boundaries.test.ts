@@ -29,7 +29,7 @@ const expected = [
   `modules/a/index.ts:4 ${imports}`,
   `modules/a/types/AType.ts:1 ${imports}`,
   `modules/a/types/__tests__/typeData.ts:1 ${imports}`,
-  // Шари: components → viewmodels → stores → (api, mappers); consts/ — не шар.
+  // Шари: components → viewmodels → stores → (api, mappers, services); consts/ — не шар.
   `app/feature/components/FeatureScreen.tsx:6 ${imports}`,
   `modules/a/components/AScreen.tsx:2 ${imports}`,
   `modules/a/components/AScreen.tsx:3 ${imports}`,
@@ -39,6 +39,8 @@ const expected = [
   `modules/a/stores/AStore.ts:2 ${imports}`,
   `modules/a/stores/AStore.ts:3 ${imports}`,
   `modules/a/stores/__tests__/fakeApi.ts:2 ${imports}`,
+  `modules/a/services/AService.ts:1 ${imports}`,
+  `modules/a/services/AService.ts:2 ${imports}`,
   `modules/a/api/AApi.ts:3 ${imports}`,
   `modules/a/consts/aConsts.ts:1 ${imports}`,
   // shared/ не імпортує modules/ і app/.

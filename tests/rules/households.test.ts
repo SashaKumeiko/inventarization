@@ -1,22 +1,29 @@
 import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { arrayUnion, serverTimestamp } from "firebase/firestore";
 import { beforeEach, describe, it } from "vitest";
-import { db, newHousehold, past, seed, setupTestEnv, stamp } from "./helpers.ts";
+import {
+  createHousehold,
+  db,
+  household,
+  newHousehold,
+  newInvite,
+  newProfile,
+  past,
+  profile,
+  seed,
+  setupTestEnv,
+  stamp,
+} from "./helpers.ts";
 
 setupTestEnv();
 
-// Домогосподарство h1: учасниця alice, bob — чужий.
+// Домогосподарство h1 з кодом ABCD2345: учасниця alice з профілем і запрошенням; bob — чужий
+// без профілю.
 beforeEach(async () => {
   await seed({
-    "households/h1": {
-      name: "Дім",
-      ownerId: "alice",
-      memberIds: ["alice"],
-      inviteCode: "ABCD2345",
-      createdAt: past,
-      updatedAt: past,
-      updatedBy: "alice",
-    },
+    "households/h1": household("alice"),
+    "invites/ABCD2345": { ...newInvite("alice", "h1"), updatedAt: past },
+    "users/alice": profile("alice", "h1"),
   });
 });
 
@@ -40,41 +47,77 @@ describe("households: читання", () => {
   });
 });
 
-// bob створює нове домогосподарство h2.
-const create = (data: object) => db("bob").doc("households/h2").set(data);
+// bob створює нове домогосподарство h2 одним batch із запрошенням і профілем (ADR-029).
+const create = (docs?: Parameters<typeof createHousehold>[2]) => createHousehold("bob", "h2", docs);
+const withHousehold = (fields: object) => ({ household: { ...newHousehold("bob"), ...fields } });
 
 describe("households: створення", () => {
-  it("користувач створює домогосподарство, де він власник і єдиний учасник", async () => {
-    await assertSucceeds(create(newHousehold("bob")));
+  it("користувач без профілю створює домогосподарство, запрошення й профіль одним batch", async () => {
+    await assertSucceeds(create());
+  });
+
+  it("домогосподарство без запрошення чи профілю в тому ж batch не створюється", async () => {
+    await assertFails(db("bob").doc("households/h2").set(newHousehold("bob")));
+    await assertFails(create({ invite: null }));
+    await assertFails(create({ profile: null }));
+  });
+
+  it("запрошення й профіль мають вести саме до нового домогосподарства", async () => {
+    await assertFails(create({ invite: newInvite("bob", "h1") }));
+    await assertFails(create({ profile: newProfile("bob", "h1") }));
+    // Запрошення не за кодом домогосподарства.
+    await assertFails(create({ inviteCode: "ZZZZ9999" }));
+  });
+
+  it("користувач з профілем не створює друге домогосподарство (OUT-02)", async () => {
+    await assertFails(createHousehold("alice", "h2"));
+    await assertFails(
+      createHousehold("alice", "h2", { household: newHousehold("alice"), profile: null }),
+    );
+  });
+
+  it("зайнятий код запрошення — відмова всього batch", async () => {
+    await assertFails(
+      create({ ...withHousehold({ inviteCode: "ABCD2345" }), inviteCode: "ABCD2345" }),
+    );
   });
 
   it("не можна створити домогосподарство з чужим uid у memberIds", async () => {
-    await assertFails(create({ ...newHousehold("bob"), memberIds: ["bob", "alice"] }));
-    await assertFails(create({ ...newHousehold("bob"), memberIds: ["alice"] }));
+    await assertFails(create(withHousehold({ memberIds: ["bob", "alice"] })));
+    await assertFails(create(withHousehold({ memberIds: ["alice"] })));
   });
 
   it("не можна створити домогосподарство з чужим ownerId", async () => {
-    await assertFails(create({ ...newHousehold("bob"), ownerId: "alice" }));
+    await assertFails(create(withHousehold({ ownerId: "alice" })));
   });
 
   it("потрібні updatedBy = автор і серверний час", async () => {
-    await assertFails(create({ ...newHousehold("bob"), updatedBy: "alice" }));
-    await assertFails(create({ ...newHousehold("bob"), createdAt: past }));
-    await assertFails(create({ ...newHousehold("bob"), updatedAt: past }));
+    await assertFails(create(withHousehold({ updatedBy: "alice" })));
+    await assertFails(create(withHousehold({ createdAt: past })));
+    await assertFails(create(withHousehold({ updatedAt: past })));
   });
 
   it("не можна додати зайве поле чи пропустити обов'язкове", async () => {
-    await assertFails(create({ ...newHousehold("bob"), role: "admin" }));
-    const { inviteCode: _, ...withoutCode } = newHousehold("bob");
-    await assertFails(create(withoutCode));
+    await assertFails(create(withHousehold({ role: "admin" })));
+    const { name: _, ...withoutName } = newHousehold("bob");
+    await assertFails(create({ household: withoutName }));
   });
 
-  it("назва — непорожній рядок до 60 символів, код — до 32", async () => {
-    await assertSucceeds(create({ ...newHousehold("bob"), name: "д".repeat(60) }));
-    await assertFails(create({ ...newHousehold("bob"), name: "д".repeat(61) }));
-    await assertFails(create({ ...newHousehold("bob"), name: "" }));
-    await assertFails(create({ ...newHousehold("bob"), inviteCode: "A".repeat(33) }));
+  it("назва — непорожній рядок до 60 символів", async () => {
+    await assertSucceeds(create(withHousehold({ name: "д".repeat(60) })));
+    // Тепер у bob є профіль: решту перевіряємо з порожньої бази.
+    await seed({});
+    await assertFails(create(withHousehold({ name: "д".repeat(61) })));
+    await assertFails(create(withHousehold({ name: "" })));
+    await assertFails(create(withHousehold({ name: "   " })));
   });
+
+  it.each(["ABCD234O", "ABCD2341", "ABCDI234", "abcd2345", "ABCD234", "ABCD23456"])(
+    "код запрошення %s не відповідає формату (8 символів без 0/O, 1/I)",
+    async (inviteCode) => {
+      await assertFails(create({ ...withHousehold({ inviteCode }), inviteCode }));
+    },
+  );
 
   it("неавтентифікований користувач не створює домогосподарство", async () => {
     await assertFails(db().doc("households/h2").set(newHousehold("bob")));

@@ -4,6 +4,12 @@ import { createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uk } from "../../shared/i18n/uk.ts";
 import { App } from "../App.tsx";
+import {
+  JOIN_PATH,
+  JoinEntryScreen,
+  ONBOARDING_PATH,
+  OnboardingScreen,
+} from "../../modules/household/index.ts";
 import { createAppContainer } from "../composition/appContainer.ts";
 import { createAppRoutes } from "../composition/appRoutes.tsx";
 import { createFakeAppStores, type FakeAppStores } from "../composition/__tests__/fakeAppStores.ts";
@@ -19,6 +25,13 @@ const modules: AppModule[] = [
     id: "auth",
     routes: [{ path: "/login", access: "public", Component: () => "Екран входу" }],
     settingsSection: () => "Секція профілю",
+  },
+  {
+    id: "household",
+    routes: [
+      { path: ONBOARDING_PATH, access: "signedIn", Component: OnboardingScreen },
+      { path: JOIN_PATH, access: "signedIn", Component: JoinEntryScreen },
+    ],
   },
   {
     id: "items",
@@ -115,6 +128,28 @@ describe("оболонка застосунку", () => {
 
     expect(screen.queryByText("Екран входу")).toBeNull();
     expect(router.state.location.pathname).toBe(START_PATH);
+  });
+
+  it("користувач без домогосподарства з member-маршруту потрапляє на онбординг", () => {
+    fake = createFakeAppStores({ hasHousehold: false });
+    fake.setSignedIn(true);
+    const router = renderAt("/items");
+
+    screen.getByRole("heading", { name: uk.household.onboardingTitle });
+    expect(router.state.location.pathname).toBe("/onboarding");
+  });
+
+  it("онбординг має обов’язкові поля та веде до зарезервованого входу HOUSE-03", () => {
+    fake = createFakeAppStores({ hasHousehold: false });
+    fake.setSignedIn(true);
+    const router = renderAt("/onboarding");
+
+    screen.getByRole("textbox", { name: uk.household.displayNameLabel });
+    screen.getByRole("textbox", { name: uk.household.householdNameLabel });
+    fireEvent.click(screen.getByRole("button", { name: uk.household.join }));
+    screen.getByRole("heading", { name: uk.household.joinTitle });
+    screen.getByRole("textbox", { name: uk.household.displayNameLabel });
+    expect(router.state.location.pathname).toBe("/join");
   });
 
   it("«Налаштування» складаються із секцій модулів у порядку реєстрації", () => {

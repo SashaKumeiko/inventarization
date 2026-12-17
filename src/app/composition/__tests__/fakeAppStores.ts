@@ -1,6 +1,16 @@
 import { type AuthApi, AuthMapper, AuthStore } from "../../../modules/auth/composition.ts";
+import {
+  HouseholdCreationService,
+  HouseholdMapper,
+  HouseholdStore,
+} from "../../../modules/household/composition.ts";
+import type { HouseholdApi } from "../../../modules/household/composition.ts";
+import type { Public } from "../../../shared/types/public.ts";
 import { UpdateStore } from "../../pwa/composition.ts";
 import type { AppStores } from "../appStores.ts";
+
+// oxlint-disable-next-line no-restricted-imports -- Raw fixtures need Firestore Timestamp for the real schemas.
+import { Timestamp } from "firebase/firestore";
 
 type AuthChange = Parameters<Parameters<AuthApi["subscribe"]>[0]>[0];
 
@@ -18,12 +28,66 @@ export interface FakeAppStores {
  * `signOut` замінює вихід в api (за замовчуванням — успіх і `signedOut` через підписку).
  */
 export function createFakeAppStores(
-  options: { signOut?: () => Promise<void> } = {},
+  options: { signOut?: () => Promise<void>; hasHousehold?: boolean } = {},
 ): FakeAppStores {
   let onAuthChange: ((user: AuthChange) => void) | undefined;
   let onNeedRefresh: (() => void) | undefined;
+  let onProfileChange: ((raw: unknown) => void) | undefined;
+  let onHouseholdChange: ((raw: unknown) => void) | undefined;
+  const householdId = "h1";
+  const timestamp = Timestamp.fromDate(new Date("2026-12-17T00:00:00Z"));
+  const profileDocument = {
+    displayName: "Оля",
+    householdId,
+    updatedAt: timestamp,
+    updatedBy: "u1",
+  };
+  const householdDocument = {
+    name: "Наш дім",
+    ownerId: "u1",
+    memberIds: ["u1"],
+    inviteCode: "ABCD2345",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    updatedBy: "u1",
+  };
+  const householdApi: Public<HouseholdApi> = {
+    subscribeProfile: (_uid, onChange) => {
+      onProfileChange = onChange;
+      onChange(options.hasHousehold === false ? null : profileDocument);
+      return () => {};
+    },
+    subscribeHousehold: (_id, onChange) => {
+      onHouseholdChange = onChange;
+      onChange(householdDocument);
+      return () => {};
+    },
+    createHouseholdBatch: async (_uid, displayName, name, inviteCode) => {
+      onProfileChange?.({
+        displayName,
+        householdId,
+        updatedAt: timestamp,
+        updatedBy: "u1",
+      });
+      onHouseholdChange?.({
+        name,
+        ownerId: "u1",
+        memberIds: ["u1"],
+        inviteCode,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        updatedBy: "u1",
+      });
+    },
+  };
+  const householdMapper = new HouseholdMapper();
   const setSignedIn = (signedIn: boolean) => {
     onAuthChange?.(signedIn ? { uid: "u1", email: null, displayName: "Оля" } : null);
+    if (signedIn) {
+      stores.household.start("u1");
+    } else {
+      stores.household.reset();
+    }
   };
   const stores: AppStores = {
     auth: new AuthStore(
@@ -41,6 +105,11 @@ export function createFakeAppStores(
           }),
       },
       new AuthMapper(),
+    ),
+    household: new HouseholdStore(
+      householdApi,
+      householdMapper,
+      new HouseholdCreationService(householdApi),
     ),
     update: new UpdateStore({
       register: (callback) => {

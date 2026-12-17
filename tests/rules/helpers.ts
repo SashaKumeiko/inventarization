@@ -38,18 +38,61 @@ export const past = Timestamp.fromDate(new Date("2026-12-01T10:00:00Z"));
 
 export const stamp = (uid: string) => ({ updatedAt: serverTimestamp(), updatedBy: uid });
 
-export const newHousehold = (uid: string) => ({
+/** Код запрошення нового домогосподарства з `newHousehold`. */
+export const NEW_INVITE_CODE = "EFGH6789";
+
+export const newHousehold = (uid: string, inviteCode = NEW_INVITE_CODE) => ({
   name: "Новий дім",
   ownerId: uid,
   memberIds: [uid],
-  inviteCode: "EFGH6789",
+  inviteCode,
   createdAt: serverTimestamp(),
   ...stamp(uid),
 });
 
+export const newProfile = (uid: string, householdId: string) => ({
+  displayName: "Оля",
+  householdId,
+  ...stamp(uid),
+});
+
+export const newInvite = (uid: string, householdId: string) => ({ householdId, ...stamp(uid) });
+
 /** Домогосподарство, де `uid` — власник і єдиний учасник, записане раніше: для `seed`. */
-export const household = (uid: string) => ({
-  ...newHousehold(uid),
+export const household = (uid: string, inviteCode = "ABCD2345") => ({
+  ...newHousehold(uid, inviteCode),
   createdAt: past,
   updatedAt: past,
 });
+
+/** Профіль учасника `householdId`, записаний раніше: для `seed`. */
+export const profile = (uid: string, householdId: string) => ({
+  ...newProfile(uid, householdId),
+  updatedAt: past,
+});
+
+/**
+ * Документи batch створення домогосподарства (ADR-029). Поле з об'єктом замінює документ,
+ * `null` — пропускає його; `inviteCode` — id документа запрошення.
+ */
+interface HouseholdBatch {
+  household?: object;
+  invite?: object | null;
+  profile?: object | null;
+  inviteCode?: string;
+}
+
+/** Batch від імені `uid`: `households/{householdId}`, `invites/{code}` і `users/{uid}`. */
+export function createHousehold(uid: string, householdId: string, docs: HouseholdBatch = {}) {
+  const client = db(uid);
+  const batch = client.batch();
+  const inviteCode = docs.inviteCode ?? NEW_INVITE_CODE;
+  batch.set(client.doc(`households/${householdId}`), docs.household ?? newHousehold(uid));
+  if (docs.invite !== null) {
+    batch.set(client.doc(`invites/${inviteCode}`), docs.invite ?? newInvite(uid, householdId));
+  }
+  if (docs.profile !== null) {
+    batch.set(client.doc(`users/${uid}`), docs.profile ?? newProfile(uid, householdId));
+  }
+  return batch.commit();
+}

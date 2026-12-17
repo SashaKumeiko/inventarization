@@ -21,7 +21,7 @@ const noManualMemo = {
 // Шлях угору в шар іншої папки. Тест у __tests__/ на рівень глибший, тож для нього потрібен
 // ще один "../": інакше імпорт власного шару фічі з тесту виглядав би як чужий.
 const otherFeature = (depth: Depth): Pattern => ({
-  regex: `^${depth === 2 ? "\\.\\./" : ""}(\\.\\./)+([^./][^/]*/)+(api|stores|viewmodels|components|mappers)/`,
+  regex: `^${depth === 2 ? "\\.\\./" : ""}(\\.\\./)+([^./][^/]*/)+(api|stores|viewmodels|components|mappers|services)/`,
   message:
     "Інший модуль чи фіча app/ імпортується лише через свій index.ts (CLAUDE.md, «Структура»).",
 });
@@ -76,7 +76,7 @@ const effect = {
     "Effect Schema імпортується лише в schemas/, mappers/ і shared/utils/ (CLAUDE.md, «Стек»; ADR-027).",
 };
 
-// Шари: components → viewmodels → stores → (api, mappers) (ADR-027).
+// Шари: components → viewmodels → stores → (api, mappers, services) (ADR-027).
 const components = {
   group: ["**/stores/**", "**/api/**", "**/mappers/**", "**/dto/**", "**/schemas/**"],
   message:
@@ -106,6 +106,11 @@ const stores = {
   group: ["**/viewmodels/**", "**/components/**", "**/schemas/**"],
   message:
     "Store не імпортує viewmodels, components і schemas (схеми — через маппер) (CLAUDE.md, «Шари модуля»; ADR-027).",
+};
+const services = {
+  group: ["**/stores/**", "**/viewmodels/**", "**/components/**", "**/schemas/**"],
+  message:
+    "Service не імпортує viewmodels, components і schemas (схеми — через маппер) (CLAUDE.md, «Шари модуля»; ADR-027).",
 };
 const storeDeps = (...folders: string[]): Pattern => ({
   group: folders.map((folder) => `**/${folder}/**`),
@@ -246,7 +251,13 @@ export default defineConfig({
       firebase,
       effect,
       stores,
-      depth === 1 ? storeDeps("api", "mappers") : storeDeps("api"),
+      depth === 1 ? storeDeps("api", "mappers", "services") : storeDeps("api"),
+    ]),
+    ...folderOverrides("services", (depth) => [
+      firebase,
+      effect,
+      services,
+      ...(depth === 1 ? [storeDeps("api", "mappers")] : []),
     ]),
     // Firebase SDK тут дозволено; тест api на емуляторі — теж (ADR-021).
     ...folderOverrides("api", () => [effect, api]),

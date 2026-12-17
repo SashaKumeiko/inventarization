@@ -11,9 +11,17 @@ const BASE = "https://app.example";
 // лише від аргументів decide, тож store спільний.
 const { stores } = createFakeAppStores();
 
-function decide(access: AccessLevel, status: "loading" | "signedIn" | "signedOut", path: string) {
-  return new AccessGateViewModel(stores.auth, access).decide({
+function decide(
+  access: AccessLevel,
+  status: "loading" | "signedIn" | "signedOut",
+  path: string,
+  hasHousehold = true,
+) {
+  return new AccessGateViewModel(stores.auth, stores.household, access).decide({
     status,
+    householdLoading: status !== "signedIn",
+    hasHousehold,
+    householdError: null,
     location: new URL(path, BASE),
   });
 }
@@ -21,12 +29,12 @@ function decide(access: AccessLevel, status: "loading" | "signedIn" | "signedOut
 describe("AccessGateViewModel", () => {
   it("знімок — стан входу з store і назва застосунку для splash", () => {
     const fake = createFakeAppStores();
-    const vm = new AccessGateViewModel(fake.stores.auth, "public");
-    expect(vm.getSnapshot()).toEqual({ status: "loading", splashTitle: uk.app.title });
+    const vm = new AccessGateViewModel(fake.stores.auth, fake.stores.household, "public");
+    expect(vm.getSnapshot()).toMatchObject({ status: "loading", splashTitle: uk.app.title });
 
     fake.setSignedIn(false);
 
-    expect(vm.getSnapshot()).toEqual({ status: "signedOut", splashTitle: uk.app.title });
+    expect(vm.getSnapshot()).toMatchObject({ status: "signedOut", splashTitle: uk.app.title });
   });
 
   it.each(["public", "signedIn", "member"] as const)(
@@ -54,8 +62,16 @@ describe("AccessGateViewModel", () => {
     });
   });
 
-  it("до HOUSE-02 той, хто увійшов, — учасник: бачить екрани учасника", () => {
+  it("учасник бачить екрани учасника", () => {
     expect(decide("member", "signedIn", "/items")).toEqual({ kind: "allow" });
+  });
+
+  it("користувач без домогосподарства переходить на онбординг замість екранів учасника", () => {
+    expect(decide("member", "signedIn", "/items", false)).toEqual({
+      kind: "redirect",
+      to: "/onboarding",
+    });
+    expect(decide("signedIn", "signedIn", "/onboarding", false)).toEqual({ kind: "allow" });
   });
 
   it("після входу — повернення на сторінку, з якої перенаправили", () => {

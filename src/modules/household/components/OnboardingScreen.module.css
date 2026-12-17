@@ -1,0 +1,33 @@
+.screen {
+  composes: screen from "../../../shared/ui/standaloneScreen.module.css";
+  gap: var(--space-3);
+  min-height: 100dvh;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.input {
+  min-height: 44px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-status-urgent-text);
+}

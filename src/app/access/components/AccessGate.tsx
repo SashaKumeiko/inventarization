@@ -16,10 +16,19 @@ interface AccessGateProps {
 export function AccessGate({ access }: AccessGateProps) {
   const [view, vm] = useViewModel(AccessGateViewModel, access);
   const location = useLocation();
-  const decision = vm.decide({ status: view.status, location });
+  const decision = vm.decide({
+    status: view.status,
+    householdLoading: view.householdLoading,
+    hasHousehold: view.hasHousehold,
+    householdError: view.householdError,
+    location,
+  });
 
   if (decision.kind === "splash") {
     return <SplashScreen title={view.splashTitle} />;
+  }
+  if (decision.kind === "error") {
+    return <SplashScreen title={view.splashTitle} error={decision.message} />;
   }
   if (decision.kind === "redirect") {
     return <Navigate to={decision.to} replace />;
