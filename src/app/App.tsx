@@ -1,8 +1,20 @@
-import { createBrowserRouter, RouterProvider } from "react-router";
-import { appRoutes } from "./routes.tsx";
+import type { DataRouter } from "react-router";
+import { RouterProvider } from "react-router";
+import {
+  type ViewModelContainer,
+  ViewModelContainerContext,
+} from "../shared/viewmodel/ViewModelContainer.ts";
 
-const router = createBrowserRouter(appRoutes);
+interface AppProps {
+  router: DataRouter;
+  container: ViewModelContainer;
+}
 
-export function App() {
-  return <RouterProvider router={router} />;
+/** Корінь дерева: контейнер viewmodels для `useViewModel` і роутер з кореня композиції (ADR-028). */
+export function App({ router, container }: AppProps) {
+  return (
+    <ViewModelContainerContext value={container}>
+      <RouterProvider router={router} />
+    </ViewModelContainerContext>
+  );
 }

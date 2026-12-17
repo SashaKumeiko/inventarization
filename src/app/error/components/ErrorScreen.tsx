@@ -1,8 +1,9 @@
 import { Button } from "../../../shared/ui/Button.tsx";
 import screen from "../../../shared/ui/standaloneScreen.module.css";
+import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { UpdatePrompt } from "../../pwa/index.ts";
 import styles from "./ErrorScreen.module.css";
-import { useErrorScreenViewModel } from "../viewmodels/useErrorScreenViewModel.ts";
+import { ErrorScreenViewModel } from "../viewmodels/ErrorScreenViewModel.ts";
 
 /**
  * Екран замість англомовної сторінки React Router, коли під час рендеру сталася помилка.
@@ -10,17 +11,17 @@ import { useErrorScreenViewModel } from "../viewmodels/useErrorScreenViewModel.t
  * й до того, хто застряг на помилці.
  */
 export function ErrorScreen() {
-  const { title, message, retryLabel, homeLabel, onRetry, onGoHome } = useErrorScreenViewModel();
+  const [view, vm] = useViewModel(ErrorScreenViewModel);
 
   return (
     <>
       <main className={styles.screen}>
-        <h1 className={screen.title}>{title}</h1>
-        <p className={screen.message}>{message}</p>
+        <h1 className={screen.title}>{view.title}</h1>
+        <p className={screen.message}>{view.message}</p>
         <div className={styles.actions}>
-          <Button onClick={onRetry}>{retryLabel}</Button>
-          <Button variant="secondary" onClick={onGoHome}>
-            {homeLabel}
+          <Button onClick={vm.retry}>{view.retryLabel}</Button>
+          <Button variant="secondary" onClick={vm.goHome}>
+            {view.homeLabel}
           </Button>
         </div>
       </main>

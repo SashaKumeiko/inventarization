@@ -1,2 +1,2 @@
 export { LoginScreen } from "./components/LoginScreen.tsx";
-export { type AuthStatus, useAuthStore } from "./stores/authStore.ts";
+export type { AuthStatus, AuthStore } from "./stores/AuthStore.ts";

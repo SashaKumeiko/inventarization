@@ -20,5 +20,14 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vitest.rules.config.ts", "oxlint.config.ts", "scripts", "tests"]
+  "include": [
+    "vite.config.ts",
+    "vitest.rules.config.ts",
+    "oxlint.config.ts",
+    "lint",
+    "scripts",
+    "tests"
+  ],
+  // Навмисні порушення меж для lint/__tests__/boundaries.test.ts, а не код (ADR-028).
+  "exclude": ["lint/__fixtures__"]
 }

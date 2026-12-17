@@ -80,7 +80,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: "jsdom",
-      include: ["src/**/*.test.{ts,tsx}"],
+      // lint/__tests__ — тест меж шарів над lint/__fixtures__ (ADR-028).
+      include: ["src/**/*.test.{ts,tsx}", "lint/**/*.test.ts"],
       // Тести api на емуляторі запускає `npm run test:rules` (vitest.rules.config.ts, ADR-021).
       exclude: [...configDefaults.exclude, "src/**/*.emulator.test.ts"],
       setupFiles: ["src/test/setup.ts"],

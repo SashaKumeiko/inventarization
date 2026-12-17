@@ -1,0 +1,38 @@
+import { Timestamp } from "firebase/firestore";
+import * as Schema from "effect/Schema";
+import { describe, expect, it } from "vitest";
+import { ItemSchema } from "../item.ts";
+
+const updatedAt = new Date("2026-12-02T10:00:00Z");
+const fields = {
+  name: "Пральний порошок",
+  module: "chemicals",
+  category: "laundry",
+  status: "low",
+  updatedBy: "alice",
+} as const;
+const doc = { ...fields, updatedAt: Timestamp.fromDate(updatedAt) };
+
+const decode = Schema.decodeUnknownSync(ItemSchema);
+
+describe("ItemSchema", () => {
+  it("декодує документ у поля Item з Date замість Timestamp і відкидає невідомі поля", () => {
+    expect(decode({ ...doc, quantity: 3 })).toEqual({ ...fields, updatedAt });
+  });
+
+  it.each([
+    ["name", 42],
+    ["module", "pharmacy"],
+    ["category", null],
+    ["status", "empty"],
+    ["status", 1],
+    ["updatedAt", "2026-12-02"],
+    ["updatedBy", undefined],
+  ])("не декодує документ з пошкодженим чи невідомим полем %s (%j)", (field, value) => {
+    expect(() => decode({ ...doc, [field]: value })).toThrow(field);
+  });
+
+  it("кодує поля назад у документ з Timestamp", () => {
+    expect(Schema.encodeSync(ItemSchema)({ ...fields, updatedAt })).toEqual(doc);
+  });
+});

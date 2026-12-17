@@ -1,9 +1,15 @@
 import { defineConfig, type OxlintOverride } from "oxlint";
 
-// Межі шарів і модулів (ADR-019). Опції no-restricted-imports в override замінюють
-// верхньорівневі, а з кількох override для файлу діє останній. Тому повний набір для кожного
-// override збирає restrictImports(), а порядок overrides важливий.
-type Pattern = { group?: string[]; regex?: string; message: string };
+// Межі шарів і модулів (ADR-019, ADR-027, ADR-028); перевіряє lint/__tests__/boundaries.test.ts.
+// Опції no-restricted-imports в override замінюють верхньорівневі, а з кількох override для
+// файлу діє останній. Тому кожен override отримує повний набір від restrictImports(), а порядок
+// overrides важливий. Виняток "!…" з group знімає з імпорту всі заборони набору, зокрема regex,
+// тож винятки — лише там, де інших заборон для цих шляхів немає.
+type Pattern = { group?: string[]; regex?: string; allowTypeImports?: boolean; message: string };
+
+/** Глибина файлу від кореня модуля, `shared/` чи фічі `app/`: файл папки — 1, тест у `__tests__/` — 2. */
+type Depth = 1 | 2;
+const up = (depth: number) => "../".repeat(depth);
 
 const noManualMemo = {
   name: "react",
@@ -11,22 +17,30 @@ const noManualMemo = {
   message:
     "Мемоізацію робить React Compiler: без useMemo, useCallback, memo і default-імпорту React (CLAUDE.md, «React 19»; ADR-013).",
 };
-const otherFeature = {
-  regex: "^(\\.\\./)+([^./][^/]*/)+(api|stores|viewmodels|components)/",
+
+// Шлях угору в шар іншої папки. Тест у __tests__/ на рівень глибший, тож для нього потрібен
+// ще один "../": інакше імпорт власного шару фічі з тесту виглядав би як чужий.
+const otherFeature = (depth: Depth): Pattern => ({
+  regex: `^${depth === 2 ? "\\.\\./" : ""}(\\.\\./)+([^./][^/]*/)+(api|stores|viewmodels|components|mappers)/`,
   message:
     "Інший модуль чи фіча app/ імпортується лише через свій index.ts (CLAUDE.md, «Структура»).",
-};
-// Будь-який файл іншого модуля, крім index.ts (ADR-025). Glob рахує шлях від файлу: з app/ і
-// тестів — …/modules/<модуль>/, з шару, types/ чи consts/ модуля — ../../<модуль>/, з index.ts —
-// ../<модуль>/. [!.]* пропускає шлях до shared/ (../../../shared/).
+});
+// Будь-який файл іншого модуля, крім index.ts, а для кореня композиції — й composition.ts
+// (ADR-025, ADR-028). Glob рахує шлях від файлу: з app/ і тестів — …/modules/<модуль>/, з папки
+// модуля — ../../<модуль>/, з її __tests__/ — ../../../, з index.ts — ../<модуль>/. [!.]*
+// пропускає шлях до shared/.
 const otherModuleMessage =
   "Інший модуль імпортується лише через свій index.ts (CLAUDE.md, «Структура»; ADR-025).";
-const toModuleFile = {
-  group: ["**/modules/*/**", "!**/modules/*/index.ts"],
+const toModuleFile = (composition: boolean): Pattern => ({
+  group: [
+    "**/modules/*/**",
+    "!**/modules/*/index.ts",
+    ...(composition ? ["!**/modules/*/composition.ts"] : []),
+  ],
   message: otherModuleMessage,
-};
-const otherModule = (up: string): Pattern => ({
-  group: [`${up}[!.]*/**`, `!${up}*/index.ts`],
+});
+const otherModule = (prefix: string): Pattern => ({
+  group: [`${prefix}[!.]*/**`, `!${prefix}*/index.ts`],
   message: otherModuleMessage,
 });
 const toApp = {
@@ -38,44 +52,143 @@ const toModules = {
   regex: "^(\\.\\./)+modules/",
   message: "shared/ не імпортує modules/: це модулі залежать від shared/ (CLAUDE.md, «Структура»).",
 };
+// composition.ts модуля чи фічі (класи для зв'язування) і сам корінь композиції (ADR-028).
+const compositionEntry = {
+  regex: "(^|/)composition\\.ts$",
+  message:
+    "composition.ts модуля чи фічі імпортує лише корінь композиції app/composition; решта — через index.ts (CLAUDE.md, «Структура»; ADR-028).",
+};
+const appComposition = {
+  regex: "(^|/)composition/",
+  message:
+    "Корінь композиції app/composition імпортують лише src/main.tsx і тести (CLAUDE.md, «Структура»; ADR-028).",
+};
+const firebaseMessage =
+  "Firebase SDK і virtual:pwa-register імпортуються лише в api/ і shared/firebase/, firebase/firestore — ще й у schemas/ і тестах mappers/ (Timestamp) (CLAUDE.md, «Шари модуля»; ADR-027).";
 const firebase = {
   group: ["firebase", "firebase/**", "@firebase/**", "virtual:pwa-register"],
-  message:
-    "Firebase SDK і virtual:pwa-register імпортуються лише в api/ і shared/firebase/ (CLAUDE.md, «Шари модуля»).",
+  message: firebaseMessage,
 };
+const firebaseExceptFirestore = { ...firebase, group: [...firebase.group, "!firebase/firestore"] };
+const effect = {
+  group: ["effect", "effect/**"],
+  message:
+    "Effect Schema імпортується лише в schemas/, mappers/ і shared/utils/ (CLAUDE.md, «Стек»; ADR-027).",
+};
+
+// Шари: components → viewmodels → stores → (api, mappers) (ADR-027).
 const components = {
-  group: ["**/stores/**", "**/api/**"],
-  message: "Компонент не імпортує stores і api: усе бере з viewmodel (CLAUDE.md, «Шари модуля»).",
+  group: ["**/stores/**", "**/api/**", "**/mappers/**", "**/dto/**", "**/schemas/**"],
+  message:
+    "Компонент не імпортує stores, api, mappers, dto і schemas: усе бере з viewmodel (CLAUDE.md, «Шари модуля»).",
+};
+// Компонент отримує viewmodel лише через useViewModel; контейнер створює корінь композиції в app/
+// (ADR-028). Тест компонента сам передає підмінений контейнер.
+const container = {
+  group: ["**/shared/viewmodel/ViewModelContainer.ts"],
+  message:
+    "Компонент бере viewmodel через useViewModel(XxxViewModel), а не з контейнера (CLAUDE.md, «Шари модуля»; ADR-028).",
 };
 const viewmodels = {
-  group: ["**/api/**", "**/components/**"],
-  message: "Viewmodel не імпортує api і components: дані бере зі store (CLAUDE.md, «Шари модуля»).",
+  group: ["**/api/**", "**/components/**", "**/mappers/**", "**/dto/**", "**/schemas/**"],
+  message:
+    "Viewmodel не імпортує api, mappers, dto, schemas і components: дані бере зі store (CLAUDE.md, «Шари модуля»).",
+};
+// Viewmodel отримує store в конструкторі від кореня композиції (ADR-028). Тест viewmodel створює
+// справжній store, тож імпортує його як значення.
+const viewmodelStores: Pattern = {
+  group: ["**/stores/**"],
+  allowTypeImports: true,
+  message:
+    "Viewmodel імпортує store лише як тип (`import type`): екземпляр передає корінь композиції в app/ (CLAUDE.md, «Шари модуля»; ADR-028).",
 };
 const stores = {
-  group: ["**/viewmodels/**", "**/components/**"],
-  message: "Store не імпортує viewmodels і components (CLAUDE.md, «Шари модуля»).",
+  group: ["**/viewmodels/**", "**/components/**", "**/schemas/**"],
+  message:
+    "Store не імпортує viewmodels, components і schemas (схеми — через маппер) (CLAUDE.md, «Шари модуля»; ADR-027).",
 };
+const storeDeps = (...folders: string[]): Pattern => ({
+  group: folders.map((folder) => `**/${folder}/**`),
+  allowTypeImports: true,
+  message:
+    "Store імпортує api і mappers лише як тип (`import type`): реалізації передає корінь композиції в app/ (CLAUDE.md, «Шари модуля»; ADR-027).",
+});
 const api = {
-  group: ["**/stores/**", "**/viewmodels/**", "**/components/**"],
-  message: "api/ не імпортує stores, viewmodels і components (CLAUDE.md, «Шари модуля»).",
+  group: [
+    "**/stores/**",
+    "**/viewmodels/**",
+    "**/components/**",
+    "**/entities/**",
+    "**/schemas/**",
+    "**/mappers/**",
+  ],
+  message:
+    "api/ працює лише з Firebase SDK і типами DTO: не імпортує сутності, схеми, маппери й шари вище (CLAUDE.md, «Шари модуля»; ADR-027).",
 };
-
-// types/ і consts/ модуля — не шар: їх імпортує будь-який шар модуля, а вони шарів не імпортують.
-const typesConsts = {
+// consts/ — не шар: їх імпортує будь-який шар модуля, а вони шарів не імпортують (ADR-025).
+const constsLayers = {
   group: ["**/api/**", "**/stores/**", "**/viewmodels/**", "**/components/**"],
   message:
-    "types/ і consts/ не імпортують шари: це шари залежать від них (CLAUDE.md, «Структура»; ADR-025).",
+    "consts/ не імпортують шари: це шари залежать від них (CLAUDE.md, «Структура»; ADR-025).",
+};
+// index.ts віддає іншим модулям лише екрани й типи; класи для зв'язування — у composition.ts.
+const indexExports: Pattern = {
+  group: ["./api/**", "./stores/**", "./mappers/**", "./viewmodels/**"],
+  allowTypeImports: true,
+  message:
+    "index.ts експортує лише екрани й типи; класи api, stores, mappers і viewmodels — через composition.ts (CLAUDE.md, «Структура»; ADR-028).",
 };
 
-const restrictImports = (...patterns: Pattern[]): OxlintOverride["rules"] => ({
+/**
+ * Повний набір заборон для файлу глибини `depth`. `place` — де дозволено composition.ts фіч
+ * (`composition`, лише корінь композиції) і сам корінь композиції (ще й `main`; тести — завжди).
+ */
+const restrictImports = (
+  depth: Depth,
+  patterns: Pattern[],
+  place?: "composition" | "main",
+): OxlintOverride["rules"] => ({
   "no-restricted-imports": [
     "error",
-    { paths: [noManualMemo], patterns: [...patterns, otherFeature, toModuleFile, toApp] },
+    {
+      paths: [noManualMemo],
+      patterns: [
+        ...patterns,
+        otherFeature(depth),
+        toModuleFile(place === "composition"),
+        toApp,
+        ...(place === "composition" ? [] : [compositionEntry]),
+        ...(place || depth === 2 ? [] : [appComposition]),
+      ],
+    },
   ],
 });
 
+/**
+ * Override для папки `folder` (порожній — будь-яка): загальний, для `shared/` (ще й не імпортує
+ * modules/) і для модулів (ще й межа модулів); окремо — для тестів у `__tests__/`, на рівень
+ * глибше (ADR-027, REQ-TEST-05). Пізніші override перемагають ранні.
+ */
+const folderOverrides = (folder: string, patterns: (depth: Depth) => Pattern[]): OxlintOverride[] =>
+  ([1, 2] as const).flatMap((depth) => {
+    const path = `${folder ? `${folder}/` : "*/"}${depth === 2 ? "__tests__/" : ""}**`;
+    return [
+      { files: [`**/${path}`], rules: restrictImports(depth, patterns(depth)) },
+      {
+        files: [`**/shared/${path}`],
+        rules: restrictImports(depth, [...patterns(depth), toModules]),
+      },
+      {
+        files: [`**/modules/*/${path}`],
+        rules: restrictImports(depth, [...patterns(depth), otherModule(up(depth + 1))]),
+      },
+    ];
+  });
+
 export default defineConfig({
   plugins: ["typescript", "react", "jsx-a11y", "import", "unicorn", "vitest", "oxc"],
+  // Власне правило layers/readonly-class-fields (lint/readonlyFieldsPlugin.ts, ADR-028).
+  jsPlugins: ["./lint/readonlyFieldsPlugin.ts"],
   categories: { correctness: "error", suspicious: "warn" },
   options: { typeAware: true, denyWarnings: true },
   rules: {
@@ -108,40 +221,79 @@ export default defineConfig({
     // Для інших модулів імпорт без змінної, як і раніше, дає попередження.
     "import/no-unassigned-import": ["warn", { allow: ["**/*.css"] }],
 
-    ...restrictImports(firebase),
+    ...restrictImports(1, [firebase, effect]),
   },
   overrides: [
-    { files: ["**/components/**"], rules: restrictImports(firebase, components) },
-    { files: ["**/viewmodels/**"], rules: restrictImports(firebase, viewmodels) },
-    { files: ["**/stores/**"], rules: restrictImports(firebase, stores) },
-    // Тут Firebase SDK дозволено (тестам правил — firebase і @firebase/rules-unit-testing, ADR-017).
-    { files: ["**/api/**", "tests/rules/**"], rules: restrictImports(api) },
-    // Ті самі шари в модулях — з межею модулів (ADR-025); types/, consts/ і index.ts — окремо.
+    // Будь-яка папка: app/, shared/ (не імпортує modules/) і модулі (межа модулів); тести,
+    // зокрема в корені app/ і фіч (app/__tests__/routes.test.tsx), — на рівень глибше.
+    ...folderOverrides("", () => [firebase, effect]),
+    // shared/firebase/ — єдине місце ініціалізації SDK.
+    { files: ["**/shared/firebase/**"], rules: restrictImports(1, [effect, toModules]) },
+    ...folderOverrides("components", (depth) => [
+      firebase,
+      effect,
+      components,
+      ...(depth === 1 ? [container] : []),
+    ]),
+    ...folderOverrides("viewmodels", (depth) => [
+      firebase,
+      effect,
+      viewmodels,
+      ...(depth === 1 ? [viewmodelStores] : []),
+    ]),
+    // Тест store передає справжній маппер, тож імпортує його як значення (ADR-027).
+    ...folderOverrides("stores", (depth) => [
+      firebase,
+      effect,
+      stores,
+      depth === 1 ? storeDeps("api", "mappers") : storeDeps("api"),
+    ]),
+    // Firebase SDK тут дозволено; тест api на емуляторі — теж (ADR-021).
+    ...folderOverrides("api", () => [effect, api]),
+    ...folderOverrides("consts", () => [firebase, effect, constsLayers]),
+    // Effect Schema — у schemas/, mappers/ і shared/utils/; Timestamp — у схемах і тестах мапперів.
+    ...folderOverrides("schemas", () => [firebaseExceptFirestore]),
+    ...folderOverrides("mappers", (depth) => [depth === 1 ? firebase : firebaseExceptFirestore]),
+    ...folderOverrides("utils", () => [firebase]),
+    // Публічний інтерфейс: index.ts — для всіх, composition.ts — лише для кореня композиції.
     {
-      files: ["src/modules/*/components/**"],
-      rules: restrictImports(firebase, components, otherModule("../../")),
+      files: ["**/modules/*/*.ts"],
+      rules: restrictImports(1, [firebase, effect, otherModule("../")]),
     },
     {
-      files: ["src/modules/*/viewmodels/**"],
-      rules: restrictImports(firebase, viewmodels, otherModule("../../")),
+      files: ["**/modules/*/index.ts"],
+      rules: restrictImports(1, [firebase, effect, otherModule("../"), indexExports]),
+    },
+    { files: ["**/app/*/index.ts"], rules: restrictImports(1, [firebase, effect, indexExports]) },
+    // Корінь композиції імпортує composition.ts фіч; його самого імпортують лише main.tsx і тести.
+    {
+      files: ["**/app/composition/**"],
+      rules: restrictImports(1, [firebase, effect], "composition"),
     },
     {
-      files: ["src/modules/*/stores/**"],
-      rules: restrictImports(firebase, stores, otherModule("../../")),
+      files: ["**/app/composition/__tests__/**"],
+      rules: restrictImports(2, [firebase, effect], "composition"),
     },
-    { files: ["src/modules/*/api/**"], rules: restrictImports(api, otherModule("../../")) },
+    { files: ["**/src/main.tsx"], rules: restrictImports(1, [firebase, effect], "main") },
+    // Класи шарів: поля readonly, крім службових #private (ADR-028).
     {
-      files: ["src/modules/*/types/**", "src/modules/*/consts/**"],
-      rules: restrictImports(firebase, typesConsts, otherModule("../../")),
+      files: [
+        "**/src/**/api/**",
+        "**/src/**/mappers/**",
+        "**/src/**/services/**",
+        "**/src/**/stores/**",
+        "**/src/**/viewmodels/**",
+        "**/src/shared/viewmodel/**",
+      ],
+      rules: { "layers/readonly-class-fields": "error" },
     },
-    { files: ["src/modules/*/*"], rules: restrictImports(firebase, otherModule("../")) },
-    { files: ["src/shared/**"], rules: restrictImports(firebase, toModules) },
-    { files: ["src/shared/firebase/**"], rules: restrictImports(toModules) },
+    // Тести правил: Firebase SDK і @firebase/rules-unit-testing (ADR-017).
     {
-      // Тести правил перевіряють результат через assertFails/assertSucceeds з
-      // @firebase/rules-unit-testing: це теж перевірки, а не тест без assertions (ADR-017).
       files: ["tests/rules/**"],
       rules: {
+        ...restrictImports(1, [effect, api]),
+        // Тести правил перевіряють результат через assertFails/assertSucceeds з
+        // @firebase/rules-unit-testing: це теж перевірки, а не тест без assertions (ADR-017).
         "vitest/expect-expect": [
           "error",
           { assertFunctionNames: ["expect", "assertFails", "assertSucceeds"] },

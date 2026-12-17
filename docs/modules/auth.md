@@ -2,7 +2,7 @@
 
 **Статус модуля:** 🔄 в роботі (AUTH-01 ✅, AUTH-02 🔄, AUTH-05 ✅)
 **Вимоги:** REQ-AUTH-01, REQ-AUTH-04, REQ-TECH-04, REQ-TEST-02
-**Тікети:** AUTH-01, AUTH-02, AUTH-05 у MVP; AUTH-03, AUTH-04 ⏸ (ADR-010) ([TICKETS.md](../TICKETS.md))
+**Тікети:** AUTH-01, AUTH-02, AUTH-05 у MVP; AUTH-03, AUTH-04 ⏸ (ADR-010) ([TICKETS.md](../TICKETS.md), виконані — [TICKETS-DONE.md](../TICKETS-DONE.md))
 
 > Документ пишеться коротко: **як і чому** працює модуль, а не переказ коду. Оновлюється в кожному тікеті модуля.
 
@@ -12,7 +12,7 @@
 
 ## Модель даних
 
-У Firestore модуль нічого не зберігає. Доменний тип `AuthUser` лежить у `shared/types/`, бо `uid` потрібен іншим модулям; об'єкт Firebase `User` за межі `api/` не виходить. Так само коди помилок Firebase не виходять за межі `api/`: їх замінює доменний `SignInError` (`shared/types/signInError.ts`), який читають store і viewmodel.
+У Firestore модуль нічого не зберігає. Сутність `AuthUser` лежить у `shared/entities/`, бо `uid` потрібен іншим модулям; api віддає Firebase `User` як `AuthUserDto` (`dto/authUser.ts` — поля, які читає модуль), а `AuthMapper.toEntity` копіює їх у простий `AuthUser`, тож далі store об'єкт SDK не йде. Так само коди помилок Firebase api віддає як є, а `AuthMapper.toSignInError` замінює їх доменним `SignInError` (`types/signInError.ts` модуля), який читають store і viewmodel (ADR-027).
 
 ## Екрани і сценарії
 
@@ -26,33 +26,34 @@
 ## Вхід через Google
 
 - **Спосіб — `signInWithRedirect`, `authDomain` = домен застосунку (ADR-022, ADR-024).** Застосунок на Firebase Hosting `inventarization-d70af.firebaseapp.com`, тож `/__/auth/*` віддається з того ж домену і проксі не потрібен; це усуває блокування стороннього сховища. Чому не popup — в ADR-022. Якщо redirect на iPhone не спрацює, наступний крок — рішення власника про email link (AUTH-03, AUTH-04), а не тихий перехід на popup.
-- Успішний вхід повідомляє та сама підписка `onAuthStateChanged` (після повернення з Google застосунок завантажується заново, і поки Firebase обробляє результат, видно splash). `getRedirectResult` у `start()` потрібен лише для помилки, з якою застосунок повернувся.
-- Скасування входу користувачем — не помилка: api повертає `null` замість `SignInError`, і тексту немає.
-- «Назад» зі сторінки Google відновлює `/login` з bfcache, а проміс redirect не завершується ніколи. Api ловить `pageshow` з `persisted` і повертає `null`, інакше кнопка лишилася б у стані завантаження.
+- Успішний вхід повідомляє та сама підписка `onAuthStateChanged` (після повернення з Google застосунок завантажується заново, і поки Firebase обробляє результат, видно splash). `getRedirectResult` (`api.completeRedirect`) у `start()` потрібен лише для помилки, з якою застосунок повернувся.
+- Скасування входу користувачем — не помилка: маппер повертає `null` замість `SignInError`, і тексту немає.
+- «Назад» зі сторінки Google відновлює `/login` з bfcache, а проміс redirect не завершується ніколи. Api ловить `pageshow` з `persisted` і завершує проміс без помилки, інакше кнопка лишилася б у стані завантаження.
 - **Емулятор:** redirect іде на сторінку емулятора (вибір чи створення фейкового акаунта). Емулятор Auth підключено через `http://localhost:9099`, як і застосунок на `localhost:5173` (ADR-022).
 - **`npm run dev` з реальним проєктом:** `localhost` — не домен `authDomain`, і вхід через redirect може не завершитися (ADR-022), тож вхід перевіряється з емулятором або на задеплоєному застосунку.
 
 ## Логіка
 
-- `viewmodels/loginLogic.ts` — `signInErrorMessage(error)` → текст з `uk.auth.signInErrors` або `null` (немає помилки).
-- `api/signInError.ts` — `toSignInError(error)`: код Firebase → `SignInError`; скасування → `null`; невідомий код → `unknown`. Адреса чи провайдер не налаштовані (`unauthorized-domain`, `operation-not-allowed`) → `configuration` з окремим текстом, щоб помилку конфігурації було видно одразу.
-- `app/access/viewmodels/accessLogic.ts` — `decideAccess({ status, routeAccess, location })` → `splash | allow | redirect`, чиста функція.
-- `AuthStatus.signedIn` ≠ `AccessLevel.signedIn`: рівень `signedIn` — увійшов без домогосподарства (з HOUSE-02). До HOUSE-02 кожен, хто увійшов, — `member` (заглушка в `decideAccess`), тож екрани учасника після входу видно.
+- `LoginViewModel` (клас, ADR-028) — знімок екрана входу з `AuthStore`: текст помилки з `uk.auth.signInErrors` або `null`, підпис і стан кнопки; `signIn` — обробник кнопки.
+- `mappers/AuthMapper.ts` — `toSignInError(error)`: код Firebase → `SignInError`; скасування → `null`; невідомий код → `unknown`. Адреса чи провайдер не налаштовані (`unauthorized-domain`, `operation-not-allowed`) → `configuration` з окремим текстом, щоб помилку конфігурації було видно одразу.
+- `app/access/viewmodels/AccessGateViewModel.ts` — рівень маршруту — параметр екрана (`useViewModel(AccessGateViewModel, access)`), `decide({ status, location })` → `splash | allow | redirect` — чистий метод: стан входу береться з `view.status`, адреса — з `useLocation()` у компоненті (ADR-028).
+- `AuthStatus.signedIn` ≠ `AccessLevel.signedIn`: рівень `signedIn` — увійшов без домогосподарства (з HOUSE-02). До HOUSE-02 кожен, хто увійшов, — `member` (заглушка в `decide`), тож екрани учасника після входу видно.
 
 ## Store і підписки
 
-- `authStore`: `status: 'loading' | 'signedIn' | 'signedOut'` і `user: AuthUser | null`. Починає з `loading`.
+- `AuthStore.state`: `status: 'loading' | 'signedIn' | 'signedOut'` і `user: AuthUser | null`. Починає з `loading`.
 - `signingIn` і `signInError` — стан спроби входу. Нова спроба скидає помилку; повторне натискання, поки вхід триває, нічого не робить. Помилка з результату redirect, що прийшла вже після початку нової спроби, відкидається.
 - `start()` викликає `main.tsx`, а не `startModules` реєстру: стан входу визначає рівень доступу (ADR-018). Повторний виклик нічого не робить. Підписка `onAuthStateChanged` живе весь час роботи застосунку; вихід (AUTH-05) прийде через неї ж як `signedOut`, тож `reset` у модуля немає.
 - Сесію між запусками зберігає сам Firebase Auth (IndexedDB), зокрема офлайн, тож `loading` триває мить.
-- Api — фабрика `createAuthApi(auth)` і лінивий `getAuthApi()` (ADR-021).
+- `AuthApi`, `AuthMapper` і `AuthStore` створює корінь композиції `createApp()`, а `main.tsx` викликає `start()` на створеному store; як влаштовані класи шарів — ADR-028. Інші модулі й `app/` бачать з `index.ts` лише `LoginScreen` і типи `AuthStatus`, `AuthStore`.
+- `signingOut` і `signOutFailed` — стан виходу в store (у класу viewmodel стану React немає). `signOut()` не кидає, а повертає, чи вдалося.
 
 ## Вихід (AUTH-05)
 
-- Кнопка «Вийти» — на екрані `/settings` оболонки (`app/settings`, ADR-018), бо лише `app/` знає реєстр модулів. Модуль `auth` дає лише дію store `signOut` → `authApi.signOut()`.
-- `useSettingsViewModel` спочатку викликає `resetModules(appModules)` (відписки від Firestore й очищення stores у зворотному порядку реєстрації), потім `signOut`. Навпаки підписки, що ще працюють, отримали б `permission-denied`.
+- Кнопка «Вийти» — на екрані `/settings` оболонки (`app/settings`, ADR-018), бо лише `app/` знає реєстр модулів. Модуль `auth` дає лише дію store `signOut` → `AuthApi.signOut()`.
+- `SettingsViewModel.signOut` спочатку викликає `resetModules(modules)` (реєстр з кореня композиції) (відписки від Firestore й очищення stores у зворотному порядку реєстрації), потім `signOut`. Навпаки підписки, що ще працюють, отримали б `permission-denied`.
 - Підтвердження — власне, на місці: перше натискання показує питання й кнопки «Так, вийти» / «Скасувати». Не `window.confirm`: системний діалог не в стилі застосунку, показує адресу сайту, а в тестах його треба підміняти. Поки вихід триває, «Так, вийти» неактивна.
-- Після виходу viewmodel переходить на `/login` без `from` (із заміною запису історії), тож після наступного входу відкривається стартова сторінка, а не «Налаштування». «Назад» веде на попередній екран учасника, а той знову перенаправляє на вхід, тож даних не видно.
+- Після виходу viewmodel переходить на `/login` (`router.navigate`, роутер — з конструктора) без `from` (із заміною запису історії), тож після наступного входу відкривається стартова сторінка, а не «Налаштування». «Назад» веде на попередній екран учасника, а той знову перенаправляє на вхід, тож даних не видно.
 - Якщо `signOut` не вдався, під кнопкою — «Не вдалося вийти. Спробуйте ще раз.» Модулі на цей момент уже скинуті, тож дані порожні до перезапуску; на практиці це майже неможливо — `signOut` Firebase локальний.
 
 **Локальний кеш Firestore при виході не очищається:**
@@ -69,16 +70,18 @@
 
 ## Тести
 
-- Store з підміненим api (зокрема гонка помилки redirect з новою спробою), `decideAccess` і дерево маршрутів (`app/routes.test.tsx`) — у `npm run test`.
-- `toSignInError`, `signInErrorMessage` і `useLoginViewModel` (справжній store над підміненим api: стан завантаження, тексти помилок, скасування, помилка з результату redirect) — у `npm run test`.
-- `signInWithGoogle` і `getRedirectError` на емуляторі в `npm run test:rules` не тестуються: redirect — це навігація браузера, а тести на емуляторах ідуть у node. Вхід з емулятором перевіряється вручну за docs/GUIDE.md.
-- `api/authApi.emulator.test.ts` (емулятор Auth) — у `npm run test:rules`, а не в `npm run test`.
+- `new AuthStore(fakeApi, new AuthMapper())` (`stores/__tests__/fakeAuthApi.ts`, без `vi.mock`; зокрема гонка помилки redirect з новою спробою і невдалий вихід), `AccessGateViewModel.decide`, `SettingsViewModel` (порядок скидання, виходу й переходу, помилка виходу) і дерево маршрутів (`app/__tests__/routes.test.tsx`: `<App>` над тестовими модулями, `createFakeAppStores()` і memory-роутером) — у `npm run test`. Стан входу тести задають так, як його повідомив би api.
+- `AuthMapper` і `LoginViewModel` без React (`new LoginViewModel(store)`, `getSnapshot()`: стан завантаження, тексти помилок, скасування, помилка з результату redirect) — у `npm run test`.
+- `signInWithGoogle` і `completeRedirect` на емуляторі в `npm run test:rules` не тестуються: redirect — це навігація браузера, а тести на емуляторах ідуть у node. Вхід з емулятором перевіряється вручну за docs/GUIDE.md.
+- `api/__tests__/AuthApi.emulator.test.ts` (`new AuthApi(auth)` над емулятором Auth, сирий Firebase `User` без маппера) — у `npm run test:rules`, а не в `npm run test`.
 
 ## Історія змін
 
-| Тікет    | Що змінилося                                                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| AUTH-01  | Api, store стану входу, екран `/login` без кнопки, захист маршрутів в `app/`, заглушка `signedIn` → `member` до HOUSE-02      |
-| AUTH-02  | Вхід через Google (redirect через проксі `/__/auth/*` на Netlify), помилки входу українською, емулятор Auth через `localhost` |
-| AUTH-05  | `signOut` в api і store, «Вийти» з підтвердженням на `/settings`: скидання модулів, потім вихід; кеш Firestore не очищається  |
-| SETUP-11 | Застосунок на Firebase Hosting (`authDomain` = домен застосунку), проксі `/__/auth/*` на Netlify прибрано (ADR-024)           |
+| Тікет    | Що змінилося                                                                                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| AUTH-01  | Api, store стану входу, екран `/login` без кнопки, захист маршрутів в `app/`, заглушка `signedIn` → `member` до HOUSE-02                                                                                     |
+| AUTH-02  | Вхід через Google (redirect через проксі `/__/auth/*` на Netlify), помилки входу українською, емулятор Auth через `localhost`                                                                                |
+| AUTH-05  | `signOut` в api і store, «Вийти» з підтвердженням на `/settings`: скидання модулів, потім вихід; кеш Firestore не очищається                                                                                 |
+| SETUP-11 | Застосунок на Firebase Hosting (`authDomain` = домен застосунку), проксі `/__/auth/*` на Netlify прибрано (ADR-024)                                                                                          |
+| SETUP-13 | Api лише над SDK, `AuthMapper` (користувач, коди помилок), `createAuthStore({ api, mapper })` і контекст store (ADR-027)                                                                                     |
+| SETUP-15 | Класи `AuthApi`, `AuthStore`, `LoginViewModel`; стан виходу перенесено з `useState` хука налаштувань у store; `index.ts` — лише екран і типи, класи — у `composition.ts`; `SignInError` — у модулі (ADR-028) |

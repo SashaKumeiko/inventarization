@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "../../../shared/ui/Button.tsx";
-import type { SignOutView } from "../viewmodels/useSettingsViewModel.ts";
+import type { SignOutView } from "../viewmodels/SettingsViewModel.ts";
 import styles from "./SignOutSection.module.css";
 
 /** Кнопка «Вийти» з підтвердженням на місці: перше натискання показує питання і дві кнопки. */
@@ -12,7 +12,7 @@ export function SignOutSection({
   pending,
   error,
   onSignOut,
-}: SignOutView) {
+}: SignOutView & { onSignOut: () => void }) {
   const [confirming, setConfirming] = useState(false);
 
   return (

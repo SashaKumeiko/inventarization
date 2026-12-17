@@ -1,21 +1,22 @@
+import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import styles from "./SettingsScreen.module.css";
 import { SignOutSection } from "./SignOutSection.tsx";
-import { useSettingsViewModel } from "../viewmodels/useSettingsViewModel.ts";
+import { SettingsViewModel } from "../viewmodels/SettingsViewModel.ts";
 
 /** Екран «Налаштування» оболонки: секції модулів одна під одною і вихід з акаунта (ADR-018). */
 export function SettingsScreen() {
-  const { title, documentTitle, emptyText, sections, signOutView } = useSettingsViewModel();
+  const [view, vm] = useViewModel(SettingsViewModel);
 
   return (
     <section className={styles.screen}>
-      <title>{documentTitle}</title>
-      <h1 className={styles.title}>{title}</h1>
-      {sections.length === 0 ? (
-        <p className={styles.empty}>{emptyText}</p>
+      <title>{view.documentTitle}</title>
+      <h1 className={styles.title}>{view.title}</h1>
+      {view.sections.length === 0 ? (
+        <p className={styles.empty}>{view.emptyText}</p>
       ) : (
-        sections.map(({ id, Component }) => <Component key={id} />)
+        view.sections.map(({ id, Component }) => <Component key={id} />)
       )}
-      <SignOutSection {...signOutView} />
+      <SignOutSection {...view.signOut} onSignOut={vm.signOut} />
     </section>
   );
 }

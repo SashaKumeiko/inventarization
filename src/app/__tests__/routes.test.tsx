@@ -1,0 +1,201 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { List } from "lucide-react";
+import { createMemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { uk } from "../../shared/i18n/uk.ts";
+import { App } from "../App.tsx";
+import { createAppContainer } from "../composition/appContainer.ts";
+import { createAppRoutes } from "../composition/appRoutes.tsx";
+import { createFakeAppStores, type FakeAppStores } from "../composition/__tests__/fakeAppStores.ts";
+import { LOGIN_PATH, START_PATH } from "../paths.ts";
+import promptStyles from "../pwa/components/UpdatePrompt.module.css";
+import type { AppModule } from "../registry/types.ts";
+
+// Оболонку перевіряємо на тестових модулях: екран входу без нижньої панелі, екран учасника
+// з пунктом на панелі й екран, що падає. `calls` записує скидання модулів і вихід.
+const calls: string[] = [];
+const modules: AppModule[] = [
+  {
+    id: "auth",
+    routes: [{ path: "/login", access: "public", Component: () => "Екран входу" }],
+    settingsSection: () => "Секція профілю",
+  },
+  {
+    id: "items",
+    routes: [{ path: "/items", access: "member", Component: () => "Екран позицій" }],
+    nav: { path: "/items", label: "Позиції", icon: List, order: 10 },
+    settingsSection: () => "Секція коду",
+    reset: () => calls.push("reset items"),
+  },
+  {
+    id: "broken",
+    routes: [
+      {
+        path: "/broken",
+        access: "member",
+        Component: () => {
+          throw new Error("Технічна деталь");
+        },
+      },
+    ],
+  },
+];
+
+let fake: FakeAppStores;
+
+function renderAt(path: string | string[]) {
+  const entries = typeof path === "string" ? [path] : path;
+  const router = createMemoryRouter(createAppRoutes(modules), {
+    initialEntries: entries,
+    initialIndex: entries.length - 1,
+  });
+  render(<App router={router} container={createAppContainer(fake.stores, router, modules)} />);
+  return router;
+}
+
+function updatePromptRegion(): Element | null {
+  return screen.getByText(uk.update.available).closest("[aria-live]");
+}
+
+// Стан входу без Firebase: його повідомляє підмінений api.
+beforeEach(() => {
+  fake = createFakeAppStores();
+  fake.setSignedIn(true);
+});
+
+afterEach(() => {
+  calls.length = 0;
+  vi.restoreAllMocks();
+});
+
+describe("оболонка застосунку", () => {
+  it("/ і невідома адреса ведуть на стартову сторінку", () => {
+    expect(renderAt("/").state.location.pathname).toBe(START_PATH);
+    expect(renderAt("/no-such-page").state.location.pathname).toBe(START_PATH);
+  });
+
+  it("екран учасника — з нижньою панеллю й активним пунктом", () => {
+    renderAt("/items");
+
+    screen.getByText("Екран позицій");
+    screen.getByRole("navigation", { name: uk.nav.ariaLabel });
+    expect(screen.getByRole("link", { name: "Позиції" }).getAttribute("aria-current")).toBe("page");
+    expect(
+      screen.getByRole("link", { name: uk.nav.settings }).getAttribute("aria-current"),
+    ).toBeNull();
+  });
+
+  it("поки сесія відновлюється — splash замість екрана", () => {
+    fake = createFakeAppStores();
+    const router = renderAt("/items");
+
+    screen.getByText(uk.app.title);
+    expect(screen.queryByText("Екран позицій")).toBeNull();
+    expect(router.state.location.pathname).toBe("/items");
+  });
+
+  it("гостя веде на вхід, а після входу повертає на сторінку, з якої перенаправили", () => {
+    fake.setSignedIn(false);
+    const router = renderAt("/items");
+
+    screen.getByText("Екран входу");
+    expect(router.state.location.pathname).toBe(LOGIN_PATH);
+    expect(router.state.historyAction).toBe("REPLACE");
+
+    act(() => {
+      fake.setSignedIn(true);
+    });
+
+    screen.getByText("Екран позицій");
+    expect(router.state.location.pathname).toBe("/items");
+  });
+
+  it("екран входу учаснику не показується", () => {
+    const router = renderAt(LOGIN_PATH);
+
+    expect(screen.queryByText("Екран входу")).toBeNull();
+    expect(router.state.location.pathname).toBe(START_PATH);
+  });
+
+  it("«Налаштування» складаються із секцій модулів у порядку реєстрації", () => {
+    renderAt("/settings");
+
+    screen.getByRole("heading", { level: 1, name: uk.settings.title });
+    expect(document.body.textContent).toMatch(/Секція профілю.*Секція коду/);
+  });
+
+  it("«Вийти» з підтвердженням скидає модулі, потім виходить; «Назад» не повертає до даних", async () => {
+    // Як справжній api: після signOut підписка повідомляє signedOut.
+    fake = createFakeAppStores({
+      signOut: async () => {
+        calls.push("signOut");
+        fake.setSignedIn(false);
+      },
+    });
+    fake.setSignedIn(true);
+    const router = renderAt(["/items", "/settings"]);
+
+    fireEvent.click(screen.getByRole("button", { name: uk.settings.signOut }));
+    screen.getByText(uk.settings.signOutQuestion);
+    expect(calls).toEqual([]);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: uk.settings.signOutConfirm }));
+    });
+
+    expect(calls).toEqual(["reset items", "signOut"]);
+    screen.getByText("Екран входу");
+    // Без `from`: після наступного входу відкриється стартова сторінка, а не «Налаштування».
+    expect(router.state.location).toMatchObject({ pathname: LOGIN_PATH, search: "" });
+
+    await act(() => router.navigate(-1));
+
+    expect(screen.queryByText("Екран позицій")).toBeNull();
+    screen.getByText("Екран входу");
+    expect(router.state.location.pathname).toBe(LOGIN_PATH);
+  });
+
+  it("підказка оновлення видна на маршруті без нижньої панелі", () => {
+    fake.setSignedIn(false);
+    fake.announceUpdate();
+    renderAt(LOGIN_PATH);
+
+    expect(screen.queryByRole("navigation")).toBeNull();
+    screen.getByRole("button", { name: uk.update.action });
+    expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
+  });
+
+  it("помилка рендеру екрана показує український екран помилки без технічних деталей", () => {
+    // Помилку в консоль пишуть React Router і React; у тесті приглушуємо вивід.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const router = renderAt("/broken");
+
+    screen.getByRole("heading", { level: 1, name: uk.error.title });
+    screen.getByText(uk.error.message);
+    screen.getByRole("button", { name: uk.error.retry });
+    expect(screen.queryByText(/Технічна деталь/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: uk.error.home }));
+
+    expect(router.state.location.pathname).toBe(START_PATH);
+    expect(router.state.historyAction).toBe("REPLACE");
+    screen.getByRole("heading", { level: 1, name: uk.settings.title });
+  });
+
+  it("підказка оновлення видна й на екрані помилки", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fake.announceUpdate();
+    renderAt("/broken");
+
+    screen.getByRole("heading", { level: 1, name: uk.error.title });
+    screen.getByRole("button", { name: uk.update.action });
+    expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
+  });
+
+  it("на екрані з нижньою панеллю підказка стоїть над нею", () => {
+    fake.announceUpdate();
+    renderAt("/items");
+
+    expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(true);
+  });
+});

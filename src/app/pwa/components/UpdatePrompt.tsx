@@ -1,6 +1,7 @@
 import { Button } from "../../../shared/ui/Button.tsx";
+import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import styles from "./UpdatePrompt.module.css";
-import { useUpdatePromptViewModel } from "../viewmodels/useUpdatePromptViewModel.ts";
+import { UpdatePromptViewModel } from "../viewmodels/UpdatePromptViewModel.ts";
 
 interface UpdatePromptProps {
   /** Чи є внизу нижня панель: тоді підказка стоїть над нею. */
@@ -12,21 +13,20 @@ interface UpdatePromptProps {
  * щоб читач екрана оголосив підказку, коли вона з'явиться.
  */
 export function UpdatePrompt({ aboveBottomNav }: UpdatePromptProps) {
-  const { visible, isUpdating, message, updateLabel, dismissLabel, onUpdate, onDismiss } =
-    useUpdatePromptViewModel();
+  const [view, vm] = useViewModel(UpdatePromptViewModel);
   const regionClass = aboveBottomNav ? `${styles.region} ${styles.aboveBottomNav}` : styles.region;
 
   return (
     <div className={regionClass} aria-live="polite">
-      {visible && (
+      {view.visible && (
         <div className={styles.prompt}>
-          <p className={styles.message}>{message}</p>
+          <p className={styles.message}>{view.message}</p>
           <div className={styles.actions}>
-            <Button variant="secondary" onClick={onDismiss} disabled={isUpdating}>
-              {dismissLabel}
+            <Button variant="secondary" onClick={vm.dismiss} disabled={view.isUpdating}>
+              {view.dismissLabel}
             </Button>
-            <Button onClick={onUpdate} disabled={isUpdating}>
-              {updateLabel}
+            <Button onClick={vm.applyUpdate} disabled={view.isUpdating}>
+              {view.updateLabel}
             </Button>
           </div>
         </div>

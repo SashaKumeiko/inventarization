@@ -9,7 +9,7 @@
     "emulators": "firebase emulators:start",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "oxlint --type-aware",
+    "lint": "oxlint --type-aware --ignore-pattern=lint/__fixtures__/**",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "test": "vitest run",
@@ -19,6 +19,7 @@
     "icons": "node scripts/generate-icons.ts"
   },
   "dependencies": {
+    "effect": "^4.2.1",
     "firebase": "^13.5.1",
     "lucide-react": "^1.92.0",
     "react": "^19.3.1",

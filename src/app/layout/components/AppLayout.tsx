@@ -1,21 +1,22 @@
 import { Outlet } from "react-router";
+import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { BottomNav } from "./BottomNav.tsx";
 import styles from "./AppLayout.module.css";
-import { useAppLayoutViewModel } from "../viewmodels/useAppLayoutViewModel.ts";
+import { AppLayoutViewModel } from "../viewmodels/AppLayoutViewModel.ts";
 
 /** Макет екранів учасника домогосподарства: шапка, вміст поточного екрана і нижня навігація. */
 export function AppLayout() {
-  const { appTitle, navAriaLabel, navItems } = useAppLayoutViewModel();
+  const [view] = useViewModel(AppLayoutViewModel);
 
   return (
     <div className={styles.layout}>
       <header className={styles.header}>
-        <span className={styles.appTitle}>{appTitle}</span>
+        <span className={styles.appTitle}>{view.appTitle}</span>
       </header>
       <main className={styles.main}>
         <Outlet />
       </main>
-      <BottomNav ariaLabel={navAriaLabel} items={navItems} />
+      <BottomNav ariaLabel={view.navAriaLabel} items={view.navItems} />
     </div>
   );
 }

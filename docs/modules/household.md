@@ -2,7 +2,7 @@
 
 **Статус модуля:** 🔄 в роботі (HOUSE-01 ✅)
 **Вимоги:** REQ-DATA-01, REQ-DATA-04, REQ-DATA-05, REQ-SEC-01, REQ-TEST-04, REQ-HOUSE-01…03; REQ-HOUSE-04 ⏸
-**Тікети:** HOUSE-01 … HOUSE-04 у MVP; HOUSE-05 ⏸ ([TICKETS.md](../TICKETS.md))
+**Тікети:** HOUSE-01 … HOUSE-04 у MVP; HOUSE-05 ⏸ ([TICKETS.md](../TICKETS.md), виконані — [TICKETS-DONE.md](../TICKETS-DONE.md))
 
 > Документ пишеться коротко: **як і чому** працює модуль, а не переказ коду. Оновлюється в кожному тікеті модуля.
 
@@ -12,14 +12,16 @@
 
 ## Модель даних
 
-- Типи `Household` і `UserProfile` лежать у `shared/types`, бо `householdId` і `memberIds` потрібні всім модулям даних. Моменти часу в них — `Date`, у Firestore — `Timestamp` (ADR-023).
+- Сутності `Household` і `UserProfile` лежать у `shared/entities/`, бо `householdId` і `memberIds` потрібні всім модулям даних. Моменти часу в них — `Date`, у Firestore — `Timestamp` (ADR-023).
 
-### Конвертери (`shared/firebase/converters.ts`)
+### Схеми (`shared/schemas/`, `shared/dto/`, ADR-026, ADR-027)
 
-- **Пошкоджене або відсутнє поле — помилка** з адресою документа й назвою поля. Значення за замовчуванням сховали б пошкодження, а для `memberIds` чи `householdId` ще й підмінили б, хто має доступ.
-- Помилка конвертера виникає в `fromFirestore`, тобто в `snapshot.data()` всередині `next`-callback `onSnapshot`, і в error-callback **не потрапляє**. Тому api (HOUSE-02) обгортає `snapshot.data()` у try/catch і викликає `onError`. Для позицій — інакше (ADR-025).
-- Читання з `serverTimestamps: "estimate"`: запис, ще не підтверджений сервером (офлайн), має замість `serverTimestamp()` локальний час, а не `null`.
-- `toFirestore` — лише для створення документа цілком; службові поля (`createdAt`, `updatedAt`, `updatedBy`) конвертер ставить сам, тож api не передає `serverTimestamp()`. Часткові оновлення пишуть змінені поля разом з `updatedAt`/`updatedBy` без конвертера.
+- Документи описують схеми Effect Schema (`HouseholdSchema`, `UserProfileSchema`; `Timestamp` → `Date` у схемі), типи DTO — `shared/dto/`. Маппери-класи з'являться в модулі `household` з першим споживачем (HOUSE-02) і декодуватимуть `snapshot.data()` через `decodeOrThrow` (`shared/utils/`).
+- **Пошкоджене або відсутнє поле — помилка** з адресою документа, назвою поля й причиною від Effect. Значення за замовчуванням сховали б пошкодження, а для `memberIds` чи `householdId` ще й підмінили б, хто має доступ.
+- `UserProfileSchema` описує й службові поля; сутність `UserProfile` їх не має, тож маппер HOUSE-02 вирішить, чи перевіряти їх під час читання.
+- Маппер store викликає всередині `next`-callback `onSnapshot`, тож його помилка в error-callback **не потрапляє**. Тому store (HOUSE-02) обгортає виклик маппера у try/catch і показує помилку. Для позицій — інакше (ADR-025).
+- Api читає `snapshot.data(snapshotOptions)` (`shared/firebase/snapshotOptions.ts`, `serverTimestamps: "estimate"`): запис, ще не підтверджений сервером (офлайн), має замість `serverTimestamp()` локальний час, а не `null`.
+- Запис: маппер дає поля документа без службового часу, а `createdAt`/`updatedAt` (`serverTimestamp()`) ставить api (ADR-027). Часткові оновлення пишуть змінені поля разом з `updatedAt`/`updatedBy`.
 
 ### Правила (`firestore.rules`)
 
@@ -49,11 +51,13 @@ _Заповнюється в HOUSE-02: підписка на `users/{uid}` і п
 
 ## Тести
 
-- Конвертери — `shared/firebase/converters.test.ts` (`npm run test`).
+- Схеми — `shared/schemas/__tests__/household.test.ts`, `shared/schemas/__tests__/userProfile.test.ts`, `decodeOrThrow` — `shared/utils/__tests__/decodeOrThrow.test.ts` (`npm run test`).
 - Правила — `tests/rules/households.test.ts`, `tests/rules/users.test.ts`, спільне — `tests/rules/helpers.ts` (`npm run test:rules`): учасник, чужий і неавтентифікований користувач, незмінні поля, типи й ліміти, `updatedBy`/`updatedAt`, видалення, batch домогосподарство + профіль.
 
 ## Історія змін
 
-| Тікет    | Що змінилося                                                                        |
-| -------- | ----------------------------------------------------------------------------------- |
-| HOUSE-01 | Типи `Household` і `UserProfile`, конвертери, правила `users` і `households`, тести |
+| Тікет    | Що змінилося                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| HOUSE-01 | Типи `Household` і `UserProfile`, конвертери, правила `users` і `households`, тести                                            |
+| SETUP-12 | Конвертери замінено схемами Effect Schema (`shared/dto/`) і мапперами (`shared/mappers/`)                                      |
+| SETUP-13 | Схеми — у `shared/schemas/`, типи — у `shared/dto/`; маппери-функції прибрано до HOUSE-02, `decodeOrThrow` — у `shared/utils/` |

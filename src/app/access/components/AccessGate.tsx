@@ -1,6 +1,7 @@
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
+import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import type { AccessLevel } from "../../registry/types.ts";
-import { useAccessGateViewModel } from "../viewmodels/useAccessGateViewModel.ts";
+import { AccessGateViewModel } from "../viewmodels/AccessGateViewModel.ts";
 import { SplashScreen } from "./SplashScreen.tsx";
 
 interface AccessGateProps {
@@ -13,10 +14,12 @@ interface AccessGateProps {
  * «Назад» не повертає на закритий маршрут.
  */
 export function AccessGate({ access }: AccessGateProps) {
-  const { decision, splashTitle } = useAccessGateViewModel(access);
+  const [view, vm] = useViewModel(AccessGateViewModel, access);
+  const location = useLocation();
+  const decision = vm.decide({ status: view.status, location });
 
   if (decision.kind === "splash") {
-    return <SplashScreen title={splashTitle} />;
+    return <SplashScreen title={view.splashTitle} />;
   }
   if (decision.kind === "redirect") {
     return <Navigate to={decision.to} replace />;
