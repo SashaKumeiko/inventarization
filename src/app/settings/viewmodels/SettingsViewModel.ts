@@ -27,8 +27,6 @@ export interface SettingsSection {
 export interface SettingsView {
   title: string;
   documentTitle: string;
-  /** Текст, поки жоден модуль не оголосив секцію. */
-  emptyText: string;
   /** Секції модулів у порядку реєстрації. */
   sections: readonly SettingsSection[];
   signOut: SignOutView;
@@ -52,7 +50,6 @@ export class SettingsViewModel extends ViewModel<SettingsView> {
     return {
       title: uk.settings.title,
       documentTitle: uk.settings.documentTitle,
-      emptyText: uk.settings.empty,
       sections: this.modules.flatMap(({ id, settingsSection }): SettingsSection[] =>
         settingsSection ? [{ id, Component: settingsSection }] : [],
       ),

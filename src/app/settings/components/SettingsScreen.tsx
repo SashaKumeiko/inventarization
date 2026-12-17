@@ -11,11 +11,9 @@ export function SettingsScreen(): React.JSX.Element {
     <section className={styles.screen}>
       <title>{view.documentTitle}</title>
       <h1 className={styles.title}>{view.title}</h1>
-      {view.sections.length === 0 ? (
-        <p className={styles.empty}>{view.emptyText}</p>
-      ) : (
-        view.sections.map(({ id, Component }): React.JSX.Element => <Component key={id} />)
-      )}
+      {view.sections.map(({ id, Component }): React.JSX.Element => (
+        <Component key={id} />
+      ))}
       <SignOutSection {...view.signOut} onSignOut={vm.signOut} />
     </section>
   );

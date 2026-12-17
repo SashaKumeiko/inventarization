@@ -4,6 +4,7 @@ import {
   HouseholdJoiningService,
   HouseholdMapper,
   HouseholdStore,
+  InviteShareStore,
 } from "../../../modules/household/composition.ts";
 import type { HouseholdApi } from "../../../modules/household/composition.ts";
 import type { Public } from "../../../shared/types/public.ts";
@@ -120,6 +121,11 @@ export function createFakeAppStores(
       new HouseholdCreationService(householdApi),
       new HouseholdJoiningService(householdApi, householdMapper),
     ),
+    inviteShare: new InviteShareStore({
+      canShare: (): boolean => false,
+      share: async (): Promise<void> => {},
+      copyText: async (): Promise<void> => {},
+    }),
     connectivity: new ConnectivityStore({
       isOnline: (): boolean => true,
       subscribe: (onChange): (() => void) => {

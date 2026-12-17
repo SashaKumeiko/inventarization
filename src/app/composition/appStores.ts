@@ -5,6 +5,8 @@ import {
   HouseholdJoiningService,
   HouseholdMapper,
   HouseholdStore,
+  InviteShareStore,
+  ShareApi,
 } from "../../modules/household/composition.ts";
 import type { FirebaseServices } from "../../shared/firebase/firebase.ts";
 import { ConnectivityApi, ConnectivityStore } from "../connectivity/composition.ts";
@@ -14,6 +16,7 @@ import { ServiceWorkerApi, UpdateStore } from "../pwa/composition.ts";
 export interface AppStores {
   auth: AuthStore;
   household: HouseholdStore;
+  inviteShare: InviteShareStore;
   connectivity: ConnectivityStore;
   update: UpdateStore;
 }
@@ -33,6 +36,7 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
       new HouseholdCreationService(householdApi),
       new HouseholdJoiningService(householdApi, householdMapper),
     ),
+    inviteShare: new InviteShareStore(new ShareApi()),
     connectivity: new ConnectivityStore(new ConnectivityApi()),
     update: new UpdateStore(new ServiceWorkerApi()),
   };

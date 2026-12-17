@@ -54,6 +54,13 @@ export const uk = {
     noConnection: "Немає з'єднання. Перевірте мережу й спробуйте ще раз.",
     createFailed: "Не вдалося створити домогосподарство. Спробуйте ще раз.",
     joinFailed: "Не вдалося приєднатися. Спробуйте ще раз.",
+    inviteSectionTitle: "Домогосподарство",
+    inviteHint: "Передайте код другій людині: вона введе його на екрані приєднання.",
+    share: "Поділитися",
+    inviteCopied: "Скопійовано",
+    shareFailed: "Не вдалося поділитися. Перепишіть код вручну.",
+    invitation: (householdName: string, code: string): string =>
+      `Приєднуйтеся до домогосподарства «${householdName}» у застосунку «Домашні запаси». Код запрошення: ${code}. Відкрити застосунок: https://inventarization-d70af.firebaseapp.com`,
   },
   /** Екрани захисту маршрутів, коли дані домогосподарства не завантажилися. */
   access: {
@@ -79,7 +86,6 @@ export const uk = {
   settings: {
     title: "Налаштування",
     documentTitle: "Налаштування · Домашні запаси",
-    empty: "Тут з'являться налаштування домогосподарства.",
     signOut: "Вийти",
     signOutQuestion: "Вийти з акаунта?",
     signOutConfirm: "Так, вийти",

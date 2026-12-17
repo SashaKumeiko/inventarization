@@ -1,5 +1,9 @@
 import { LoginViewModel } from "../../modules/auth/composition.ts";
-import { JoinViewModel, OnboardingViewModel } from "../../modules/household/composition.ts";
+import {
+  InviteSectionViewModel,
+  JoinViewModel,
+  OnboardingViewModel,
+} from "../../modules/household/composition.ts";
 import type { RouterNavigation } from "../../shared/types/router.ts";
 import { provide, ViewModelContainer } from "../../shared/viewmodel/ViewModelContainer.ts";
 import { AccessGateViewModel } from "../access/composition.ts";
@@ -27,6 +31,11 @@ export function createAppContainer(
       (): OnboardingViewModel => new OnboardingViewModel(stores.household, router),
     ),
     provide(JoinViewModel, (): JoinViewModel => new JoinViewModel(stores.household, router)),
+    provide(
+      InviteSectionViewModel,
+      (): InviteSectionViewModel =>
+        new InviteSectionViewModel(stores.household, stores.inviteShare),
+    ),
     provide(
       UpdatePromptViewModel,
       (): UpdatePromptViewModel => new UpdatePromptViewModel(stores.update),
