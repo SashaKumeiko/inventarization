@@ -100,6 +100,18 @@ describe("оболонка застосунку", (): void => {
     ).toBeNull();
   });
 
+  it("індикатор офлайну з'являється і зникає в постійній області aria-live", (): void => {
+    renderAt("/items");
+    const region = screen.getByRole("banner").querySelector("[aria-live]");
+    expect(region?.textContent).toBe("");
+
+    act((): void => fake.setOnline(false));
+    expect(region?.textContent).toBe(uk.connectivity.offline);
+
+    act((): void => fake.setOnline(true));
+    expect(region?.textContent).toBe("");
+  });
+
   it("поки сесія відновлюється — splash замість екрана", (): void => {
     fake = createFakeAppStores();
     const router = renderAt("/items");

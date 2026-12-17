@@ -12,6 +12,10 @@ export const uk = {
     updating: "Оновлюємо…",
     dismiss: "Пізніше",
   },
+  /** Позначка в шапці, поки немає мережі. */
+  connectivity: {
+    offline: "Офлайн — зміни збережуться",
+  },
   nav: {
     ariaLabel: "Основні розділи",
     settings: "Налаштування",

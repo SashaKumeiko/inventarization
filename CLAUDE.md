@@ -56,7 +56,7 @@ src/
     settings/       # екран «Налаштування» із секцій модулів (шари viewmodels/components)
     error/          # екран помилки рендеру на кореневому маршруті (шари viewmodels/components)
     pwa/            # service worker і підказка оновлення (шари api/stores/viewmodels/components)
-    connectivity/   # стан мережі (navigator.onLine і події) для захисту маршрутів (шари api/stores)
+    connectivity/   # стан мережі (navigator.onLine і події) для захисту маршрутів та індикатора офлайну (шари api/stores)
     composition/    # корінь композиції createApp(): stores, реєстр модулів, маршрути, роутер, контейнер viewmodels (ADR-027, ADR-028)
   modules/
     auth/           # вхід, вихід, профіль

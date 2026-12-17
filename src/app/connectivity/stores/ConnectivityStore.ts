@@ -7,7 +7,7 @@ export interface ConnectivityState {
   online: boolean;
 }
 
-/** Чи є мережа: захист маршрутів показує «Немає з'єднання», коли кеш не знає даних. */
+/** Чи є мережа, за даними браузера. */
 export class ConnectivityStore {
   readonly #store = createStore<ConnectivityState>()((): ConnectivityState => ({ online: true }));
   readonly state: Pick<StoreApi<ConnectivityState>, "getState" | "subscribe"> = this.#store;

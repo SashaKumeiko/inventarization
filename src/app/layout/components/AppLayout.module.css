@@ -4,13 +4,20 @@
   min-height: 100dvh;
 }
 
-/* Відступ зверху — під виріз і рядок стану iPhone у режимі standalone (REQ-IOS-01). */
+/*
+ * Відступ зверху — під виріз і рядок стану iPhone у режимі standalone (REQ-IOS-01). На вузькому
+ * екрані індикатор офлайну переходить під назву; за звичайного розміру шрифту обидва рядки
+ * вміщаються у висоту шапки.
+ */
 .header {
   position: sticky;
   top: 0;
   z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
   min-height: calc(var(--header-height) + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
   padding-right: max(var(--space-4), env(safe-area-inset-right));
@@ -22,6 +29,19 @@
 .appTitle {
   font-size: 1.0625rem;
   font-weight: 600;
+}
+
+.offline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-small);
+}
+
+.offlineIcon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
 }
 
 /* Знизу — місце під фіксовану панель навігації разом із домашнім індикатором. */

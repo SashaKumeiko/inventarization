@@ -47,7 +47,10 @@ export function createAppContainer(
     ),
     provide(ErrorScreenViewModel, (): ErrorScreenViewModel => new ErrorScreenViewModel(router)),
     provide(RootLayoutViewModel, (): RootLayoutViewModel => new RootLayoutViewModel()),
-    provide(AppLayoutViewModel, (): AppLayoutViewModel => new AppLayoutViewModel(modules)),
+    provide(
+      AppLayoutViewModel,
+      (): AppLayoutViewModel => new AppLayoutViewModel(stores.connectivity, modules),
+    ),
     provide(
       SettingsViewModel,
       (): SettingsViewModel => new SettingsViewModel(stores.auth, router, modules),
