@@ -17,7 +17,7 @@ describe("ShoppingListViewModel", (): void => {
     vi.useFakeTimers();
     vi.spyOn(console, "error").mockImplementation((): void => {});
     test = createTestShoppingStore();
-    test.store.start({ householdId: "h1" });
+    test.store.start({ householdId: "h1", uid: "u1" });
     connectivity = createStore<{ online: boolean }>()((): { online: boolean } => ({
       online: true,
     }));
@@ -51,6 +51,8 @@ describe("ShoppingListViewModel", (): void => {
       expect(names()).toEqual(["Губки", "Їдкий засіб", "Відбілювач", "Ялинкове мило"]);
       expect(vm.getSnapshot().rows[0]).toEqual({
         id: "i2",
+        inCart: false,
+        cartToggleLabel: uk.shopping.cartToggle("Губки"),
         name: "Губки",
         status: "urgent",
         statusLabel: "Немає",
@@ -123,6 +125,16 @@ describe("ShoppingListViewModel", (): void => {
   });
 
   describe("що на місці таблиці", (): void => {
+    it("рахує відмітки й передає дії кошика", (): void => {
+      test.notify({ i1: { ...itemDocument, inCart: true }, i2: itemDocument });
+      expect(vm.getSnapshot().cartCount).toBe(1);
+      vm.toggleCart("i2", true);
+      expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i2", true, "u1");
+      vm.finishShopping();
+      expect(test.finishShopping).toHaveBeenCalledExactlyOnceWith("h1", ["i1"], "u1");
+      test.notify({});
+      expect(vm.getSnapshot().cartCount).toBe(0);
+    });
     it("лоадер, поки сервер не відповів; без мережі — пояснення", (): void => {
       test.notify({}, true);
       expect(vm.getSnapshot().content).toBe("loading");

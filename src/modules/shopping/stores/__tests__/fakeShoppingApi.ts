@@ -14,6 +14,8 @@ export function createTestShoppingStore(): {
   unsubscribe: Mock<() => void>;
   /** За замовчуванням сервер одразу підтверджує записи. */
   waitForPendingWrites: Mock<ShoppingApi["waitForPendingWrites"]>;
+  setInCart: Mock<ShoppingApi["setInCart"]>;
+  finishShopping: Mock<ShoppingApi["finishShopping"]>;
   /** Знімок підписки: сирі документи за id; за замовчуванням — від сервера. */
   notify: (documents: Record<string, unknown>, fromCache?: boolean) => void;
   fail: () => void;
@@ -24,6 +26,8 @@ export function createTestShoppingStore(): {
   const waitForPendingWrites = vi
     .fn<ShoppingApi["waitForPendingWrites"]>()
     .mockResolvedValue(undefined);
+  const setInCart = vi.fn<ShoppingApi["setInCart"]>().mockResolvedValue(undefined);
+  const finishShopping = vi.fn<ShoppingApi["finishShopping"]>().mockResolvedValue(undefined);
   const subscribe = vi.fn<ShoppingApi["subscribe"]>(
     (_householdId, change, error): Mock<() => void> => {
       onChange = change;
@@ -32,10 +36,12 @@ export function createTestShoppingStore(): {
     },
   );
   return {
-    store: new ShoppingStore({ subscribe, waitForPendingWrites }, new ShoppingMapper()),
+    store: new ShoppingStore({ subscribe, waitForPendingWrites, setInCart, finishShopping }, new ShoppingMapper()),
     subscribe,
     unsubscribe,
     waitForPendingWrites,
+    setInCart,
+    finishShopping,
     notify: (documents, fromCache = false): void =>
       onChange?.({
         documents: Object.entries(documents).map(([id, raw]): { id: string; raw: unknown } => ({

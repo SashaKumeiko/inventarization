@@ -22,6 +22,8 @@ interface ShoppingRow {
   statusLabel: string;
   categoryLabel: string;
   categoryTone: TagTone;
+  inCart: boolean;
+  cartToggleLabel: string;
 }
 
 export interface ShoppingListView {
@@ -30,6 +32,10 @@ export interface ShoppingListView {
   /** Що стоїть на місці таблиці; `null` — нічого, бо є лише помилка завантаження. */
   content: "table" | "loading" | "offline" | "empty" | null;
   loadError: string | null;
+  finishError: string | null;
+  cartCount: number;
+  allMarked: boolean;
+  markAllLabel: string;
   /** Вигляд таблиці, що діє зараз: без стовпця сортування — за статусом. */
   settings: ShoppingListSettings;
 }
@@ -71,8 +77,10 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   }
 
   protected createView(): ShoppingListView {
-    const { items, loading, awaitingServer, loadFailed } = this.store.state.getState();
+    const { items, loading, awaitingServer, loadFailed, finishFailed } = this.store.state.getState();
     const settings = this.activeSettings();
+    const cartCount = items.filter((item): boolean => item.inCart).length;
+    const allMarked = items.length > 0 && cartCount === items.length;
     // Без мережі відповіді сервера не буде: замість лоадера чи помилки — пояснення.
     const { online } = this.connectivity.getState();
     const failed = loadFailed && online;
@@ -91,12 +99,28 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
                 ? "loading"
                 : "empty",
       loadError: failed ? uk.shopping.loadFailed : null,
+      finishError: finishFailed ? uk.shopping.finishFailed : null,
+      cartCount,
+      allMarked,
+      markAllLabel: allMarked ? uk.shopping.unmarkAll : uk.shopping.markAll,
       settings,
     };
   }
 
   readonly retry = (): void => {
     this.store.retry();
+  };
+
+  readonly toggleCart = (id: string, inCart: boolean): void => {
+    this.store.setInCart(id, inCart);
+  };
+
+  readonly finishShopping = (): void => {
+    this.store.finishShopping();
+  };
+
+  readonly markAll = (): void => {
+    this.store.setAllInCart(!this.getSnapshot().allMarked);
   };
 
   readonly openChemicals = (): void => {
@@ -130,11 +154,13 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     return hidden ? { ...settings, sortBy: "status", sortDirection: "ascending" } : settings;
   }
 
-  private row({ id, name, status, module, category }: Item): ShoppingRow {
+  private row({ id, name, status, module, category, inCart }: Item): ShoppingRow {
     const labels: Partial<Record<string, string>> = uk.categories[module];
     return {
       id,
       name,
+      inCart,
+      cartToggleLabel: uk.shopping.cartToggle(name),
       status,
       statusLabel: uk.statuses[status],
       categoryLabel: labels[category] ?? uk.shopping.unknownCategory,

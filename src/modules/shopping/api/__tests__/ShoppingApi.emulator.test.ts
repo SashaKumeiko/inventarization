@@ -1,5 +1,5 @@
 import { deleteApp, initializeApp } from "firebase/app";
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
+import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword } from "firebase/auth";
 import {
   connectFirestoreEmulator,
   doc,
@@ -8,7 +8,7 @@ import {
   setDoc,
   writeBatch,
 } from "firebase/firestore";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RawItems } from "../../../../shared/types/rawItems.ts";
 import { ShoppingApi } from "../ShoppingApi.ts";
 
@@ -25,12 +25,14 @@ connectFirestoreEmulator(db, host ?? "", Number(port));
 
 let uid = "";
 let householdId = "";
+let email = "";
 
-beforeAll(async (): Promise<void> => {
-  const email = `${crypto.randomUUID()}@example.com`;
+beforeEach(async (): Promise<void> => {
+  email = `${crypto.randomUUID()}@example.com`;
   uid = (await createUserWithEmailAndPassword(auth, email, "secret123")).user.uid;
   householdId = crypto.randomUUID();
-  const inviteCode = "SHPAPX22";
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const inviteCode = Array.from({ length: 8 }, (): string => alphabet[Math.floor(Math.random() * alphabet.length)] ?? "A").join("");
   const stamp = { updatedAt: serverTimestamp(), updatedBy: uid };
   const batch = writeBatch(db);
   batch.set(doc(db, "households", householdId), {
@@ -64,7 +66,88 @@ async function writeChemical(id: string, status: string): Promise<void> {
 }
 
 describe("ShoppingApi на емуляторах", (): void => {
-  it("підписка бачить лише «мало» й «немає» з усіх модулів і стежить за зміною статусу", async (): Promise<void> => {
+  it("shopping-reload — після нового входу список містить усі чотири позиції", async (): Promise<void> => {
+    await writeChemical("reload-low-a", "low");
+    await writeChemical("reload-low-b", "low");
+    await writeChemical("reload-urgent-a", "urgent");
+    await writeChemical("reload-urgent-b", "urgent");
+    const freshApp = initializeApp({ apiKey: "demo-api-key", projectId }, "shopping-reload");
+    const freshAuth = getAuth(freshApp);
+    connectAuthEmulator(freshAuth, `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}`);
+    const freshDb = getFirestore(freshApp);
+    connectFirestoreEmulator(freshDb, host ?? "", Number(port));
+    let unsubscribe: (() => void) | undefined;
+    try {
+      await signInWithEmailAndPassword(freshAuth, email, "secret123");
+      const snapshots: RawItems[] = [];
+      unsubscribe = new ShoppingApi(freshDb).subscribe(
+        householdId,
+        (snapshot): void => void snapshots.push(snapshot),
+        (error): void => { throw error; },
+      );
+      await vi.waitFor((): void => {
+        const snapshot = snapshots.at(-1);
+        expect(snapshot?.fromCache).toBe(false);
+        const ids = snapshot?.documents.map(({ id }): string => id) ?? [];
+        expect(ids).toEqual(expect.arrayContaining(["reload-low-a", "reload-low-b", "reload-urgent-a", "reload-urgent-b"]));
+      });
+    } finally {
+      unsubscribe?.();
+      await deleteApp(freshApp);
+    }
+  });
+
+  it("chemical-status-sync — зміна статусу додає позицію до покупок", async (): Promise<void> => {
+    await writeChemical("sync-chemical", "ok");
+    const shopping = new ShoppingApi(db);
+    const snapshots: RawItems[] = [];
+    const unsubscribe = shopping.subscribe(
+      householdId,
+      (snapshot): void => void snapshots.push(snapshot),
+      (error): void => { throw error; },
+    );
+    try {
+      await vi.waitFor((): void => expect(snapshots.length).toBeGreaterThan(0));
+      await shopping.setStatus(householdId, "sync-chemical", "low", uid);
+      await vi.waitFor((): void => {
+        const document = snapshots.at(-1)?.documents.find(({ id }): boolean => id === "sync-chemical");
+        expect(document?.raw).toMatchObject({ status: "low" });
+      });
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("позначає позиції та завершує покупки одним пакетом", async (): Promise<void> => {
+    await writeChemical("cart-a", "low");
+    await writeChemical("cart-b", "urgent");
+    await writeChemical("cart-c", "low");
+    const api = new ShoppingApi(db);
+    await api.setInCart(householdId, "cart-a", true, uid);
+    await api.setInCart(householdId, "cart-b", true, uid);
+    await api.finishShopping(householdId, ["cart-a", "cart-b"], uid);
+    const snapshots: RawItems[] = [];
+    const unsubscribe = api.subscribe(
+      householdId,
+      (snapshot): void => void snapshots.push(snapshot),
+      (error): void => { throw error; },
+    );
+    try {
+      await vi.waitFor((): void => {
+        const ids = snapshots.at(-1)?.documents.map(({ id }): string => id) ?? [];
+        expect(ids).toContain("cart-c");
+        for (const id of ["cart-a", "cart-b"]) {
+          expect(snapshots.at(-1)?.documents.find((document): boolean => document.id === id)?.raw).toMatchObject({
+            status: "ok", inCart: false,
+          });
+        }
+      });
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("підписка бачить позиції всіх модулів і стежить за зміною статусу", async (): Promise<void> => {
     await writeChemical("ok", "ok");
     await writeChemical("low", "low");
     await writeChemical("urgent", "urgent");
@@ -92,13 +175,17 @@ describe("ShoppingApi на емуляторах", (): void => {
     const ids = (): string[] =>
       (snapshots.at(-1)?.documents ?? []).map(({ id }): string => id).toSorted();
     try {
-      await vi.waitFor((): void => expect(ids()).toEqual(["low", "pharmacy", "urgent"]));
+      await vi.waitFor((): void => expect(ids()).toEqual(["low", "ok", "pharmacy", "urgent"]));
 
       await api.setStatus(householdId, "low", "ok", uid);
-      await vi.waitFor((): void => expect(ids()).toEqual(["pharmacy", "urgent"]));
+      await vi.waitFor((): void =>
+        expect(snapshots.at(-1)?.documents.find(({ id }): boolean => id === "low")?.raw).toMatchObject({ status: "ok" }),
+      );
 
       await api.setStatus(householdId, "ok", "urgent", uid);
-      await vi.waitFor((): void => expect(ids()).toEqual(["ok", "pharmacy", "urgent"]));
+      await vi.waitFor((): void =>
+        expect(snapshots.at(-1)?.documents.find(({ id }): boolean => id === "ok")?.raw).toMatchObject({ status: "urgent" }),
+      );
       expect(onError).not.toHaveBeenCalled();
     } finally {
       unsubscribe();

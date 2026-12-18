@@ -2,6 +2,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Item } from "../../../shared/entities/item.ts";
 import type { RawItems } from "../../../shared/types/rawItems.ts";
 import type { ShoppingApi } from "../api/ShoppingApi.ts";
+import { SHOPPING_STATUSES } from "../consts/shoppingStatuses.ts";
 import type { ShoppingMapper } from "../mappers/ShoppingMapper.ts";
 
 /** Скільки чекати першої відповіді, перш ніж замість лоадера показати помилку. */
@@ -14,6 +15,7 @@ export interface ShoppingState {
   /** Офлайн-кеш порожній: чи є що купувати, знає лише сервер. */
   awaitingServer: boolean;
   loadFailed: boolean;
+  finishFailed: boolean;
 }
 
 const initialState: ShoppingState = {
@@ -21,31 +23,38 @@ const initialState: ShoppingState = {
   loading: true,
   awaitingServer: false,
   loadFailed: false,
+  finishFailed: false,
 };
+
+interface Member {
+  householdId: string;
+  uid: string;
+}
 
 /** Позиції всіх модулів, які треба купити, у поточному домогосподарстві. */
 export class ShoppingStore {
   readonly #store = createStore<ShoppingState>()((): ShoppingState => initialState);
   readonly state: Pick<StoreApi<ShoppingState>, "getState" | "subscribe"> = this.#store;
-  #householdId: string | null = null;
+  #member: Member | null = null;
   #unsubscribe: (() => void) | null = null;
   #answerTimer: ReturnType<typeof setTimeout> | undefined;
   /** Номер запуску: `reset` його змінює, тож очікування зі старого запуску нічого не робить. */
   #run = 0;
-  private readonly api: Pick<ShoppingApi, "subscribe" | "waitForPendingWrites">;
+  private readonly api: Pick<ShoppingApi, "subscribe" | "waitForPendingWrites" | "setInCart" | "finishShopping">;
   private readonly mapper: ShoppingMapper;
 
   constructor(
-    api: Pick<ShoppingApi, "subscribe" | "waitForPendingWrites">,
+    api: Pick<ShoppingApi, "subscribe" | "waitForPendingWrites" | "setInCart" | "finishShopping">,
     mapper: ShoppingMapper,
   ) {
     this.api = api;
     this.mapper = mapper;
   }
 
-  readonly start = ({ householdId }: { householdId: string }): void => {
+  readonly start = (member: Member): void => {
     this.reset();
-    this.#householdId = householdId;
+    this.#member = member;
+    const { householdId } = member;
     this.#answerTimer = setTimeout((): void => {
       if (this.#store.getState().loading) {
         this.#store.setState({ loadFailed: true });
@@ -56,9 +65,42 @@ export class ShoppingStore {
 
   /** Повторна спроба після помилки завантаження. */
   readonly retry = (): void => {
-    if (this.#householdId) {
-      this.start({ householdId: this.#householdId });
+    if (this.#member) {
+      this.start(this.#member);
     }
+  };
+
+  /** Firestore відразу повідомляє підписку про локальний запис і його можливий відкат. */
+  readonly setInCart = (id: string, inCart: boolean): void => {
+    const member = this.#member;
+    if (!member) {
+      return;
+    }
+    this.api.setInCart(member.householdId, id, inCart, member.uid).catch((): void => {
+      // Після відмови підписка сама поверне дані сервера.
+    });
+  };
+
+  readonly setAllInCart = (inCart: boolean): void => {
+    for (const item of this.#store.getState().items) {
+      if (item.inCart !== inCart) {
+        this.setInCart(item.id, inCart);
+      }
+    }
+  };
+
+  readonly finishShopping = (): void => {
+    const member = this.#member;
+    const ids = this.#store.getState().items.filter((item): boolean => item.inCart).map((item): string => item.id);
+    if (!member || ids.length === 0) {
+      return;
+    }
+    this.#store.setState({ finishFailed: false });
+    this.api.finishShopping(member.householdId, ids, member.uid).catch((): void => {
+      if (this.#member === member) {
+        this.#store.setState({ finishFailed: true });
+      }
+    });
   };
 
   readonly reset = (): void => {
@@ -66,7 +108,7 @@ export class ShoppingStore {
     this.#unsubscribe = null;
     clearTimeout(this.#answerTimer);
     this.#run += 1;
-    this.#householdId = null;
+    this.#member = null;
     this.#store.setState(initialState);
   };
 
@@ -96,15 +138,15 @@ export class ShoppingStore {
   }
 
   private receive({ documents, fromCache }: RawItems): void {
-    // Порожній кеш — ще не «купувати нічого»: це знає лише сервер.
-    if (fromCache && documents.length === 0 && this.#store.getState().loading) {
+    const items = documents.flatMap(({ id, raw }): Item[] => {
+      const item = this.mapper.toEntity(id, raw);
+      return item && SHOPPING_STATUSES.includes(item.status) ? [item] : [];
+    });
+    // У кеші можуть бути лише позиції «є», поки сервер ще не відповів.
+    if (fromCache && items.length === 0 && this.#store.getState().loading) {
       this.#store.setState({ awaitingServer: true });
       return;
     }
-    const items = documents.flatMap(({ id, raw }): Item[] => {
-      const item = this.mapper.toEntity(id, raw);
-      return item ? [item] : [];
-    });
     this.#store.setState({ items, loading: false, awaitingServer: false, loadFailed: false });
   }
 }

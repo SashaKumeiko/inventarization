@@ -8,12 +8,43 @@ describe("ShoppingStore", (): void => {
     vi.useFakeTimers();
     vi.spyOn(console, "error").mockImplementation((): void => {});
     test = createTestShoppingStore();
-    test.store.start({ householdId: "h1" });
+    test.store.start({ householdId: "h1", uid: "u1" });
   });
 
   afterEach((): void => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("передає відмітку й завершує лише покупки з кошика", (): void => {
+    test.notify({ i1: { ...itemDocument, inCart: true }, i2: itemDocument });
+    test.store.setInCart("i2", true);
+    expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i2", true, "u1");
+    test.store.finishShopping();
+    expect(test.finishShopping).toHaveBeenCalledExactlyOnceWith("h1", ["i1"], "u1");
+  });
+
+  it("відмова відмітки не показує помилки, а наступний знімок повертає дані сервера", async (): Promise<void> => {
+    test.notify({ i1: itemDocument });
+    test.setInCart.mockRejectedValueOnce(new Error("rejected"));
+    test.store.setInCart("i1", true);
+    await vi.advanceTimersByTimeAsync(0);
+    test.notify({ i1: { ...itemDocument, status: "urgent", inCart: false } });
+    expect(test.store.state.getState()).toMatchObject({
+      items: [{ id: "i1", status: "urgent", inCart: false }],
+      finishFailed: false,
+    });
+  });
+
+  it("без відміток пакет не пишеться, а відмова завершення відображається", async (): Promise<void> => {
+    test.notify({ i1: itemDocument });
+    test.store.finishShopping();
+    expect(test.finishShopping).not.toHaveBeenCalled();
+    test.notify({ i1: { ...itemDocument, inCart: true } });
+    test.finishShopping.mockRejectedValueOnce(new Error("rejected"));
+    test.store.finishShopping();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(test.store.state.getState().finishFailed).toBe(true);
   });
 
   it("підписується на домогосподарство й показує позиції без пошкоджених", (): void => {
@@ -26,6 +57,28 @@ describe("ShoppingStore", (): void => {
       items: [{ id: "i1", name: "Порошок", module: "chemicals", status: "low" }],
       loading: false,
     });
+  });
+
+  it("із загальної колекції показує всі «Мало» й «Немає», приховуючи «Є»", (): void => {
+    test.notify({
+      low1: itemDocument,
+      low2: itemDocument,
+      urgent1: { ...itemDocument, status: "urgent" },
+      urgent2: { ...itemDocument, status: "urgent" },
+      ok: { ...itemDocument, status: "ok" },
+    });
+    expect(test.store.state.getState().items.map(({ id }): string => id)).toEqual([
+      "low1", "low2", "urgent1", "urgent2",
+    ]);
+    test.notify({ ok: itemDocument, urgent1: { ...itemDocument, status: "ok" } });
+    expect(test.store.state.getState().items.map(({ id }): string => id)).toEqual(["ok"]);
+  });
+
+  it("кеш лише з позиціями «Є» не означає, що список порожній", (): void => {
+    test.notify({ ok: { ...itemDocument, status: "ok" } }, true);
+    expect(test.store.state.getState()).toMatchObject({ loading: true, awaitingServer: true });
+    test.notify({ urgent: { ...itemDocument, status: "urgent" } });
+    expect(test.store.state.getState().items).toMatchObject([{ id: "urgent", status: "urgent" }]);
   });
 
   it("порожній кеш — ще не порожній список, а порожня відповідь сервера — вже так", (): void => {

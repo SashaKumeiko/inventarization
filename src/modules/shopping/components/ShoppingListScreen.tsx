@@ -45,6 +45,7 @@ export function ShoppingListScreen(): React.JSX.Element {
           </Button>
         </div>
       )}
+      {view.finishError && <p role="alert">{view.finishError}</p>}
       {view.content === "loading" && (
         <output className={styles.message}>
           <Spinner />
@@ -61,19 +62,29 @@ export function ShoppingListScreen(): React.JSX.Element {
         </div>
       )}
       {view.content === "table" && (
-        <ItemTable
-          label={texts.title}
-          nameLabel={texts.nameLabel}
-          statusLabel={texts.statusLabel}
-          categoryLabel={texts.categoryLabel}
-          showStatus={view.settings.showStatus}
-          showCategory={view.settings.showCategory}
-          sortBy={view.settings.sortBy}
-          sortDirection={view.settings.sortDirection}
-          rows={view.rows}
-          onSort={vm.sortBy}
-        />
+        <div className={styles.list}>
+          <div className={styles.actions}>
+            <Button variant="secondary" onClick={vm.markAll}>{view.markAllLabel}</Button>
+          </div>
+          <ItemTable
+            label={texts.title}
+            nameLabel={texts.nameLabel}
+            statusLabel={texts.statusLabel}
+            categoryLabel={texts.categoryLabel}
+            cartLabel={texts.cartLabel}
+            showStatus={view.settings.showStatus}
+            showCategory={view.settings.showCategory}
+            sortBy={view.settings.sortBy}
+            sortDirection={view.settings.sortDirection}
+            rows={view.rows}
+            onSort={vm.sortBy}
+            onToggleCart={vm.toggleCart}
+          />
+        </div>
       )}
+      <Button disabled={view.cartCount === 0} onClick={vm.finishShopping}>
+        {texts.finish(view.cartCount)}
+      </Button>
     </section>
   );
 }

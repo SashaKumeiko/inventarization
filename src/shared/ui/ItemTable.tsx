@@ -11,6 +11,7 @@ interface ItemTableProps {
   nameLabel: string;
   statusLabel: string;
   categoryLabel: string;
+  cartLabel?: string;
   showStatus: boolean;
   showCategory: boolean;
   sortBy: SortColumn;
@@ -24,10 +25,13 @@ interface ItemTableProps {
     toggleLabel?: string;
     categoryLabel: string;
     categoryTone: TagTone;
+    inCart?: boolean;
+    cartToggleLabel?: string;
   }[];
   onSort: (column: SortColumn) => void;
   /** Без обробника плашка статусу — лише показ. */
   onToggleStatus?: (id: string) => void;
+  onToggleCart?: (id: string, inCart: boolean) => void;
 }
 
 /** Таблиця позицій у порядку `rows`: назва і, за потреби, статус і категорія (REQ-CHEM-07). */
@@ -36,6 +40,7 @@ export function ItemTable({
   nameLabel,
   statusLabel,
   categoryLabel,
+  cartLabel,
   showStatus,
   showCategory,
   sortBy,
@@ -43,13 +48,18 @@ export function ItemTable({
   rows,
   onSort,
   onToggleStatus,
+  onToggleCart,
 }: ItemTableProps): React.JSX.Element {
   return (
     <table className={styles.table} aria-label={label}>
       <thead>
         <tr>
+          {onToggleCart && (
+            <th scope="col" className={styles.cartHeader}>{cartLabel}</th>
+          )}
           <SortableHeader
             label={nameLabel}
+            alignStart
             direction={sortBy === "name" ? sortDirection : undefined}
             onSort={(): void => onSort("name")}
           />
@@ -74,6 +84,18 @@ export function ItemTable({
           const status = <Badge tone={row.status}>{row.statusLabel}</Badge>;
           return (
             <tr key={row.id}>
+              {onToggleCart && (
+                <td className={styles.toggleCell}>
+                  <label className={styles.cartTarget}>
+                    <input
+                      type="checkbox"
+                      checked={row.inCart ?? false}
+                      aria-label={row.cartToggleLabel}
+                      onChange={(event): void => onToggleCart(row.id, event.currentTarget.checked)}
+                    />
+                  </label>
+                </td>
+              )}
               <th scope="row">{row.name}</th>
               {showStatus &&
                 (onToggleStatus ? (

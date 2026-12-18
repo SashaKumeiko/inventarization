@@ -21,4 +21,11 @@ describe("ShoppingMapper", (): void => {
   it("пошкоджений документ — null", (): void => {
     expect(mapper.toEntity("i1", { ...itemDocument, status: "empty" })).toBeNull();
   });
+
+  it("позиція зі статусом «Немає» залишається у списку покупок", (): void => {
+    expect(mapper.toEntity("urgent", { ...itemDocument, status: "urgent" })).toMatchObject({
+      id: "urgent",
+      status: "urgent",
+    });
+  });
 });

@@ -19,6 +19,15 @@
 /* Кнопка заголовка сама займає всю висоту рядка. */
 .table thead th {
   padding-block: 0;
+  vertical-align: middle;
+}
+
+.table .cartHeader {
+  padding-block: var(--space-1);
+  text-align: center;
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .table tbody th {
@@ -53,4 +62,19 @@
 /* Сусідні кнопки стоять впритул: рамка фокуса — всередині. */
 .toggle:focus-visible {
   outline-offset: -2px;
+}
+
+.cartTarget {
+  display: grid;
+  place-items: center;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cartTarget input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-accent);
 }

@@ -153,6 +153,8 @@ export function createFakeAppStores(
       {
         subscribe: (): (() => void) => (): void => {},
         waitForPendingWrites: async (): Promise<void> => {},
+        setInCart: async (): Promise<void> => {},
+        finishShopping: async (): Promise<void> => {},
       },
       new ShoppingMapper(),
     ),

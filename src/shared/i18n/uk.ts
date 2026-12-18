@@ -126,6 +126,12 @@ export const uk = {
     },
   },
   shopping: {
+    cartLabel: "У кошику",
+    markAll: "Відмітити всі",
+    unmarkAll: "Зняти всі відмітки",
+    cartToggle: (name: string): string => `У кошику: ${name}`,
+    finish: (count: number): string => `Завершити покупки (${count})`,
+    finishFailed: "Не вдалося завершити покупки. Спробуйте ще раз.",
     title: "Список покупок",
     documentTitle: "Список покупок · Домашні запаси",
     /** Категорія, якої не знає ця версія застосунку. */

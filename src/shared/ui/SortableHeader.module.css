@@ -7,14 +7,15 @@
   color: var(--color-text);
 }
 
-/* Місце для стрілки є завжди й з обох боків: з нею не змінюються ні ширина, ні центр підпису. */
 .button {
-  --arrow-space: 14px;
-
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
   width: 100%;
   min-width: var(--touch-target-min);
   min-height: var(--touch-target-min);
-  padding: 0 var(--arrow-space);
+  padding: 0 var(--space-1);
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
@@ -27,8 +28,12 @@
   touch-action: manipulation;
 }
 
-/* Назва вирівняна ліворуч: місце потрібне лише після підпису. */
-.header:first-child .button {
+.header[data-align="start"] {
+  text-align: left;
+}
+
+.header[data-align="start"] .button {
+  justify-content: flex-start;
   padding-left: 0;
 }
 
@@ -40,10 +45,8 @@
   outline-offset: -2px;
 }
 
-/* Від'ємний відступ гасить ширину: підпис не зсувається. */
 .arrow {
-  width: var(--arrow-space);
-  height: var(--arrow-space);
-  margin-right: calc(-1 * var(--arrow-space));
-  vertical-align: text-bottom;
+  flex: none;
+  width: 14px;
+  height: 14px;
 }
