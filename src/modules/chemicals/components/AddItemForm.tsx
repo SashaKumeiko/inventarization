@@ -9,26 +9,27 @@ interface AddItemFormProps extends Pick<
   ChemicalsListView,
   "texts" | "nameMaxLength" | "categories"
 > {
-  /** Помилка збереження попередньої позиції. */
-  error: string | null;
   nameRef: React.RefObject<HTMLInputElement | null>;
   /** Повертає текст помилки або `null`, якщо позицію додано. */
   onAdd: (name: string, category: ChemicalCategory) => string | null;
+  onClose: () => void;
 }
 
-/** Швидке додавання: після збереження поле порожнє й у фокусі, категорія лишається вибраною. */
+/**
+ * Швидке додавання в панелі: після збереження поле порожнє й у фокусі, категорія лишається
+ * вибраною, тож можна додати кілька позицій поспіль. Панель закриває «Готово».
+ */
 export function AddItemForm({
   texts,
   nameMaxLength,
   categories,
-  error,
   nameRef,
   onAdd,
+  onClose,
 }: AddItemFormProps): React.JSX.Element {
   const [name, setName] = useState("");
   const [category, setCategory] = useState<ChemicalCategory>("laundry");
   const [validationError, setValidationError] = useState<string | null>(null);
-  const message = validationError ?? error;
 
   return (
     <form
@@ -77,11 +78,14 @@ export function AddItemForm({
         <ChevronDown className={styles.chevron} aria-hidden />
       </span>
       <Button type="submit">{texts.add}</Button>
-      {message && (
+      {validationError && (
         <p className={styles.error} role="alert">
-          {message}
+          {validationError}
         </p>
       )}
+      <Button variant="secondary" className={styles.done} onClick={onClose}>
+        {texts.addDone}
+      </Button>
     </form>
   );
 }

@@ -3,34 +3,10 @@
   padding: var(--space-2);
 }
 
-/* Панель притиснута до низу екрана; вміст стоїть над домашнім індикатором (REQ-IOS-01). */
-.panel {
-  width: 100%;
-  max-width: 480px;
-  margin: auto auto 0;
-  padding: var(--space-4) max(var(--space-4), env(safe-area-inset-right))
-    max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
-  border: 1px solid var(--color-border);
-  border-bottom: none;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background: var(--color-surface);
-  color: var(--color-text);
-  overscroll-behavior: contain;
-}
-
-.panel::backdrop {
-  background: rgb(0 0 0 / 50%);
-}
-
 .form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.title {
-  margin: 0;
-  font-size: 1.125rem;
 }
 
 .group {

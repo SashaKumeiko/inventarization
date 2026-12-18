@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { ViewModelContainerContext } from "../../../../shared/viewmodel/ViewModelContainer.ts";
 import {
@@ -7,6 +7,15 @@ import {
   itemDocument,
 } from "../../viewmodels/__tests__/testChemicalsList.ts";
 import { ChemicalsListScreen } from "../ChemicalsListScreen.tsx";
+
+// jsdom не вміє <dialog>: відкриття й закриття — лише властивість open.
+function showModal(this: HTMLDialogElement): void {
+  this.open = true;
+}
+
+function close(this: HTMLDialogElement): void {
+  this.open = false;
+}
 
 function renderScreen(): ReturnType<typeof createTestChemicalsList> {
   const test = createTestChemicalsList();
@@ -19,13 +28,21 @@ function renderScreen(): ReturnType<typeof createTestChemicalsList> {
 }
 
 describe("ChemicalsListScreen", (): void => {
+  beforeAll((): void => {
+    HTMLDialogElement.prototype.showModal = showModal;
+    HTMLDialogElement.prototype.close = close;
+  });
+
   afterEach((): void => {
     localStorage.clear();
   });
 
-  it("додає позицію ще під час завантаження: поле порожнє й у фокусі", (): void => {
+  it("«+» відкриває панель; позиція додається ще під час завантаження, поле порожнє й у фокусі", (): void => {
     const { add } = renderScreen();
     screen.getByText(uk.chemicals.loading);
+    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addOpen }));
+    const panel = screen.getByRole("dialog", { name: uk.chemicals.addOpen });
+    expect(panel).toHaveProperty("open", true);
     const name = screen.getByRole<HTMLInputElement>("textbox", { name: uk.itemTable.nameLabel });
 
     fireEvent.change(name, { target: { value: "Мило" } });
@@ -35,14 +52,17 @@ describe("ChemicalsListScreen", (): void => {
     expect(add.mock.calls[0]?.[1]).toMatchObject({ name: "Мило", category: "bathroom" });
     expect(name.value).toBe("");
     expect(document.activeElement).toBe(name);
+
+    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addDone }));
+    expect(panel).toHaveProperty("open", false);
   });
 
-  it("порожній стан веде до поля назви, а з першою позицією з'являється таблиця", (): void => {
+  it("порожній стан відкриває панель додавання, а з першою позицією з'являється таблиця", (): void => {
     const { notify } = renderScreen();
     act((): void => notify({}));
 
     fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addFirst }));
-    expect(document.activeElement).toBe(screen.getByRole("textbox"));
+    expect(screen.getByRole("dialog", { name: uk.chemicals.addOpen })).toHaveProperty("open", true);
 
     act((): void => notify({ i1: itemDocument }));
     screen.getByRole("table", { name: uk.chemicals.title });

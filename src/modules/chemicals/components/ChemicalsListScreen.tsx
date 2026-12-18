@@ -1,8 +1,9 @@
-import { ArrowUpDown } from "lucide-react";
+import { ArrowUpDown, Plus } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "../../../shared/ui/Button.tsx";
 import { ItemTable } from "../../../shared/ui/ItemTable.tsx";
 import { SettingsOption } from "../../../shared/ui/SettingsOption.tsx";
+import { Sheet } from "../../../shared/ui/Sheet.tsx";
 import { Spinner } from "../../../shared/ui/Spinner.tsx";
 import screen from "../../../shared/ui/standaloneScreen.module.css";
 import { TableSettings } from "../../../shared/ui/TableSettings.tsx";
@@ -11,10 +12,12 @@ import { ChemicalsListViewModel } from "../viewmodels/ChemicalsListViewModel.ts"
 import { AddItemForm } from "./AddItemForm.tsx";
 import styles from "./ChemicalsListScreen.module.css";
 
-/** Екран «Побутова хімія» (`/chemicals`): швидке додавання і таблиця позицій. */
+/** Екран «Побутова хімія» (`/chemicals`): таблиця позицій і «+» — панель швидкого додавання. */
 export function ChemicalsListScreen(): React.JSX.Element {
   const [view, vm] = useViewModel(ChemicalsListViewModel);
   const nameRef = useRef<HTMLInputElement>(null);
+  const addRef = useRef<HTMLDialogElement>(null);
+  const openAdd = (): void => addRef.current?.showModal();
   const { texts } = view;
 
   return (
@@ -28,6 +31,15 @@ export function ChemicalsListScreen(): React.JSX.Element {
             {texts.sort}
           </Button>
         )}
+        <Button
+          variant="secondary"
+          className={styles.iconButton}
+          aria-label={texts.addOpen}
+          aria-haspopup="dialog"
+          onClick={openAdd}
+        >
+          <Plus aria-hidden="true" />
+        </Button>
         <TableSettings
           openLabel={texts.settingsOpen}
           title={texts.settingsTitle}
@@ -43,14 +55,16 @@ export function ChemicalsListScreen(): React.JSX.Element {
           />
         </TableSettings>
       </header>
-      <AddItemForm
-        texts={texts}
-        nameMaxLength={view.nameMaxLength}
-        categories={view.categories}
-        error={view.addError}
-        nameRef={nameRef}
-        onAdd={vm.add}
-      />
+      <Sheet ref={addRef} title={texts.addOpen}>
+        <AddItemForm
+          texts={texts}
+          nameMaxLength={view.nameMaxLength}
+          categories={view.categories}
+          nameRef={nameRef}
+          onAdd={vm.add}
+          onClose={(): void => addRef.current?.close()}
+        />
+      </Sheet>
       {view.loadError && (
         <div className={styles.message} role="alert">
           <p>{view.loadError}</p>
@@ -71,11 +85,16 @@ export function ChemicalsListScreen(): React.JSX.Element {
       {view.content === "empty" && (
         <div className={styles.message}>
           <p>{texts.emptyMessage}</p>
-          <Button onClick={(): void => nameRef.current?.focus()}>{texts.addFirst}</Button>
+          <Button onClick={openAdd}>{texts.addFirst}</Button>
         </div>
       )}
+      {view.addError && (
+        <p className={styles.alert} role="alert">
+          {view.addError}
+        </p>
+      )}
       {view.statusError && (
-        <p className={styles.statusError} role="alert">
+        <p className={styles.alert} role="alert">
           {view.statusError}
         </p>
       )}

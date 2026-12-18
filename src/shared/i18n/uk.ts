@@ -96,6 +96,8 @@ export const uk = {
     documentTitle: "Побутова хімія · Домашні запаси",
     namePlaceholder: "Нова позиція",
     add: "Додати",
+    addOpen: "Додати позицію",
+    addDone: "Готово",
     nameRequired: "Введіть назву.",
     nameTooLong: "Назва має містити не більше 80 символів.",
     addFailed: (name: string): string => `Не вдалося зберегти «${name}». Додайте ще раз.`,

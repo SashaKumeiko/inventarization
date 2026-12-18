@@ -40,7 +40,8 @@
 }
 
 .name,
-.error {
+.error,
+.done {
   grid-column: 1 / -1;
 }
 

@@ -14,7 +14,7 @@
   min-height: 3.125rem;
 }
 
-/* Менша за звичайну: на 360px поруч стоять «Сортувати» й шестерня. */
+/* Менша за звичайну: на 360px поруч стоять «Сортувати», «+» і шестерня. */
 .title {
   flex: 1;
   font-size: 1.25rem;
@@ -25,6 +25,11 @@
   gap: var(--space-1);
   padding: var(--space-2);
   font-size: var(--font-size-small);
+}
+
+.iconButton {
+  flex-shrink: 0;
+  padding: var(--space-2);
 }
 
 .sortIcon {
@@ -48,7 +53,7 @@
 }
 
 /* Липне під шапкою: відмову видно й тоді, коли список прокручено. */
-.statusError {
+.alert {
   position: sticky;
   top: calc(var(--header-height) + env(safe-area-inset-top));
   margin: 0;
