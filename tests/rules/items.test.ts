@@ -3,7 +3,11 @@ import { deleteField, type FieldValue } from "firebase/firestore";
 import { beforeEach, describe, it } from "vitest";
 // oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
 import { CHEMICAL_CATEGORIES } from "../../src/modules/chemicals/consts/categories.ts";
-import { ITEM_NAME_MAX_LENGTH } from "../../src/shared/consts/item.ts";
+// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
+import { GROCERY_CATEGORIES } from "../../src/modules/groceries/consts/categories.ts";
+// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
+import { PHARMACY_CATEGORIES } from "../../src/modules/pharmacy/consts/categories.ts";
+import { ITEM_NAME_MAX_LENGTH, MODULE_IDS } from "../../src/shared/consts/item.ts";
 import { STATUSES } from "../../src/shared/consts/status.ts";
 import { db, household, past, seed, setupTestEnv, stamp } from "./helpers.ts";
 
@@ -92,8 +96,28 @@ describe("items: створення", (): void => {
     await assertFails(create({ ...newItem("alice"), status: 1 }));
   });
 
+  it.each(MODULE_IDS)("модуль %s дозволений", async (module): Promise<void> => {
+    await assertSucceeds(create({ ...newItem("alice"), module, category: "other" }));
+  });
+
+  it.each(PHARMACY_CATEGORIES)(
+    "категорія %s з PHARMACY_CATEGORIES дозволена",
+    async (category): Promise<void> => {
+      await assertSucceeds(create({ ...newItem("alice"), module: "pharmacy", category }));
+    },
+  );
+
+  it.each(GROCERY_CATEGORIES)(
+    "категорія %s з GROCERY_CATEGORIES дозволена",
+    async (category): Promise<void> => {
+      await assertSucceeds(create({ ...newItem("alice"), module: "groceries", category }));
+    },
+  );
+
   it("module — лише дозволений, категорія — з переліку модуля", async (): Promise<void> => {
-    await assertFails(create({ ...newItem("alice"), module: "pharmacy" }));
+    await assertFails(create({ ...newItem("alice"), module: "maintenance" }));
+    await assertFails(create({ ...newItem("alice"), module: "pharmacy", category: "laundry" }));
+    await assertFails(create({ ...newItem("alice"), module: "groceries", category: "pain" }));
     await assertFails(create({ ...newItem("alice"), category: "garage" }));
     await assertFails(create({ ...newItem("alice"), category: "" }));
   });
@@ -113,9 +137,25 @@ describe("items: створення", (): void => {
   });
 
   it("не можна додати зайве поле чи пропустити обов'язкове", async (): Promise<void> => {
-    await assertFails(create({ ...newItem("alice"), quantity: 2 }));
+    await assertFails(create({ ...newItem("alice"), note: "Зайве" }));
     const { category: _, ...withoutCategory } = newItem("alice");
     await assertFails(create(withoutCategory));
+  });
+
+  it("quantity і shoppingQuantity — необов'язкові, null або невід'ємне число", async (): Promise<void> => {
+    await assertSucceeds(create({ ...newItem("alice"), quantity: null, shoppingQuantity: 0 }));
+    await assertSucceeds(
+      create({ ...newItem("alice"), quantity: 2.5, shoppingQuantity: 1.5, status: "low" }),
+    );
+    await assertSucceeds(
+      create({ ...newItem("alice"), quantity: 0, shoppingQuantity: null, status: "ok" }),
+    );
+    await assertFails(create({ ...newItem("alice"), quantity: -1 }));
+    await assertFails(create({ ...newItem("alice"), shoppingQuantity: -0.5 }));
+    await assertFails(create({ ...newItem("alice"), quantity: "2" }));
+    await assertFails(create({ ...newItem("alice"), shoppingQuantity: "1" }));
+    await assertFails(create({ ...newItem("alice"), quantity: 1_000_000_001 }));
+    await assertFails(create({ ...newItem("alice"), shoppingQuantity: 1_000_000_001 }));
   });
 });
 
@@ -165,10 +205,16 @@ describe("items: відмітка «у кошику»", (): void => {
 });
 
 describe("items: оновлення і видалення", (): void => {
-  it("учасник оновлює лише змінені поля: статус, назву чи категорію", async (): Promise<void> => {
+  it("учасник оновлює лише змінені поля: статус, назву, категорію чи кількість", async (): Promise<void> => {
     await assertSucceeds(ref().update({ status: "urgent", ...stamp("alice") }));
     await assertSucceeds(ref().update({ name: "Гель для прання", ...stamp("alice") }));
     await assertSucceeds(ref().update({ category: "bathroom", ...stamp("alice") }));
+    await assertSucceeds(ref().update({ quantity: 3, shoppingQuantity: 2, ...stamp("alice") }));
+    await assertSucceeds(ref().update({ quantity: null, shoppingQuantity: 0, ...stamp("alice") }));
+  });
+
+  it("не можна змінити module під час оновлення", async (): Promise<void> => {
+    await assertFails(ref().update({ module: "pharmacy", category: "other", ...stamp("alice") }));
   });
 
   it("оновлення без updatedBy = автор і серверного часу заборонене", async (): Promise<void> => {
@@ -176,10 +222,13 @@ describe("items: оновлення і видалення", (): void => {
     await assertFails(ref().update({ status: "low", ...stamp("bob") }));
   });
 
-  it("оновлення не псує документ: статус, назва, зайве чи видалене поле", async (): Promise<void> => {
+  it("оновлення не псує документ: статус, назва, кількість, зайве чи видалене поле", async (): Promise<void> => {
     await assertFails(ref().update({ status: "empty", ...stamp("alice") }));
     await assertFails(ref().update({ name: "", ...stamp("alice") }));
     await assertFails(ref().update({ category: "garage", ...stamp("alice") }));
+    await assertFails(ref().update({ quantity: -1, ...stamp("alice") }));
+    await assertFails(ref().update({ shoppingQuantity: -1, ...stamp("alice") }));
+    await assertFails(ref().update({ quantity: "many", ...stamp("alice") }));
     await assertFails(ref().update({ note: "Знижка", ...stamp("alice") }));
     await assertFails(ref().update({ category: deleteField(), ...stamp("alice") }));
   });
@@ -189,8 +238,9 @@ describe("items: оновлення і видалення", (): void => {
     await assertFails(db().doc(itemPath).update({ status: "urgent" }));
   });
 
-  it("видалення поки заборонене навіть учаснику (додасть CHEM-08)", async (): Promise<void> => {
-    await assertFails(ref().delete());
+  it("лише учасник домогосподарства видаляє позицію", async (): Promise<void> => {
     await assertFails(ref("bob").delete());
+    await assertFails(db().doc(itemPath).delete());
+    await assertSucceeds(ref().delete());
   });
 });
