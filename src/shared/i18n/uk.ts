@@ -147,6 +147,7 @@ export const uk = {
       dressings: "Перев’язувальні",
       allergy: "Від алергії",
       stomach: "Шлунок",
+      skin: "Для шкіри",
       vitamins: "Вітаміни",
       other: "Інше",
     },

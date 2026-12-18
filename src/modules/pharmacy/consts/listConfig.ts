@@ -15,8 +15,8 @@ export const PHARMACY_LIST_CONFIG: InventoryListConfig<PharmacyCategory> = {
     dressings: "violet",
     allergy: "violet",
     stomach: "blue",
+    skin: "pink",
     vitamins: "cyan",
     other: "neutral",
   },
 };
-
