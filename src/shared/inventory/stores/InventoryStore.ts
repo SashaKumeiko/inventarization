@@ -104,12 +104,16 @@ export class InventoryStore<Item extends InventoryItem, Category extends string>
     if (this.#store.getState().rejectedStatusId === id) {
       this.#store.setState({ rejectedStatusId: null });
     }
-    this.api.setStatus(member.householdId, id, status, member.uid).catch((error: unknown): void => {
-      console.error(error);
-      if (this.#member === member) {
-        this.#store.setState({ rejectedStatusId: id });
-      }
-    });
+    const item = this.#store.getState().items.find((known): boolean => known.id === id);
+    const resetQuantity = status === "urgent" && item?.quantity != null;
+    this.api
+      .setStatus(member.householdId, id, status, member.uid, ...(resetQuantity ? [true] : []))
+      .catch((error: unknown): void => {
+        console.error(error);
+        if (this.#member === member) {
+          this.#store.setState({ rejectedStatusId: id });
+        }
+      });
   };
 
   readonly updateItem = (id: string, changes: ItemChanges): void => {

@@ -12,6 +12,7 @@ export class ShoppingListSettingsStore {
       (): ShoppingListSettings => ({
         showStatus: true,
         showCategory: true,
+        showQuantity: false,
         sortBy: "status",
         sortDirection: "ascending",
       }),

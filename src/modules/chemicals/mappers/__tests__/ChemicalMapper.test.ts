@@ -18,6 +18,8 @@ describe("ChemicalMapper.toEntity", (): void => {
     expect(mapper.toEntity("i1", { ...itemDocument, ...newItem, inCart: true })).toEqual({
       id: "i1",
       ...newItem,
+      quantity: null,
+      shoppingQuantity: 0,
       inCart: true,
       updatedAt: itemDocument.updatedAt.toDate(),
     });
@@ -38,6 +40,12 @@ describe("ChemicalMapper.toEntity", (): void => {
 
 describe("ChemicalMapper.toDto", (): void => {
   it("пише поля нової позиції з module «chemicals», не в кошику, без updatedAt (його ставить api)", (): void => {
-    expect(mapper.toDto(newItem)).toEqual({ ...newItem, module: "chemicals", inCart: false });
+    expect(mapper.toDto(newItem)).toEqual({
+      ...newItem,
+      module: "chemicals",
+      inCart: false,
+      quantity: null,
+      shoppingQuantity: 0,
+    });
   });
 });

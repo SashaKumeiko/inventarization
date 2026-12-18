@@ -1,3 +1,4 @@
+import { uk } from "../../../shared/i18n/uk.ts";
 import { ItemEditorSheet } from "../../../shared/ui/ItemEditorSheet.tsx";
 import { Button } from "../../../shared/ui/Button.tsx";
 import { ItemTable } from "../../../shared/ui/ItemTable.tsx";
@@ -26,6 +27,11 @@ export function ShoppingListScreen(): React.JSX.Element {
           doneLabel={texts.settingsDone}
         >
           <SettingsOption label={texts.nameLabel} checked disabled />
+          <SettingsOption
+            label={uk.itemTable.quantityLabel}
+            checked={view.settings.showQuantity}
+            onChange={vm.toggleQuantityColumn}
+          />
           <SettingsOption
             label={texts.statusLabel}
             checked={view.settings.showStatus}
@@ -86,6 +92,8 @@ export function ShoppingListScreen(): React.JSX.Element {
             categoryLabel={texts.categoryLabel}
             cartLabel={texts.cartLabel}
             showStatus={view.settings.showStatus}
+            showQuantity={view.settings.showQuantity}
+            quantityLabel={uk.itemTable.quantityLabel}
             showCategory={view.settings.showCategory}
             sortBy={view.settings.sortBy}
             sortDirection={view.settings.sortDirection}
@@ -93,6 +101,7 @@ export function ShoppingListScreen(): React.JSX.Element {
             onSort={vm.sortBy}
             onOpenItem={vm.openItem}
             onToggleCart={vm.toggleCart}
+            onSaveQuantity={vm.saveQuantity}
           />
         </div>
       )}

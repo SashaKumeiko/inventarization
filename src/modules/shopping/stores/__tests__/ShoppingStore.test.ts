@@ -21,7 +21,11 @@ describe("ShoppingStore", (): void => {
     test.store.setInCart("i2", true);
     expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i2", true, "u1");
     test.store.finishShopping();
-    expect(test.finishShopping).toHaveBeenCalledExactlyOnceWith("h1", ["i1"], "u1");
+    expect(test.finishShopping).toHaveBeenCalledExactlyOnceWith(
+      "h1",
+      [{ id: "i1", quantity: 0 }],
+      "u1",
+    );
   });
 
   it("відмова відмітки не показує помилки, а наступний знімок повертає дані сервера", async (): Promise<void> => {
@@ -68,7 +72,10 @@ describe("ShoppingStore", (): void => {
       ok: { ...itemDocument, status: "ok" },
     });
     expect(test.store.state.getState().items.map(({ id }): string => id)).toEqual([
-      "low1", "low2", "urgent1", "urgent2",
+      "low1",
+      "low2",
+      "urgent1",
+      "urgent2",
     ]);
     test.notify({ ok: itemDocument, urgent1: { ...itemDocument, status: "ok" } });
     expect(test.store.state.getState().items.map(({ id }): string => id)).toEqual(["ok"]);

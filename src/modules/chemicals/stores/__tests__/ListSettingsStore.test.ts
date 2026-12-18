@@ -11,6 +11,7 @@ describe("ListSettingsStore", (): void => {
 
     expect(new ListSettingsStore().state.getState()).toEqual({
       showCategory: true,
+      showQuantity: false,
       sortBy: "name",
       sortDirection: "descending",
     });
@@ -24,6 +25,7 @@ describe("ListSettingsStore", (): void => {
 
     expect(new ListSettingsStore().state.getState()).toEqual({
       showCategory: false,
+      showQuantity: false,
       sortBy: "category",
       sortDirection: "ascending",
     });
@@ -34,6 +36,7 @@ describe("ListSettingsStore", (): void => {
 
     expect(new ListSettingsStore().state.getState()).toEqual({
       showCategory: true,
+      showQuantity: false,
       sortBy: "status",
       sortDirection: "ascending",
     });

@@ -13,6 +13,7 @@ export function createItemEditorView(
     name: item.name,
     category: item.category,
     status: item.status,
+    quantity: item.quantity,
     categories,
     statuses: STATUSES.map((value): ItemEditorView["statuses"][number] => ({
       value,

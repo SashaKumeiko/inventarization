@@ -14,6 +14,10 @@ export const ItemSchema = Schema.Struct({
   module: Schema.Literals(MODULE_IDS),
   category: Schema.String,
   status: Schema.Literals(STATUSES),
+  quantity: Schema.NullOr(Schema.Number).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  shoppingQuantity: Schema.NullOr(Schema.Number).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(0)),
+  ),
   inCart: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   updatedAt: TimestampToDate,
   updatedBy: Schema.String,

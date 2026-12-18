@@ -31,6 +31,12 @@ describe("ChemicalsStore", (): void => {
     vi.restoreAllMocks();
   });
 
+  it("обнуляє задану кількість при перемиканні на «Немає»", (): void => {
+    test.notify({ i1: { ...itemDocument, status: "low", quantity: 2.5 } });
+    test.store.setStatus("i1", "urgent");
+    expect(test.setStatus).toHaveBeenCalledWith("h1", "i1", "urgent", "u1", true);
+  });
+
   it("підписується на домогосподарство й показує позиції без пошкоджених", (): void => {
     expect(test.subscribe.mock.calls[0]?.[0]).toBe("h1");
     expect(test.store.state.getState()).toMatchObject({ items: [], loading: true });
@@ -131,6 +137,8 @@ describe("ChemicalsStore", (): void => {
       category: "bathroom",
       status: "ok",
       inCart: false,
+      quantity: null,
+      shoppingQuantity: 0,
       updatedBy: "u1",
     });
   });

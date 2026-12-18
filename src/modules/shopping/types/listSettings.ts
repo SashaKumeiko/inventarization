@@ -4,6 +4,7 @@ import type { SortColumn, SortDirection } from "../../../shared/types/tableSort.
 export interface ShoppingListSettings {
   showStatus: boolean;
   showCategory: boolean;
+  showQuantity: boolean;
   sortBy: SortColumn;
   sortDirection: SortDirection;
 }

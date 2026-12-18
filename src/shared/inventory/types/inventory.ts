@@ -5,6 +5,7 @@ import type { Status } from "../../types/status.ts";
 
 export interface InventoryItem {
   id: string;
+  quantity: number | null;
 }
 
 export interface NewInventoryItem<Category extends string> {
@@ -23,7 +24,13 @@ export interface InventoryApi {
   ) => Promise<void>;
   deleteItem: (householdId: string, id: string) => Promise<void>;
   add: (householdId: string, item: NewItemDto) => Promise<void>;
-  setStatus: (householdId: string, id: string, status: Status, updatedBy: string) => Promise<void>;
+  setStatus: (
+    householdId: string,
+    id: string,
+    status: Status,
+    updatedBy: string,
+    resetQuantity?: boolean,
+  ) => Promise<void>;
   subscribe: (
     householdId: string,
     onChange: (snapshot: RawItems) => void,

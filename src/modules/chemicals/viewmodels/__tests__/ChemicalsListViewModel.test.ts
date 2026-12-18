@@ -27,12 +27,12 @@ describe("ChemicalsListViewModel", (): void => {
       category: "bathroom",
       status: "low",
     });
-    expect(test.vm.saveItem({ name: " ", category: "bathroom", status: "low" })).toBe(
+    expect(test.vm.saveItem({ name: " ", category: "bathroom", status: "low", quantity: "" })).toBe(
       uk.chemicals.nameRequired,
     );
     expect(test.vm.getSnapshot().editor).not.toBeNull();
     expect(
-      test.vm.saveItem({ name: "  Нове мило  ", category: "kitchen", status: "low" }),
+      test.vm.saveItem({ name: "  Нове мило  ", category: "kitchen", status: "low", quantity: "" }),
     ).toBeNull();
     expect(test.updateItem).toHaveBeenCalledWith(
       "h1",
@@ -41,6 +41,19 @@ describe("ChemicalsListViewModel", (): void => {
       "u1",
     );
     expect(test.vm.getSnapshot().editor).toBeNull();
+  });
+
+  it("показує колонку за запитом і зберігає дробову кількість", (): void => {
+    test.notify({ i1: { ...itemDocument, status: "low", quantity: 2.5 } });
+    expect(test.vm.getSnapshot().settings.showQuantity).toBe(false);
+    test.vm.toggleQuantity();
+    expect(test.vm.getSnapshot().settings.showQuantity).toBe(true);
+    expect(test.vm.getSnapshot().rows[0]?.quantityLabel).toBe("2,5");
+    test.vm.openItem("i1");
+    expect(
+      test.vm.saveItem({ name: "Порошок", category: "laundry", status: "low", quantity: "0,5" }),
+    ).toBeNull();
+    expect(test.updateItem).toHaveBeenCalledWith("h1", "i1", { quantity: 0.5 }, "u1");
   });
 
   it("видаляє вибрану позицію й закриває картку", (): void => {
@@ -69,6 +82,8 @@ describe("ChemicalsListViewModel", (): void => {
         name: "Губки",
         status: "urgent",
         statusLabel: "Немає",
+        quantity: null,
+        quantityLabel: "—",
         toggleLabel: "Губки: Немає. Змінити на «Є»",
         categoryLabel: "Кухня",
         categoryTone: "violet",
@@ -130,6 +145,7 @@ describe("ChemicalsListViewModel", (): void => {
       test.vm.toggleCategory();
       expect(test.vm.getSnapshot().settings).toEqual({
         showCategory: false,
+        showQuantity: false,
         sortBy: "status",
         sortDirection: "ascending",
       });
@@ -138,6 +154,7 @@ describe("ChemicalsListViewModel", (): void => {
       test.vm.toggleCategory();
       expect(test.vm.getSnapshot().settings).toEqual({
         showCategory: true,
+        showQuantity: false,
         sortBy: "category",
         sortDirection: "descending",
       });

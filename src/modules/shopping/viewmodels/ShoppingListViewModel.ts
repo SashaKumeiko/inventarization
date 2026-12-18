@@ -1,3 +1,5 @@
+import { formatQuantity, parseQuantity } from "../../../shared/utils/quantity.ts";
+import type { ItemEditorInput } from "../../../shared/types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
 import type { ItemEditorValues } from "../../../shared/types/itemChanges.ts";
@@ -25,6 +27,8 @@ interface ShoppingRow {
   id: string;
   name: string;
   status: Status;
+  quantity: number | null;
+  quantityLabel: string;
   statusLabel: string;
   categoryLabel: string;
   categoryTone: TagTone;
@@ -132,7 +136,12 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     if (item) {
       this.selection.setState({
         id,
-        original: { name: item.name, category: item.category, status: item.status },
+        original: {
+          name: item.name,
+          category: item.category,
+          status: item.status,
+          quantity: item.quantity,
+        },
       });
     }
   };
@@ -141,11 +150,15 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     this.selection.setState({ id: null, original: null });
   };
 
-  readonly saveItem = (values: ItemEditorValues): string | null => {
+  readonly saveItem = (values: ItemEditorInput): string | null => {
     const item = this.store.state
       .getState()
       .items.find((known): boolean => known.id === this.selection.getState().id);
     const name = values.name.trim();
+    const quantity = parseQuantity(values.quantity);
+    if (quantity === undefined) {
+      return uk.itemEditor.quantityInvalid;
+    }
     if (!name) {
       return uk.chemicals.nameRequired;
     }
@@ -158,7 +171,11 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     ) {
       this.store.updateItem(
         item.id,
-        changedItemFields(this.selection.getState().original ?? item, { ...values, name }),
+        changedItemFields(this.selection.getState().original ?? item, {
+          ...values,
+          name,
+          quantity,
+        }),
       );
     }
     this.closeItem();
@@ -207,6 +224,23 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     this.settingsStore.update({ showCategory: !this.settingsStore.state.getState().showCategory });
   };
 
+  readonly toggleQuantityColumn = (): void => {
+    this.settingsStore.update({ showQuantity: !this.settingsStore.state.getState().showQuantity });
+  };
+
+  readonly saveQuantity = (id: string, value: string): string | null => {
+    const quantity = parseQuantity(value);
+    if (quantity === undefined) {
+      return uk.itemEditor.quantityInvalid;
+    }
+    const item = this.store.state.getState().items.find((known): boolean => known.id === id);
+    if (item && item.shoppingQuantity !== (quantity ?? 0)) {
+      const shoppingQuantity = quantity ?? 0;
+      this.store.updateItem(id, { shoppingQuantity, inCart: shoppingQuantity > 0 });
+    }
+    return null;
+  };
+
   /** Інший стовпець — у типовому напрямку, той самий — у зворотному. */
   readonly sortBy = (column: SortColumn): void => {
     const { sortBy, sortDirection } = this.getSnapshot().settings;
@@ -226,12 +260,14 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     return hidden ? { ...settings, sortBy: "status", sortDirection: "ascending" } : settings;
   }
 
-  private row({ id, name, status, module, category, inCart }: Item): ShoppingRow {
+  private row({ id, name, status, module, category, inCart, shoppingQuantity }: Item): ShoppingRow {
     const labels: Partial<Record<string, string>> = uk.categories[module];
     return {
       id,
       name,
       inCart,
+      quantity: shoppingQuantity,
+      quantityLabel: formatQuantity(shoppingQuantity),
       cartToggleLabel: uk.shopping.cartToggle(name),
       status,
       statusLabel: uk.statuses[status],

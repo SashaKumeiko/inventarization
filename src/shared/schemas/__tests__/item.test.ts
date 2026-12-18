@@ -9,6 +9,8 @@ const fields = {
   module: "chemicals",
   category: "laundry",
   status: "low",
+  quantity: null,
+  shoppingQuantity: 0,
   inCart: true,
   updatedBy: "alice",
 } as const;
@@ -18,7 +20,11 @@ const decode = Schema.decodeUnknownSync(ItemSchema);
 
 describe("ItemSchema", (): void => {
   it("декодує документ у поля Item з Date замість Timestamp і відкидає невідомі поля", (): void => {
-    expect(decode({ ...doc, quantity: 3 })).toEqual({ ...fields, updatedAt });
+    expect(decode({ ...doc, quantity: 3, extra: true })).toEqual({
+      ...fields,
+      quantity: 3,
+      updatedAt,
+    });
   });
 
   it.each([
@@ -42,8 +48,12 @@ describe("ItemSchema", (): void => {
     expect(decode(withoutInCart)).toEqual({ ...fields, inCart: false, updatedAt });
   });
 
+  it("старий документ без кількості покупок має лічильник 0", (): void => {
+    const { shoppingQuantity: _, ...legacy } = doc;
+    expect(decode({ ...legacy, quantity: 5 })).toMatchObject({ quantity: 5, shoppingQuantity: 0 });
+  });
+
   it("кодує поля назад у документ з Timestamp", (): void => {
     expect(Schema.encodeSync(ItemSchema)({ ...fields, updatedAt })).toEqual(doc);
   });
 });
-

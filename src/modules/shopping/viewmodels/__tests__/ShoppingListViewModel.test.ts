@@ -37,6 +37,51 @@ describe("ShoppingListViewModel", (): void => {
     localStorage.clear();
   });
 
+  it("зберігає кількість із таблиці, перевіряє значення та дозволяє очистити", (): void => {
+    test.notify({ i1: { ...itemDocument, status: "low", quantity: 2 } });
+    expect(vm.saveQuantity("i1", "-1")).toBe(uk.itemEditor.quantityInvalid);
+    expect(test.updateItem).not.toHaveBeenCalled();
+    expect(vm.saveQuantity("i1", "0,5")).toBeNull();
+    expect(test.updateItem).toHaveBeenCalledWith(
+      "h1",
+      "i1",
+      { shoppingQuantity: 0.5, inCart: true },
+      "u1",
+    );
+    test.notify({ i1: { ...itemDocument, status: "low", quantity: 2, shoppingQuantity: 0.5 } });
+    expect(vm.saveQuantity("i1", "")).toBeNull();
+    expect(test.updateItem).toHaveBeenCalledWith(
+      "h1",
+      "i1",
+      { shoppingQuantity: 0, inCart: false },
+      "u1",
+    );
+  });
+
+  it("рахує покупки кожної позиції окремо від запасу", (): void => {
+    test.notify({
+      i1: { ...itemDocument, quantity: 12, shoppingQuantity: 2 },
+      i2: { ...itemDocument, quantity: 7 },
+    });
+    expect(vm.getSnapshot().rows.find((row): boolean => row.id === "i1")?.quantity).toBe(2);
+    expect(vm.getSnapshot().rows.find((row): boolean => row.id === "i2")?.quantity).toBe(0);
+    vm.saveQuantity("i1", "3");
+    vm.saveQuantity("i2", "1");
+    expect(test.updateItem).toHaveBeenCalledTimes(2);
+    expect(test.updateItem).toHaveBeenCalledWith(
+      "h1",
+      "i1",
+      { shoppingQuantity: 3, inCart: true },
+      "u1",
+    );
+    expect(test.updateItem).toHaveBeenCalledWith(
+      "h1",
+      "i2",
+      { shoppingQuantity: 1, inCart: true },
+      "u1",
+    );
+  });
+
   it("редагує позицію з її власними категоріями та статусом", (): void => {
     test.notify({ i1: { ...itemDocument, name: "Мило", category: "bathroom", status: "low" } });
     vm.openItem("i1");
@@ -44,7 +89,7 @@ describe("ShoppingListViewModel", (): void => {
       value: "kitchen",
       label: "Кухня",
     });
-    vm.saveItem({ name: "Мило", category: "bathroom", status: "ok" });
+    vm.saveItem({ name: "Мило", category: "bathroom", status: "ok", quantity: "" });
     expect(test.updateItem).toHaveBeenCalledWith("h1", "i1", { status: "ok" }, "u1");
     expect(vm.getSnapshot().editor).toBeNull();
   });
@@ -68,6 +113,8 @@ describe("ShoppingListViewModel", (): void => {
         name: "Губки",
         status: "urgent",
         statusLabel: "Немає",
+        quantity: 0,
+        quantityLabel: "0",
         categoryLabel: "Кухня",
         categoryTone: "neutral",
       });
@@ -110,6 +157,7 @@ describe("ShoppingListViewModel", (): void => {
       expect(vm.getSnapshot().settings).toEqual({
         showStatus: true,
         showCategory: false,
+        showQuantity: false,
         sortBy: "status",
         sortDirection: "ascending",
       });
@@ -129,6 +177,7 @@ describe("ShoppingListViewModel", (): void => {
       expect(vm.getSnapshot().settings).toEqual({
         showStatus: false,
         showCategory: true,
+        showQuantity: false,
         sortBy: "status",
         sortDirection: "ascending",
       });
@@ -143,7 +192,11 @@ describe("ShoppingListViewModel", (): void => {
       vm.toggleCart("i2", true);
       expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i2", true, "u1");
       vm.finishShopping();
-      expect(test.finishShopping).toHaveBeenCalledExactlyOnceWith("h1", ["i1"], "u1");
+      expect(test.finishShopping).toHaveBeenCalledExactlyOnceWith(
+        "h1",
+        [{ id: "i1", quantity: 0 }],
+        "u1",
+      );
       test.notify({});
       expect(vm.getSnapshot().cartCount).toBe(0);
     });

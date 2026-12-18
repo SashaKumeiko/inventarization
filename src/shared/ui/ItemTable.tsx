@@ -4,6 +4,7 @@ import type { SortColumn, SortDirection } from "../types/tableSort.ts";
 import { Badge } from "./Badge.tsx";
 import styles from "./ItemTable.module.css";
 import { SortableHeader } from "./SortableHeader.tsx";
+import { QuantityCell } from "./QuantityCell.tsx";
 
 interface ItemTableProps {
   /** Назва таблиці для читача екрана. */
@@ -13,6 +14,8 @@ interface ItemTableProps {
   categoryLabel: string;
   cartLabel?: string;
   showStatus: boolean;
+  showQuantity?: boolean;
+  quantityLabel?: string;
   showCategory: boolean;
   sortBy: SortColumn;
   sortDirection: SortDirection;
@@ -21,6 +24,8 @@ interface ItemTableProps {
     name: string;
     status: Status;
     statusLabel: string;
+    quantityLabel?: string;
+    quantity: number | null;
     /** Назва кнопки статусу для читача екрана; потрібна, лише коли статус перемикається. */
     toggleLabel?: string;
     categoryLabel: string;
@@ -33,6 +38,7 @@ interface ItemTableProps {
   /** Без обробника плашка статусу — лише показ. */
   onToggleStatus?: (id: string) => void;
   onToggleCart?: (id: string, inCart: boolean) => void;
+  onSaveQuantity?: (id: string, value: string) => string | null;
 }
 
 /** Таблиця позицій у порядку `rows`: назва і, за потреби, статус і категорія (REQ-CHEM-07). */
@@ -43,6 +49,8 @@ export function ItemTable({
   categoryLabel,
   cartLabel,
   showStatus,
+  showQuantity,
+  quantityLabel,
   showCategory,
   sortBy,
   sortDirection,
@@ -51,6 +59,7 @@ export function ItemTable({
   onOpenItem,
   onToggleStatus,
   onToggleCart,
+  onSaveQuantity,
 }: ItemTableProps): React.JSX.Element {
   return (
     <table className={styles.table} aria-label={label}>
@@ -67,6 +76,7 @@ export function ItemTable({
             direction={sortBy === "name" ? sortDirection : undefined}
             onSort={(): void => onSort("name")}
           />
+          {showQuantity && <th scope="col">{quantityLabel}</th>}
           {showStatus && (
             <SortableHeader
               label={statusLabel}
@@ -113,6 +123,22 @@ export function ItemTable({
                   row.name
                 )}
               </th>
+              {showQuantity && (
+                <td>
+                  {onSaveQuantity ? (
+                    <QuantityCell
+                      id={row.id}
+                      name={row.name}
+                      label={quantityLabel ?? ""}
+                      quantity={row.quantity}
+                      quantityLabel={row.quantityLabel}
+                      onSave={onSaveQuantity}
+                    />
+                  ) : (
+                    row.quantityLabel
+                  )}
+                </td>
+              )}
               {showStatus &&
                 (onToggleStatus ? (
                   <td className={styles.toggleCell}>

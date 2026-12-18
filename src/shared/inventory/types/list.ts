@@ -7,11 +7,13 @@ export interface InventoryListItem<Category extends string> {
   id: string;
   name: string;
   status: Status;
+  quantity: number | null;
   category: Category;
 }
 
 export interface InventoryListSettings {
   showCategory: boolean;
+  showQuantity: boolean;
   sortBy: SortColumn;
   sortDirection: SortDirection;
 }
@@ -37,6 +39,7 @@ export interface InventoryTexts {
   sort: string;
   nameLabel: string;
   statusLabel: string;
+  quantityLabel: string;
   categoryLabel: string;
   settingsOpen: string;
   settingsTitle: string;
@@ -54,6 +57,8 @@ export interface InventoryListConfig<Category extends string> {
 
 export interface InventoryRow {
   id: string;
+  quantity: number | null;
+  quantityLabel: string;
   name: string;
   status: Status;
   statusLabel: string;

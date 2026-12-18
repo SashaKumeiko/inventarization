@@ -12,6 +12,8 @@ describe("ShoppingMapper", (): void => {
       module: "chemicals",
       category: "laundry",
       status: "low",
+      quantity: null,
+      shoppingQuantity: 0,
       inCart: false,
       updatedAt: new Date("2026-12-17T00:00:00Z"),
       updatedBy: "u1",
@@ -20,6 +22,12 @@ describe("ShoppingMapper", (): void => {
 
   it("пошкоджений документ — null", (): void => {
     expect(mapper.toEntity("i1", { ...itemDocument, status: "empty" })).toBeNull();
+  });
+
+  it("порожній лічильник покупок вважає за 0", (): void => {
+    expect(mapper.toEntity("i1", { ...itemDocument, shoppingQuantity: null })).toMatchObject({
+      shoppingQuantity: 0,
+    });
   });
 
   it("позиція зі статусом «Немає» залишається у списку покупок", (): void => {

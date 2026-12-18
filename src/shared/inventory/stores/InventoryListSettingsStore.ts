@@ -15,6 +15,7 @@ export class InventoryListSettingsStore {
       persist(
         (): ListSettings => ({
           showCategory: true,
+          showQuantity: false,
           sortBy: "status",
           sortDirection: "ascending",
         }),

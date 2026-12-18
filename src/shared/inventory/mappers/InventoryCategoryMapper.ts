@@ -29,10 +29,11 @@ export class InventoryCategoryMapper<Category extends string> {
     if (Result.isFailure(result) || result.success.module !== this.module) {
       return null;
     }
-    const { module: _module, category, ...fields } = result.success;
+    const { module: _module, category, shoppingQuantity, ...fields } = result.success;
     return {
       id,
       ...fields,
+      shoppingQuantity: shoppingQuantity ?? 0,
       category: this.categories.find((known): boolean => known === category) ?? this.fallback,
     };
   }
@@ -43,6 +44,8 @@ export class InventoryCategoryMapper<Category extends string> {
       module: this.module,
       category: item.category,
       status: item.status,
+      quantity: null,
+      shoppingQuantity: 0,
       inCart: false,
       updatedBy: item.updatedBy,
     };

@@ -37,6 +37,26 @@ describe("ChemicalsListScreen", (): void => {
     localStorage.clear();
   });
 
+  it("редагує кількість у таблиці та показує помилку для некоректного значення", (): void => {
+    const { notify, vm, updateItem } = renderScreen();
+    act((): void => {
+      notify({ i1: { ...itemDocument, quantity: 2 } });
+      vm.toggleQuantity();
+    });
+    const input = screen.getByRole<HTMLInputElement>("textbox", {
+      name: `${uk.itemTable.quantityLabel} — Порошок`,
+    });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "0,5" } });
+    fireEvent.blur(input);
+    expect(updateItem).toHaveBeenCalledWith("h1", "i1", { quantity: 0.5 }, "u1");
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "-1" } });
+    fireEvent.blur(input);
+    screen.getByText(uk.itemEditor.quantityInvalid);
+    expect(updateItem).toHaveBeenCalledTimes(1);
+  });
+
   it("«+» відкриває панель; позиція додається ще під час завантаження, поле порожнє й у фокусі", (): void => {
     const { add } = renderScreen();
     screen.getByText(uk.chemicals.loading);

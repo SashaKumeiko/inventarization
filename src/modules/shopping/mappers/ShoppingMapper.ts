@@ -10,6 +10,8 @@ export class ShoppingMapper {
   /** Пошкоджена позиція — `null`, store її відкидає, решта списку показується (ADR-025). */
   toEntity(id: string, raw: unknown): Item | null {
     const result = decodeItem(raw);
-    return Result.isFailure(result) ? null : { id, ...result.success };
+    return Result.isFailure(result)
+      ? null
+      : { id, ...result.success, shoppingQuantity: result.success.shoppingQuantity ?? 0 };
   }
 }

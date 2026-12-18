@@ -47,10 +47,13 @@ export abstract class ItemsApi {
     itemId: string,
     status: Status,
     updatedBy: string,
+    resetQuantity = false,
   ): Promise<void> {
     const changes: WithFieldValue<Partial<ItemDto>> = {
       status,
       ...(status === "ok" && { inCart: false }),
+      ...(status === "ok" && { shoppingQuantity: 0 }),
+      ...(status === "urgent" && resetQuantity && { quantity: 0 }),
       updatedAt: serverTimestamp(),
       updatedBy,
     };
@@ -66,6 +69,7 @@ export abstract class ItemsApi {
     const fields: WithFieldValue<Partial<ItemDto>> = {
       ...changes,
       ...(changes.status === "ok" && { inCart: false }),
+      ...(changes.status === "ok" && { shoppingQuantity: 0 }),
       updatedAt: serverTimestamp(),
       updatedBy,
     };

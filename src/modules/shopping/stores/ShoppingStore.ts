@@ -110,15 +110,18 @@ export class ShoppingStore {
 
   readonly finishShopping = (): void => {
     const member = this.#member;
-    const ids = this.#store
+    const purchases = this.#store
       .getState()
       .items.filter((item): boolean => item.inCart)
-      .map((item): string => item.id);
-    if (!member || ids.length === 0) {
+      .map((item): { id: string; quantity: number } => ({
+        id: item.id,
+        quantity: item.shoppingQuantity,
+      }));
+    if (!member || purchases.length === 0) {
       return;
     }
     this.#store.setState({ finishFailed: false });
-    this.api.finishShopping(member.householdId, ids, member.uid).catch((): void => {
+    this.api.finishShopping(member.householdId, purchases, member.uid).catch((): void => {
       if (this.#member === member) {
         this.#store.setState({ finishFailed: true });
       }

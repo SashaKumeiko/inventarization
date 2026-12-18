@@ -1,3 +1,5 @@
+import { formatQuantity, parseQuantity } from "../../utils/quantity.ts";
+import type { ItemEditorInput } from "../../types/itemChanges.ts";
 import type { ItemEditorValues } from "../../types/itemChanges.ts";
 import { changedItemFields } from "../../utils/changedItemFields.ts";
 import { createItemEditorView } from "../../utils/createItemEditorView.ts";
@@ -113,11 +115,19 @@ export class InventoryListViewModel<
         label: labels[value],
       })),
       rows: ordered.map(
-        ({ id, name, status, category }): InventoryListView<Category>["rows"][number] => ({
+        ({
+          id,
+          name,
+          status,
+          category,
+          quantity,
+        }): InventoryListView<Category>["rows"][number] => ({
           id,
           name,
           status,
           statusLabel: this.statusLabel(status),
+          quantity,
+          quantityLabel: formatQuantity(quantity),
           toggleLabel: texts.toggleStatus(
             name,
             this.statusLabel(status),
@@ -177,7 +187,12 @@ export class InventoryListViewModel<
     if (item) {
       this.selection.setState({
         id,
-        original: { name: item.name, category: item.category, status: item.status },
+        original: {
+          name: item.name,
+          category: item.category,
+          status: item.status,
+          quantity: item.quantity,
+        },
       });
     }
   };
@@ -186,11 +201,15 @@ export class InventoryListViewModel<
     this.selection.setState({ id: null, original: null });
   };
 
-  readonly saveItem = (values: ItemEditorValues): string | null => {
+  readonly saveItem = (values: ItemEditorInput): string | null => {
     const item = this.store.state
       .getState()
       .items.find((known): boolean => known.id === this.selection.getState().id);
     const name = values.name.trim();
+    const quantity = parseQuantity(values.quantity);
+    if (quantity === undefined) {
+      return uk.itemEditor.quantityInvalid;
+    }
     if (!name) {
       return this.config.texts.nameRequired;
     }
@@ -206,7 +225,7 @@ export class InventoryListViewModel<
     }
     this.store.updateItem(
       item.id,
-      changedItemFields(this.selection.getState().original ?? item, { ...values, name }),
+      changedItemFields(this.selection.getState().original ?? item, { ...values, name, quantity }),
     );
     this.closeItem();
     return null;
@@ -230,6 +249,22 @@ export class InventoryListViewModel<
     }
   };
 
+  readonly toggleQuantity = (): void => {
+    this.settingsStore.update({ showQuantity: !this.settingsStore.state.getState().showQuantity });
+  };
+
+  readonly saveQuantity = (id: string, value: string): string | null => {
+    const quantity = parseQuantity(value);
+    if (quantity === undefined) {
+      return uk.itemEditor.quantityInvalid;
+    }
+    const item = this.store.state.getState().items.find((known): boolean => known.id === id);
+    if (item && item.quantity !== quantity) {
+      this.store.updateItem(id, { quantity });
+    }
+    return null;
+  };
+
   readonly sortBy = (column: SortColumn): void => {
     const { sortBy, sortDirection } = this.getSnapshot().settings;
     this.settingsStore.update({
@@ -247,7 +282,7 @@ export class InventoryListViewModel<
   private activeSettings(): InventoryListSettings {
     const settings = this.settingsStore.state.getState();
     return settings.sortBy === "category" && !settings.showCategory
-      ? { showCategory: false, sortBy: "status", sortDirection: "ascending" }
+      ? { ...settings, sortBy: "status", sortDirection: "ascending" }
       : settings;
   }
 

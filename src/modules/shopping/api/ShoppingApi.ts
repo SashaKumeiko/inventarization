@@ -1,4 +1,11 @@
-import { doc, serverTimestamp, updateDoc, writeBatch, type Firestore } from "firebase/firestore";
+import {
+  doc,
+  increment,
+  serverTimestamp,
+  updateDoc,
+  writeBatch,
+  type Firestore,
+} from "firebase/firestore";
 import { ItemsApi } from "../../../shared/api/ItemsApi.ts";
 import type { RawItems } from "../../../shared/types/rawItems.ts";
 
@@ -19,12 +26,18 @@ export class ShoppingApi extends ItemsApi {
     });
   }
 
-  async finishShopping(householdId: string, ids: readonly string[], uid: string): Promise<void> {
+  async finishShopping(
+    householdId: string,
+    purchases: readonly { id: string; quantity: number }[],
+    uid: string,
+  ): Promise<void> {
     const batch = writeBatch(this.firestore);
-    for (const id of ids) {
+    for (const { id, quantity } of purchases) {
       batch.update(doc(this.items(householdId), id), {
         status: "ok",
         inCart: false,
+        quantity: increment(quantity),
+        shoppingQuantity: 0,
         updatedAt: serverTimestamp(),
         updatedBy: uid,
       });
@@ -37,10 +50,6 @@ export class ShoppingApi extends ItemsApi {
     onChange: (snapshot: RawItems) => void,
     onError: (error: unknown) => void,
   ): () => void {
-    return this.subscribeToQuery(
-      this.items(householdId),
-      onChange,
-      onError,
-    );
+    return this.subscribeToQuery(this.items(householdId), onChange, onError);
   }
 }

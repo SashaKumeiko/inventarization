@@ -87,6 +87,7 @@ export const uk = {
   /** Таблиця позицій і панель її налаштувань (`shared/ui`): спільні для модулів. */
   itemEditor: {
     title: "Картка позиції",
+    quantityInvalid: "Введіть невід’ємне число або залиште поле порожнім.",
     save: "Зберегти",
     cancel: "Скасувати",
     delete: "Видалити",
@@ -96,6 +97,7 @@ export const uk = {
   },
   itemTable: {
     nameLabel: "Назва",
+    quantityLabel: "Кількість",
     statusLabel: "Статус",
     categoryLabel: "Категорія",
     settingsOpen: "Налаштувати таблицю",

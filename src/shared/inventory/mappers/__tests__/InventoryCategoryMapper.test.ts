@@ -23,6 +23,8 @@ describe("InventoryCategoryMapper", (): void => {
       category: "vitamins",
       status: "low",
       inCart: false,
+      quantity: null,
+      shoppingQuantity: 0,
       updatedAt,
       updatedBy: "u1",
     });
@@ -31,12 +33,16 @@ describe("InventoryCategoryMapper", (): void => {
   });
 
   it("готує нову позицію з модулем і початковим статусом", (): void => {
-    expect(mapper.toDto({ name: "Вітамін D", category: "vitamins", status: "ok", updatedBy: "u1" })).toEqual({
+    expect(
+      mapper.toDto({ name: "Вітамін D", category: "vitamins", status: "ok", updatedBy: "u1" }),
+    ).toEqual({
       name: "Вітамін D",
       module: "pharmacy",
       category: "vitamins",
       status: "ok",
       inCart: false,
+      quantity: null,
+      shoppingQuantity: 0,
       updatedBy: "u1",
     });
   });

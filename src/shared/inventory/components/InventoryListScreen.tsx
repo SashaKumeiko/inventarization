@@ -1,4 +1,5 @@
-import type { ItemEditorValues } from "../../types/itemChanges.ts";
+import type { ItemEditorInput } from "../../types/itemChanges.ts";
+import { uk } from "../../i18n/uk.ts";
 import { ItemEditorSheet } from "../../ui/ItemEditorSheet.tsx";
 import { ArrowUpDown, Plus } from "lucide-react";
 import { useRef } from "react";
@@ -20,13 +21,15 @@ interface InventoryListScreenProps<Category extends string> {
   actions: {
     applySort: () => void;
     toggleCategory: () => void;
+    toggleQuantity: () => void;
+    saveQuantity: (id: string, value: string) => string | null;
     add: (name: string, category: Category) => string | null;
     retry: () => void;
     sortBy: (column: SortColumn) => void;
     toggleStatus: (id: string) => void;
     openItem: (id: string) => void;
     closeItem: () => void;
-    saveItem: (values: ItemEditorValues) => string | null;
+    saveItem: (values: ItemEditorInput) => string | null;
     deleteItem: () => void;
   };
 }
@@ -69,6 +72,11 @@ export function InventoryListScreen<Category extends string>({
         >
           <SettingsOption label={texts.nameLabel} checked disabled />
           <SettingsOption label={texts.statusLabel} checked disabled />
+          <SettingsOption
+            label={uk.itemTable.quantityLabel}
+            checked={view.settings.showQuantity}
+            onChange={actions.toggleQuantity}
+          />
           <SettingsOption
             label={texts.categoryLabel}
             checked={view.settings.showCategory}
@@ -141,6 +149,8 @@ export function InventoryListScreen<Category extends string>({
           statusLabel={texts.statusLabel}
           categoryLabel={texts.categoryLabel}
           showStatus
+          showQuantity={view.settings.showQuantity}
+          quantityLabel={uk.itemTable.quantityLabel}
           showCategory={view.settings.showCategory}
           sortBy={view.settings.sortBy}
           sortDirection={view.settings.sortDirection}
@@ -148,6 +158,7 @@ export function InventoryListScreen<Category extends string>({
           onSort={actions.sortBy}
           onOpenItem={actions.openItem}
           onToggleStatus={actions.toggleStatus}
+          onSaveQuantity={actions.saveQuantity}
         />
       )}
     </section>

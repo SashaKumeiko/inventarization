@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { uk } from "../i18n/uk.ts";
-import type { ItemEditorValues } from "../types/itemChanges.ts";
+import type { ItemEditorInput } from "../types/itemChanges.ts";
 import type { ItemEditorView } from "../types/itemEditor.ts";
 import { Button } from "./Button.tsx";
 import styles from "./ItemEditorSheet.module.css";
@@ -8,7 +8,7 @@ import { Sheet } from "./Sheet.tsx";
 
 interface ItemEditorSheetProps {
   view: ItemEditorView;
-  onSave: (values: ItemEditorValues) => string | null;
+  onSave: (values: ItemEditorInput) => string | null;
   onDelete: () => void;
   onClose: () => void;
 }
@@ -20,10 +20,11 @@ export function ItemEditorSheet({
   onClose,
 }: ItemEditorSheetProps): React.JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [values, setValues] = useState<ItemEditorValues>({
+  const [values, setValues] = useState<ItemEditorInput>({
     name: view.name,
     category: view.category,
     status: view.status,
+    quantity: view.quantity === null ? "" : String(view.quantity).replace(".", ","),
   });
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -72,6 +73,16 @@ export function ItemEditorSheet({
                 </option>
               ))}
             </select>
+          </label>
+          <label className={styles.field}>
+            {uk.itemTable.quantityLabel}
+            <input
+              inputMode="decimal"
+              value={values.quantity}
+              onChange={(event): void =>
+                setValues({ ...values, quantity: event.currentTarget.value })
+              }
+            />
           </label>
           <label className={styles.field}>
             {uk.itemTable.statusLabel}

@@ -1,5 +1,10 @@
 import { deleteApp, initializeApp } from "firebase/app";
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword } from "firebase/auth";
+import {
+  connectAuthEmulator,
+  createUserWithEmailAndPassword,
+  getAuth,
+  signInWithEmailAndPassword,
+} from "firebase/auth";
 import {
   connectFirestoreEmulator,
   doc,
@@ -32,7 +37,10 @@ beforeEach(async (): Promise<void> => {
   uid = (await createUserWithEmailAndPassword(auth, email, "secret123")).user.uid;
   householdId = crypto.randomUUID();
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const inviteCode = Array.from({ length: 8 }, (): string => alphabet[Math.floor(Math.random() * alphabet.length)] ?? "A").join("");
+  const inviteCode = Array.from(
+    { length: 8 },
+    (): string => alphabet[Math.floor(Math.random() * alphabet.length)] ?? "A",
+  ).join("");
   const stamp = { updatedAt: serverTimestamp(), updatedBy: uid };
   const batch = writeBatch(db);
   batch.set(doc(db, "households", householdId), {
@@ -83,13 +91,22 @@ describe("ShoppingApi на емуляторах", (): void => {
       unsubscribe = new ShoppingApi(freshDb).subscribe(
         householdId,
         (snapshot): void => void snapshots.push(snapshot),
-        (error): void => { throw error; },
+        (error): void => {
+          throw error;
+        },
       );
       await vi.waitFor((): void => {
         const snapshot = snapshots.at(-1);
         expect(snapshot?.fromCache).toBe(false);
         const ids = snapshot?.documents.map(({ id }): string => id) ?? [];
-        expect(ids).toEqual(expect.arrayContaining(["reload-low-a", "reload-low-b", "reload-urgent-a", "reload-urgent-b"]));
+        expect(ids).toEqual(
+          expect.arrayContaining([
+            "reload-low-a",
+            "reload-low-b",
+            "reload-urgent-a",
+            "reload-urgent-b",
+          ]),
+        );
       });
     } finally {
       unsubscribe?.();
@@ -104,13 +121,17 @@ describe("ShoppingApi на емуляторах", (): void => {
     const unsubscribe = shopping.subscribe(
       householdId,
       (snapshot): void => void snapshots.push(snapshot),
-      (error): void => { throw error; },
+      (error): void => {
+        throw error;
+      },
     );
     try {
       await vi.waitFor((): void => expect(snapshots.length).toBeGreaterThan(0));
       await shopping.setStatus(householdId, "sync-chemical", "low", uid);
       await vi.waitFor((): void => {
-        const document = snapshots.at(-1)?.documents.find(({ id }): boolean => id === "sync-chemical");
+        const document = snapshots
+          .at(-1)
+          ?.documents.find(({ id }): boolean => id === "sync-chemical");
         expect(document?.raw).toMatchObject({ status: "low" });
       });
     } finally {
@@ -125,20 +146,35 @@ describe("ShoppingApi на емуляторах", (): void => {
     const api = new ShoppingApi(db);
     await api.setInCart(householdId, "cart-a", true, uid);
     await api.setInCart(householdId, "cart-b", true, uid);
-    await api.finishShopping(householdId, ["cart-a", "cart-b"], uid);
+    await api.updateItem(householdId, "cart-a", { quantity: 4, shoppingQuantity: 2 }, uid);
+    await api.finishShopping(
+      householdId,
+      [
+        { id: "cart-a", quantity: 2 },
+        { id: "cart-b", quantity: 1.5 },
+      ],
+      uid,
+    );
     const snapshots: RawItems[] = [];
     const unsubscribe = api.subscribe(
       householdId,
       (snapshot): void => void snapshots.push(snapshot),
-      (error): void => { throw error; },
+      (error): void => {
+        throw error;
+      },
     );
     try {
       await vi.waitFor((): void => {
         const ids = snapshots.at(-1)?.documents.map(({ id }): string => id) ?? [];
         expect(ids).toContain("cart-c");
         for (const id of ["cart-a", "cart-b"]) {
-          expect(snapshots.at(-1)?.documents.find((document): boolean => document.id === id)?.raw).toMatchObject({
-            status: "ok", inCart: false,
+          expect(
+            snapshots.at(-1)?.documents.find((document): boolean => document.id === id)?.raw,
+          ).toMatchObject({
+            status: "ok",
+            inCart: false,
+            shoppingQuantity: 0,
+            quantity: id === "cart-a" ? 6 : 1.5,
           });
         }
       });
@@ -179,12 +215,16 @@ describe("ShoppingApi на емуляторах", (): void => {
 
       await api.setStatus(householdId, "low", "ok", uid);
       await vi.waitFor((): void =>
-        expect(snapshots.at(-1)?.documents.find(({ id }): boolean => id === "low")?.raw).toMatchObject({ status: "ok" }),
+        expect(
+          snapshots.at(-1)?.documents.find(({ id }): boolean => id === "low")?.raw,
+        ).toMatchObject({ status: "ok" }),
       );
 
       await api.setStatus(householdId, "ok", "urgent", uid);
       await vi.waitFor((): void =>
-        expect(snapshots.at(-1)?.documents.find(({ id }): boolean => id === "ok")?.raw).toMatchObject({ status: "urgent" }),
+        expect(
+          snapshots.at(-1)?.documents.find(({ id }): boolean => id === "ok")?.raw,
+        ).toMatchObject({ status: "urgent" }),
       );
       expect(onError).not.toHaveBeenCalled();
     } finally {

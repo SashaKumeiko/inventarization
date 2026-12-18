@@ -25,8 +25,13 @@ export class ChemicalMapper {
     if (Result.isFailure(result)) {
       return null;
     }
-    const { module: _module, category, ...fields } = result.success;
-    return { id, ...fields, category: isChemicalCategory(category) ? category : "other" };
+    const { module: _module, category, shoppingQuantity, ...fields } = result.success;
+    return {
+      id,
+      ...fields,
+      shoppingQuantity: shoppingQuantity ?? 0,
+      category: isChemicalCategory(category) ? category : "other",
+    };
   }
 
   /**
@@ -39,6 +44,8 @@ export class ChemicalMapper {
       module: "chemicals",
       category: item.category,
       status: item.status,
+      quantity: null,
+      shoppingQuantity: 0,
       inCart: false,
       updatedBy: item.updatedBy,
     };
