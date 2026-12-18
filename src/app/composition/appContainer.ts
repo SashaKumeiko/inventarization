@@ -72,7 +72,7 @@ export function createAppContainer(
     provide(RootLayoutViewModel, (): RootLayoutViewModel => new RootLayoutViewModel()),
     provide(
       AppLayoutViewModel,
-      (): AppLayoutViewModel => new AppLayoutViewModel(stores.connectivity, modules),
+      (): AppLayoutViewModel => new AppLayoutViewModel(stores.connectivity, modules, stores.shopping.state),
     ),
     provide(
       SettingsViewModel,

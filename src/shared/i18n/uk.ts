@@ -18,6 +18,7 @@ export const uk = {
   nav: {
     ariaLabel: "Основні розділи",
     shopping: "Покупки",
+    shoppingCount: (count: number): string => `Покупки, позицій: ${count}`,
     chemicals: "Хімія",
     settings: "Налаштування",
   },
