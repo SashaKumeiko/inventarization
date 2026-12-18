@@ -1,5 +1,5 @@
-import { WifiOff } from "lucide-react";
-import { Outlet } from "react-router";
+import { SlidersHorizontal, WifiOff } from "lucide-react";
+import { NavLink, Outlet } from "react-router";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { BottomNav } from "./BottomNav.tsx";
 import styles from "./AppLayout.module.css";
@@ -24,6 +24,13 @@ export function AppLayout(): React.JSX.Element {
             </>
           )}
         </div>
+        <NavLink
+          to={view.settingsLink.path}
+          className={styles.settingsLink}
+          aria-label={view.settingsLink.label}
+        >
+          <SlidersHorizontal aria-hidden="true" />
+        </NavLink>
       </header>
       <main className={styles.main}>
         <Outlet />
@@ -32,3 +39,4 @@ export function AppLayout(): React.JSX.Element {
     </div>
   );
 }
+

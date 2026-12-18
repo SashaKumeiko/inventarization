@@ -1,3 +1,7 @@
+import { HeartPulse, Apple } from "lucide-react";
+import { PharmacyListScreen } from "../../modules/pharmacy/index.ts";
+import { GroceriesListScreen } from "../../modules/groceries/index.ts";
+import { PHARMACY_PATH, GROCERIES_PATH } from "../paths.ts";
 import { ShoppingCart, SprayCan } from "lucide-react";
 import { LoginScreen } from "../../modules/auth/index.ts";
 import { ChemicalsListScreen } from "../../modules/chemicals/index.ts";
@@ -40,6 +44,20 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       nav: { path: SHOPPING_PATH, label: uk.nav.shopping, icon: ShoppingCart, order: 10 },
       start: stores.shopping.start,
       reset: stores.shopping.reset,
+    },
+    {
+      id: "pharmacy",
+      routes: [{ path: PHARMACY_PATH, access: "member", Component: PharmacyListScreen }],
+      nav: { path: PHARMACY_PATH, label: uk.nav.pharmacy, icon: HeartPulse, order: 30 },
+      start: stores.pharmacy.start,
+      reset: stores.pharmacy.reset,
+    },
+    {
+      id: "groceries",
+      routes: [{ path: GROCERIES_PATH, access: "member", Component: GroceriesListScreen }],
+      nav: { path: GROCERIES_PATH, label: uk.nav.groceries, icon: Apple, order: 40 },
+      start: stores.groceries.start,
+      reset: stores.groceries.reset,
     },
     {
       id: "chemicals",

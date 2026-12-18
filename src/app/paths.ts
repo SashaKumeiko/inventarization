@@ -4,6 +4,9 @@ export const SETTINGS_PATH = "/settings";
 /** Список побутової хімії модуля `chemicals`. */
 export const CHEMICALS_PATH = "/chemicals";
 
+export const PHARMACY_PATH = "/pharmacy";
+export const GROCERIES_PATH = "/groceries";
+
 /** Список покупок модуля `shopping`. */
 export const SHOPPING_PATH = "/shopping";
 

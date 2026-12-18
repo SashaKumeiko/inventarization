@@ -1,0 +1,76 @@
+import type { TagTone } from "../../types/badgeTone.ts";
+import type { Status } from "../../types/status.ts";
+import type { SortColumn, SortDirection } from "../../types/tableSort.ts";
+
+export interface InventoryListItem<Category extends string> {
+  id: string;
+  name: string;
+  status: Status;
+  category: Category;
+}
+
+export interface InventoryListSettings {
+  showCategory: boolean;
+  sortBy: SortColumn;
+  sortDirection: SortDirection;
+}
+
+export interface InventoryTexts {
+  title: string;
+  documentTitle: string;
+  namePlaceholder: string;
+  add: string;
+  addOpen: string;
+  addDone: string;
+  nameRequired: string;
+  nameTooLong: string;
+  addFailed: (name: string) => string;
+  toggleStatus: (name: string, status: string, next: string) => string;
+  statusFailed: (name: string) => string;
+  loading: string;
+  loadFailed: string;
+  offlineMessage: string;
+  retry: string;
+  emptyMessage: string;
+  addFirst: string;
+  sort: string;
+  nameLabel: string;
+  statusLabel: string;
+  categoryLabel: string;
+  settingsOpen: string;
+  settingsTitle: string;
+  settingsColumns: string;
+  settingsDone: string;
+}
+
+export interface InventoryListConfig<Category extends string> {
+  statuses: Record<Status, string>;
+  categories: readonly Category[];
+  labels: Record<Category, string>;
+  tones: Record<Category, TagTone>;
+  texts: InventoryTexts;
+}
+
+export interface InventoryRow {
+  id: string;
+  name: string;
+  status: Status;
+  statusLabel: string;
+  toggleLabel: string;
+  categoryLabel: string;
+  categoryTone: TagTone;
+}
+
+export interface InventoryListView<Category extends string> {
+  texts: InventoryTexts;
+  nameMaxLength: number;
+  categories: readonly { value: Category; label: string }[];
+  rows: readonly InventoryRow[];
+  content: "table" | "loading" | "offline" | "empty" | null;
+  loadError: string | null;
+  addError: string | null;
+  statusError: string | null;
+  settings: InventoryListSettings;
+  canSort: boolean;
+}
+

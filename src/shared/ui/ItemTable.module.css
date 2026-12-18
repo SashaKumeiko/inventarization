@@ -78,3 +78,8 @@
   height: 20px;
   accent-color: var(--color-accent);
 }
+
+/* Назви позицій вирівняні за заголовком стовпця, зокрема у списку покупок. */
+.table tbody th {
+  text-align: left;
+}

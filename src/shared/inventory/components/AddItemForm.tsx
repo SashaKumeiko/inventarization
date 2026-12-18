@@ -1,17 +1,14 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
-import { Button } from "../../../shared/ui/Button.tsx";
-import type { ChemicalCategory } from "../types/categories.ts";
-import type { ChemicalsListView } from "../viewmodels/ChemicalsListViewModel.ts";
+import { Button } from "../../ui/Button.tsx";
+import type { InventoryListView } from "../types/list.ts";
 import styles from "./AddItemForm.module.css";
 
-interface AddItemFormProps extends Pick<
-  ChemicalsListView,
-  "texts" | "nameMaxLength" | "categories"
-> {
+interface AddItemFormProps<Category extends string> extends Pick<InventoryListView<Category>, "texts" | "nameMaxLength" | "categories"> {
+  defaultCategory: Category;
   nameRef: React.RefObject<HTMLInputElement | null>;
   /** Повертає текст помилки або `null`, якщо позицію додано. */
-  onAdd: (name: string, category: ChemicalCategory) => string | null;
+  onAdd: (name: string, category: Category) => string | null;
   onClose: () => void;
 }
 
@@ -19,16 +16,17 @@ interface AddItemFormProps extends Pick<
  * Швидке додавання в панелі: після збереження поле порожнє й у фокусі, категорія лишається
  * вибраною, тож можна додати кілька позицій поспіль. Панель закриває «Готово».
  */
-export function AddItemForm({
+export function AddItemForm<Category extends string>({
+  defaultCategory,
   texts,
   nameMaxLength,
   categories,
   nameRef,
   onAdd,
   onClose,
-}: AddItemFormProps): React.JSX.Element {
+}: AddItemFormProps<Category>): React.JSX.Element {
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<ChemicalCategory>("laundry");
+  const [category, setCategory] = useState<Category>(defaultCategory);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   return (

@@ -23,7 +23,7 @@ describe("ItemSchema", (): void => {
 
   it.each([
     ["name", 42],
-    ["module", "pharmacy"],
+    ["module", "unknown"],
     ["category", null],
     ["status", "empty"],
     ["status", 1],
@@ -46,3 +46,4 @@ describe("ItemSchema", (): void => {
     expect(Schema.encodeSync(ItemSchema)({ ...fields, updatedAt })).toEqual(doc);
   });
 });
+

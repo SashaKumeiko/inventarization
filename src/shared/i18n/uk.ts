@@ -20,6 +20,8 @@ export const uk = {
     shopping: "Покупки",
     shoppingCount: (count: number): string => `Покупки, позицій: ${count}`,
     chemicals: "Хімія",
+    pharmacy: "Аптечка",
+    groceries: "Продукти",
     settings: "Налаштування",
   },
   auth: {
@@ -115,8 +117,41 @@ export const uk = {
     addFirst: "Додати першу позицію",
     sort: "Сортувати",
   },
+  pharmacy: {
+    title: "Аптечка",
+    documentTitle: "Аптечка · Домашні запаси",
+    emptyMessage: "В аптечці ще немає позицій. Додайте першу.",
+  },
+  groceries: {
+    title: "Продукти",
+    documentTitle: "Продукти · Домашні запаси",
+    emptyMessage: "Продуктів ще немає. Додайте першу позицію.",
+  },
   /** Підписи категорій за модулем і id категорії: їх показують і модуль, і список покупок. */
   categories: {
+    pharmacy: {
+      pain: "Знеболювальні",
+      fever: "Від температури",
+      antiseptics: "Антисептики",
+      dressings: "Перев’язувальні",
+      allergy: "Від алергії",
+      stomach: "Шлунок",
+      vitamins: "Вітаміни",
+      other: "Інше",
+    },
+    groceries: {
+      produce: "Овочі та фрукти",
+      meatFish: "М’ясо та риба",
+      dairy: "Молочне",
+      bread: "Хліб",
+      grains: "Крупи та макарони",
+      preserves: "Консервація",
+      drinks: "Напої",
+      sweets: "Солодощі",
+      saucesSpices: "Соуси та спеції",
+      vegan: "Веган",
+      other: "Інше",
+    },
     /** Id з `CHEMICAL_CATEGORIES` (modules/chemicals/consts/categories.ts). */
     chemicals: {
       laundry: "Пральня",

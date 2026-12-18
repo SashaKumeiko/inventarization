@@ -1,3 +1,5 @@
+import { PharmacyListViewModel } from "../../modules/pharmacy/composition.ts";
+import { GroceriesListViewModel } from "../../modules/groceries/composition.ts";
 import { LoginViewModel } from "../../modules/auth/composition.ts";
 import { ChemicalsListViewModel } from "../../modules/chemicals/composition.ts";
 import {
@@ -47,6 +49,14 @@ export function createAppContainer(
           stores.chemicalsListSettings,
           stores.connectivity.state,
         ),
+    ),
+    provide(
+      PharmacyListViewModel,
+      (): PharmacyListViewModel => new PharmacyListViewModel(stores.pharmacy, stores.pharmacyListSettings, stores.connectivity.state),
+    ),
+    provide(
+      GroceriesListViewModel,
+      (): GroceriesListViewModel => new GroceriesListViewModel(stores.groceries, stores.groceriesListSettings, stores.connectivity.state),
     ),
     provide(
       ShoppingListViewModel,

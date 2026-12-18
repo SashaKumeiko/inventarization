@@ -1,0 +1,30 @@
+import type { NewItemDto } from "../../dto/item.ts";
+import type { RawItems } from "../../types/rawItems.ts";
+import type { Status } from "../../types/status.ts";
+
+export interface InventoryItem {
+  id: string;
+}
+
+export interface NewInventoryItem<Category extends string> {
+  name: string;
+  category: Category;
+  status: Status;
+  updatedBy: string;
+}
+
+export interface InventoryApi {
+  add: (householdId: string, item: NewItemDto) => Promise<void>;
+  setStatus: (householdId: string, id: string, status: Status, updatedBy: string) => Promise<void>;
+  subscribe: (
+    householdId: string,
+    onChange: (snapshot: RawItems) => void,
+    onError: (error: unknown) => void,
+  ) => () => void;
+  waitForPendingWrites: () => Promise<void>;
+}
+
+export interface InventoryMapper<Item extends InventoryItem, Category extends string> {
+  toEntity: (id: string, raw: unknown) => Item | null;
+  toDto: (item: NewInventoryItem<Category>) => NewItemDto;
+}

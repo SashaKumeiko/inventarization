@@ -1,0 +1,169 @@
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
+import { STATUSES } from "../../../shared/consts/status.ts";
+import type { SortColumn } from "../../../shared/types/tableSort.ts";
+import { nextStatus } from "../../../shared/utils/nextStatus.ts";
+import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
+import type { InventoryStore } from "../stores/InventoryStore.ts";
+import type {
+  InventoryListConfig,
+  InventoryListItem,
+  InventoryListSettings,
+  InventoryListView,
+} from "../types/list.ts";
+
+export interface InventoryConnectivity extends ViewSource {
+  getState: () => { online: boolean };
+}
+
+interface FrozenOrder {
+  ids: readonly string[];
+}
+
+interface SettingsSource {
+  state: Omit<ViewSource, "getState"> & { getState: () => InventoryListSettings };
+  update: (changes: Partial<InventoryListSettings>) => void;
+}
+
+const collator = new Intl.Collator("uk");
+
+const byName = (a: InventoryListItem<string>, b: InventoryListItem<string>): number =>
+  collator.compare(a.name, b.name);
+const byStatus = (a: InventoryListItem<string>, b: InventoryListItem<string>): number =>
+  STATUSES.indexOf(b.status) - STATUSES.indexOf(a.status);
+
+/** Спільна логіка екранів запасів. Категорії та підписи передає модуль. */
+export class InventoryListViewModel<
+  Category extends string,
+  Item extends InventoryListItem<Category>,
+> extends ViewModel<InventoryListView<Category>> {
+  private readonly store: Pick<InventoryStore<Item, Category>, "state" | "add" | "setStatus" | "retry">;
+  private readonly settingsStore: SettingsSource;
+  private readonly connectivity: InventoryConnectivity;
+  private readonly config: InventoryListConfig<Category>;
+  private readonly frozenOrder: StoreApi<FrozenOrder>;
+
+  constructor(
+    store: Pick<InventoryStore<Item, Category>, "state" | "add" | "setStatus" | "retry">,
+    settingsStore: SettingsSource,
+    connectivity: InventoryConnectivity,
+    config: InventoryListConfig<Category>,
+  ) {
+    const frozenOrder = createStore<FrozenOrder>()((): FrozenOrder => ({ ids: [] }));
+    super([store.state, settingsStore.state, connectivity, frozenOrder]);
+    this.store = store;
+    this.settingsStore = settingsStore;
+    this.connectivity = connectivity;
+    this.config = config;
+    this.frozenOrder = frozenOrder;
+  }
+
+  protected createView(): InventoryListView<Category> {
+    const { items, loading, awaitingServer, loadFailed, rejectedName, rejectedStatusId } =
+      this.store.state.getState();
+    const settings = this.activeSettings();
+    const compare = this.comparator(settings);
+    const ordered = this.order(items, compare);
+    const rejectedItem = items.find(({ id }): boolean => id === rejectedStatusId);
+    const { online } = this.connectivity.getState();
+    const failed = loadFailed && online;
+    const offline = !online && (awaitingServer || loadFailed);
+    const { texts, categories, labels, tones } = this.config;
+    return {
+      texts,
+      nameMaxLength: ITEM_NAME_MAX_LENGTH,
+      categories: categories.map((value): { value: Category; label: string } => ({
+        value,
+        label: labels[value],
+      })),
+      rows: ordered.map(({ id, name, status, category }): InventoryListView<Category>["rows"][number] => ({
+        id,
+        name,
+        status,
+        statusLabel: this.statusLabel(status),
+        toggleLabel: texts.toggleStatus(name, this.statusLabel(status), this.statusLabel(nextStatus(status))),
+        categoryLabel: labels[category],
+        categoryTone: tones[category],
+      })),
+      content: items.length > 0 ? "table" : failed ? null : offline ? "offline" : loading ? "loading" : "empty",
+      loadError: failed ? texts.loadFailed : null,
+      addError: rejectedName === null ? null : texts.addFailed(rejectedName),
+      statusError: rejectedItem ? texts.statusFailed(rejectedItem.name) : null,
+      settings,
+      canSort: ordered.some((item, index): boolean => {
+        const previous = ordered[index - 1];
+        return previous !== undefined && compare(previous, item) > 0;
+      }),
+    };
+  }
+
+  private statusLabel(status: Item["status"]): string {
+    return this.config.statuses[status];
+  }
+
+  readonly add = (name: string, category: Category): string | null => {
+    const trimmed = name.trim();
+    if (trimmed === "") {
+      return this.config.texts.nameRequired;
+    }
+    if (Array.from(trimmed).length > ITEM_NAME_MAX_LENGTH) {
+      return this.config.texts.nameTooLong;
+    }
+    this.store.add(trimmed, category);
+    return null;
+  };
+
+  readonly toggleStatus = (id: string): void => {
+    const item = this.store.state.getState().items.find((known): boolean => known.id === id);
+    if (item) {
+      this.frozenOrder.setState({ ids: this.getSnapshot().rows.map((row): string => row.id) });
+      this.store.setStatus(id, nextStatus(item.status));
+    }
+  };
+
+  readonly retry = (): void => this.store.retry();
+
+  readonly toggleCategory = (): void => {
+    const { showCategory, sortBy } = this.settingsStore.state.getState();
+    this.settingsStore.update({ showCategory: !showCategory });
+    if (sortBy === "category") {
+      this.applySort();
+    }
+  };
+
+  readonly sortBy = (column: SortColumn): void => {
+    const { sortBy, sortDirection } = this.getSnapshot().settings;
+    this.settingsStore.update({
+      sortBy: column,
+      sortDirection: column === sortBy && sortDirection === "ascending" ? "descending" : "ascending",
+    });
+    this.applySort();
+  };
+
+  readonly applySort = (): void => {
+    this.frozenOrder.setState({ ids: [] });
+  };
+
+  private activeSettings(): InventoryListSettings {
+    const settings = this.settingsStore.state.getState();
+    return settings.sortBy === "category" && !settings.showCategory
+      ? { showCategory: false, sortBy: "status", sortDirection: "ascending" }
+      : settings;
+  }
+
+  private order(items: readonly Item[], compare: (a: Item, b: Item) => number): Item[] {
+    const { ids } = this.frozenOrder.getState();
+    const positions = new Map(ids.map((id, index): [string, number] => [id, index]));
+    const position = ({ id }: Item): number => positions.get(id) ?? ids.length;
+    return items.toSorted((a, b): number => position(a) - position(b) || compare(a, b));
+  }
+
+  private comparator({ sortBy, sortDirection }: InventoryListSettings): (a: Item, b: Item) => number {
+    const byCategory = (a: Item, b: Item): number =>
+      this.config.categories.indexOf(a.category) - this.config.categories.indexOf(b.category);
+    const bySelected = sortBy === "name" ? byName : sortBy === "category" ? byCategory : byStatus;
+    const sign = sortDirection === "descending" ? -1 : 1;
+    return (a, b): number => sign * bySelected(a, b) || byStatus(a, b) || byName(a, b);
+  }
+}
+

@@ -1,4 +1,3 @@
-import { CircleUserRound } from "lucide-react";
 import { uk } from "../../../shared/i18n/uk.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import type { ConnectivityStore } from "../../connectivity/index.ts";
@@ -6,16 +5,10 @@ import { SETTINGS_PATH, SHOPPING_PATH } from "../../paths.ts";
 import { buildNavItems } from "../../registry/navigation.ts";
 import type { AppModule, NavEntry } from "../../registry/types.ts";
 
-/** Пункт «Налаштування» належить оболонці, а не модулю; стоїть на панелі останнім. */
-const settingsNavEntry: NavEntry = {
-  path: SETTINGS_PATH,
-  label: uk.nav.settings,
-  icon: CircleUserRound,
-  order: 100,
-};
 
 export interface AppLayoutView {
   appTitle: string;
+  settingsLink: { path: string; label: string };
   /** Текст індикатора офлайну; `null` — мережа є. */
   offlineMessage: string | null;
   navAriaLabel: string;
@@ -27,8 +20,7 @@ interface ShoppingCountSource extends ViewSource {
 }
 
 /**
- * Макет екранів учасника: шапка з індикатором офлайну й нижня панель з пунктами модулів і
- * «Налаштуваннями».
+ * Макет екранів учасника: шапка з налаштуваннями й нижня панель з пунктами модулів.
  */
 export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
   private readonly connectivity: ConnectivityStore;
@@ -46,12 +38,12 @@ export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
     const count = this.shopping.getState().items.length;
     return {
       appTitle: uk.app.title,
+      settingsLink: { path: SETTINGS_PATH, label: uk.nav.settings },
       offlineMessage: this.connectivity.state.getState().online ? null : uk.connectivity.offline,
       navAriaLabel: uk.nav.ariaLabel,
-      navItems: buildNavItems([
-        ...this.modules.flatMap((module): NavEntry[] => (module.nav ? [module.nav] : [])),
-        settingsNavEntry,
-      ]).map((item): AppLayoutView["navItems"][number] => ({
+      navItems: buildNavItems(
+        this.modules.flatMap((module): NavEntry[] => (module.nav ? [module.nav] : [])),
+      ).map((item): AppLayoutView["navItems"][number] => ({
         ...item,
         count: item.path === SHOPPING_PATH && count > 0 ? count : null,
         ariaLabel: item.path === SHOPPING_PATH && count > 0 ? uk.nav.shoppingCount(count) : item.label,

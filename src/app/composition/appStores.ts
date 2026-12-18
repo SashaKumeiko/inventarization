@@ -1,3 +1,5 @@
+import { GroceriesApi, GroceriesMapper, GroceriesStore, GroceriesListSettingsStore } from "../../modules/groceries/composition.ts";
+import { PharmacyApi, PharmacyMapper, PharmacyStore, PharmacyListSettingsStore } from "../../modules/pharmacy/composition.ts";
 import { AuthApi, AuthMapper, AuthStore } from "../../modules/auth/composition.ts";
 import {
   ChemicalMapper,
@@ -30,6 +32,10 @@ export interface AppStores {
   household: HouseholdStore;
   inviteShare: InviteShareStore;
   chemicals: ChemicalsStore;
+  pharmacy: PharmacyStore;
+  pharmacyListSettings: PharmacyListSettingsStore;
+  groceries: GroceriesStore;
+  groceriesListSettings: GroceriesListSettingsStore;
   chemicalsListSettings: ListSettingsStore;
   shopping: ShoppingStore;
   shoppingListSettings: ShoppingListSettingsStore;
@@ -55,6 +61,10 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
     inviteShare: new InviteShareStore(new ShareApi()),
     chemicals: new ChemicalsStore(new ChemicalsApi(firebase.db), new ChemicalMapper()),
     chemicalsListSettings: new ListSettingsStore(),
+    pharmacy: new PharmacyStore(new PharmacyApi(firebase.db), new PharmacyMapper()),
+    pharmacyListSettings: new PharmacyListSettingsStore(),
+    groceries: new GroceriesStore(new GroceriesApi(firebase.db), new GroceriesMapper()),
+    groceriesListSettings: new GroceriesListSettingsStore(),
     shopping: new ShoppingStore(new ShoppingApi(firebase.db), new ShoppingMapper()),
     shoppingListSettings: new ShoppingListSettingsStore(),
     connectivity: new ConnectivityStore(new ConnectivityApi()),

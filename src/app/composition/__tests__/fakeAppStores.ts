@@ -1,3 +1,5 @@
+import { PharmacyStore, PharmacyMapper, PharmacyListSettingsStore } from "../../../modules/pharmacy/composition.ts";
+import { GroceriesStore, GroceriesMapper, GroceriesListSettingsStore } from "../../../modules/groceries/composition.ts";
 import { type AuthApi, AuthMapper, AuthStore } from "../../../modules/auth/composition.ts";
 import {
   ChemicalMapper,
@@ -111,6 +113,12 @@ export function createFakeAppStores(
       stores.household.reset();
     }
   };
+  const emptyInventoryApi = {
+    subscribe: (): (() => void) => (): void => {},
+    add: async (): Promise<void> => {},
+    setStatus: async (): Promise<void> => {},
+    waitForPendingWrites: async (): Promise<void> => {},
+  };
   const stores: AppStores = {
     auth: new AuthStore(
       {
@@ -149,6 +157,10 @@ export function createFakeAppStores(
       new ChemicalMapper(),
     ),
     chemicalsListSettings: new ListSettingsStore(),
+    pharmacy: new PharmacyStore(emptyInventoryApi, new PharmacyMapper()),
+    pharmacyListSettings: new PharmacyListSettingsStore(),
+    groceries: new GroceriesStore(emptyInventoryApi, new GroceriesMapper()),
+    groceriesListSettings: new GroceriesListSettingsStore(),
     shopping: new ShoppingStore(
       {
         subscribe: (): (() => void) => (): void => {},
