@@ -119,6 +119,13 @@ describe("ChemicalsListScreen", (): void => {
     expect(setStatus).toHaveBeenCalledExactlyOnceWith("h1", "i1", "low", "u1");
   });
 
+  it("перемикає «Немає» на «Є»", (): void => {
+    const { notify, setStatus } = renderScreen();
+    act((): void => notify({ i1: { ...itemDocument, status: "urgent", quantity: 0 } }));
+    fireEvent.click(screen.getByRole("button", { name: "Порошок: Немає. Змінити на «Є»" }));
+    expect(setStatus).toHaveBeenCalledExactlyOnceWith("h1", "i1", "ok", "u1");
+  });
+
   it("дотик до заголовка сортує за стовпцем, повторний — міняє напрям", (): void => {
     const { notify } = renderScreen();
     act((): void => notify({ i1: itemDocument }));
