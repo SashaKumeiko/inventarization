@@ -11,6 +11,7 @@ export { itemDocument } from "../../mappers/__tests__/documents.ts";
 export function createTestChemicalsStore(): {
   store: ChemicalsStore;
   add: Mock<ChemicalsApi["add"]>;
+  setStatus: Mock<ChemicalsApi["setStatus"]>;
   subscribe: Mock<ChemicalsApi["subscribe"]>;
   unsubscribe: Mock<() => void>;
   /** За замовчуванням сервер одразу підтверджує записи. */
@@ -23,6 +24,7 @@ export function createTestChemicalsStore(): {
   let onError: ((error: unknown) => void) | undefined;
   const unsubscribe = vi.fn<() => void>();
   const add = vi.fn<ChemicalsApi["add"]>().mockResolvedValue(undefined);
+  const setStatus = vi.fn<ChemicalsApi["setStatus"]>().mockResolvedValue(undefined);
   const waitForPendingWrites = vi
     .fn<ChemicalsApi["waitForPendingWrites"]>()
     .mockResolvedValue(undefined);
@@ -34,8 +36,12 @@ export function createTestChemicalsStore(): {
     },
   );
   return {
-    store: new ChemicalsStore({ subscribe, add, waitForPendingWrites }, new ChemicalMapper()),
+    store: new ChemicalsStore(
+      { subscribe, add, setStatus, waitForPendingWrites },
+      new ChemicalMapper(),
+    ),
     add,
+    setStatus,
     subscribe,
     unsubscribe,
     waitForPendingWrites,

@@ -78,7 +78,7 @@ export const uk = {
   statuses: {
     ok: "Є",
     low: "Мало",
-    urgent: "Купити терміново",
+    urgent: "Немає",
   },
   chemicals: {
     title: "Побутова хімія",
@@ -91,6 +91,10 @@ export const uk = {
     nameRequired: "Введіть назву.",
     nameTooLong: "Назва має містити не більше 80 символів.",
     addFailed: (name: string): string => `Не вдалося зберегти «${name}». Додайте ще раз.`,
+    toggleStatus: (name: string, status: string, next: string): string =>
+      `${name}: ${status}. Змінити на «${next}»`,
+    statusFailed: (name: string): string =>
+      `Не вдалося змінити статус «${name}». Спробуйте ще раз.`,
     loading: "Завантажуємо позиції…",
     loadFailed: "Не вдалося завантажити позиції.",
     offlineMessage:
@@ -98,12 +102,10 @@ export const uk = {
     retry: "Спробувати ще",
     emptyMessage: "Тут ще немає позицій. Додайте те, що тримаєте вдома: порошок, мило, губки.",
     addFirst: "Додати першу позицію",
+    sort: "Сортувати",
     settingsOpen: "Налаштувати таблицю",
     settingsTitle: "Вигляд таблиці",
     settingsColumns: "Стовпці",
-    settingsSort: "Сортування",
-    sortByStatus: "За статусом",
-    sortByCategory: "За категорією",
     settingsDone: "Готово",
     /** Підписи категорій хімії за id з `CHEMICAL_CATEGORIES` (modules/chemicals/consts/categories.ts). */
     categories: {

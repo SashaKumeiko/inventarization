@@ -145,10 +145,25 @@ describe("ChemicalsStore", (): void => {
     expect(test.store.state.getState().rejectedName).toBeNull();
   });
 
+  it("відмову змінити статус прибирає лише нова спроба з тією ж позицією", async (): Promise<void> => {
+    test.setStatus.mockRejectedValueOnce({ code: "permission-denied" });
+    test.store.setStatus("i1", "low");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(test.store.state.getState().rejectedStatusId).toBe("i1");
+
+    test.store.setStatus("i2", "low");
+    expect(test.store.state.getState().rejectedStatusId).toBe("i1");
+
+    test.store.setStatus("i1", "low");
+    expect(test.store.state.getState().rejectedStatusId).toBeNull();
+  });
+
   it("reset відписується, очищає стан і не чекає старого запису", async (): Promise<void> => {
     test.add.mockRejectedValueOnce({ code: "permission-denied" });
     test.notify({ i1: itemDocument });
     test.store.add("Мило", "bathroom");
+    test.setStatus.mockRejectedValueOnce({ code: "permission-denied" });
+    test.store.setStatus("i1", "low");
     test.store.reset();
     await vi.advanceTimersByTimeAsync(10_000);
 
@@ -159,6 +174,7 @@ describe("ChemicalsStore", (): void => {
       awaitingServer: false,
       loadFailed: false,
       rejectedName: null,
+      rejectedStatusId: null,
     });
   });
 });

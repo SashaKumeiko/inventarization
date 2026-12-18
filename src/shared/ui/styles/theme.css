@@ -1,8 +1,9 @@
 /*
  * Змінні теми (ADR-015). Компоненти беруть кольори й розміри лише звідси.
  * Тема — за системними налаштуваннями (prefers-color-scheme), без перемикача в застосунку.
- * Статуси названо як значення типу Status: ok — є, low — мало, urgent — купити терміново.
+ * Статуси названо як значення типу Status: ok — є, low — мало, urgent — немає.
  * Для кожного статусу: основний колір (іконка, рамка), м'який фон і текст на цьому фоні.
+ * Мітки (tag) — плашки категорій; кольори статусів для них не беремо.
  *
  * Кольори --color-surface і --color-bg повторено поза CSS — змінюючи їх, онови й там:
  * - index.html: <meta name="theme-color"> (світла й темна тема);
@@ -34,6 +35,15 @@
   --color-status-urgent: #d93025;
   --color-status-urgent-bg: #fde3e0;
   --color-status-urgent-text: #8a1c14;
+
+  --color-tag-blue-bg: #d6e6fd;
+  --color-tag-blue-text: #17417f;
+  --color-tag-cyan-bg: #cdeff4;
+  --color-tag-cyan-text: #0b4c58;
+  --color-tag-violet-bg: #e8dffc;
+  --color-tag-violet-text: #4c2a91;
+  --color-tag-pink-bg: #fbdcf3;
+  --color-tag-pink-text: #7d1c66;
 
   --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-size-small: 0.75rem;
@@ -77,5 +87,14 @@
     --color-status-urgent: #ff6b5e;
     --color-status-urgent-bg: #4a1d1a;
     --color-status-urgent-text: #ffc9c3;
+
+    --color-tag-blue-bg: #1d3a66;
+    --color-tag-blue-text: #c4dcff;
+    --color-tag-cyan-bg: #0f444d;
+    --color-tag-cyan-text: #b3eef6;
+    --color-tag-violet-bg: #402c73;
+    --color-tag-violet-text: #dfd0ff;
+    --color-tag-pink-bg: #5a2150;
+    --color-tag-pink-text: #ffcdf4;
   }
 }

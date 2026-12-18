@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../../shared/ui/Button.tsx";
 import type { ChemicalCategory } from "../types/categories.ts";
@@ -55,23 +56,26 @@ export function AddItemForm({
           setValidationError(null);
         }}
       />
-      <select
-        className={styles.category}
-        aria-label={texts.categoryLabel}
-        value={category}
-        onChange={(event): void => {
-          const selected = categories[event.currentTarget.selectedIndex];
-          if (selected) {
-            setCategory(selected.value);
-          }
-        }}
-      >
-        {categories.map(({ value, label }): React.JSX.Element => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
+      <span className={styles.categoryField}>
+        <select
+          className={styles.category}
+          aria-label={texts.categoryLabel}
+          value={category}
+          onChange={(event): void => {
+            const selected = categories[event.currentTarget.selectedIndex];
+            if (selected) {
+              setCategory(selected.value);
+            }
+          }}
+        >
+          {categories.map(({ value, label }): React.JSX.Element => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className={styles.chevron} aria-hidden />
+      </span>
       <Button type="submit">{texts.add}</Button>
       {message && (
         <p className={styles.error} role="alert">

@@ -9,18 +9,48 @@
   height: var(--touch-target-min);
   padding: var(--space-2) var(--space-1);
   border-bottom: 1px solid var(--color-border);
+  text-align: center;
+}
+
+.table th:first-child {
   text-align: left;
 }
 
+/* Кнопка заголовка сама займає всю висоту рядка. */
 .table thead th {
-  height: auto;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
-  font-weight: 600;
+  padding-block: 0;
 }
 
 .table tbody th {
   width: 100%;
   font-weight: 400;
   overflow-wrap: anywhere;
+}
+
+/* Кнопка сама займає всю висоту рядка, тож рядок не вищий, ніж без неї. */
+.table .toggleCell {
+  padding-block: 0;
+}
+
+/* Зона дотику — не менше 44px і на всю ширину стовпця, видима — лише плашка. */
+.toggle {
+  width: 100%;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+  /* Швидкі дотики підряд не масштабують сторінку. */
+  touch-action: manipulation;
+}
+
+.toggle:active {
+  background: var(--color-pressed);
+}
+
+/* Сусідні кнопки стоять впритул: рамка фокуса — всередині. */
+.toggle:focus-visible {
+  outline-offset: -2px;
 }

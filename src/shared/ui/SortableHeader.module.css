@@ -1,0 +1,49 @@
+.header {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.header[aria-sort] {
+  color: var(--color-text);
+}
+
+/* Місце для стрілки є завжди й з обох боків: з нею не змінюються ні ширина, ні центр підпису. */
+.button {
+  --arrow-space: 14px;
+
+  width: 100%;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  padding: 0 var(--arrow-space);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  text-align: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Назва вирівняна ліворуч: місце потрібне лише після підпису. */
+.header:first-child .button {
+  padding-left: 0;
+}
+
+.button:active {
+  background: var(--color-pressed);
+}
+
+.button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Від'ємний відступ гасить ширину: підпис не зсувається. */
+.arrow {
+  width: var(--arrow-space);
+  height: var(--arrow-space);
+  margin-right: calc(-1 * var(--arrow-space));
+  vertical-align: text-bottom;
+}

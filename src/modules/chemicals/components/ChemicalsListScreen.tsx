@@ -1,3 +1,4 @@
+import { ArrowUpDown } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "../../../shared/ui/Button.tsx";
 import { ItemTable } from "../../../shared/ui/ItemTable.tsx";
@@ -19,8 +20,18 @@ export function ChemicalsListScreen(): React.JSX.Element {
     <section className={styles.screen}>
       <title>{texts.documentTitle}</title>
       <header className={styles.header}>
-        <h1 className={screen.title}>{texts.title}</h1>
-        <TableSettings texts={texts} settings={view.settings} onChange={vm.changeSettings} />
+        <h1 className={`${screen.title} ${styles.title}`}>{texts.title}</h1>
+        {view.canSort && (
+          <Button variant="secondary" className={styles.sort} onClick={vm.applySort}>
+            <ArrowUpDown className={styles.sortIcon} aria-hidden="true" />
+            {texts.sort}
+          </Button>
+        )}
+        <TableSettings
+          texts={texts}
+          settings={view.settings}
+          onToggleCategory={vm.toggleCategory}
+        />
       </header>
       <AddItemForm
         texts={texts}
@@ -53,6 +64,11 @@ export function ChemicalsListScreen(): React.JSX.Element {
           <Button onClick={(): void => nameRef.current?.focus()}>{texts.addFirst}</Button>
         </div>
       )}
+      {view.statusError && (
+        <p className={styles.statusError} role="alert">
+          {view.statusError}
+        </p>
+      )}
       {view.content === "table" && (
         <ItemTable
           label={texts.title}
@@ -60,7 +76,11 @@ export function ChemicalsListScreen(): React.JSX.Element {
           statusLabel={texts.statusLabel}
           categoryLabel={texts.categoryLabel}
           showCategory={view.settings.showCategory}
+          sortBy={view.settings.sortBy}
+          sortDirection={view.settings.sortDirection}
           rows={view.rows}
+          onSort={vm.sortBy}
+          onToggleStatus={vm.toggleStatus}
         />
       )}
     </section>

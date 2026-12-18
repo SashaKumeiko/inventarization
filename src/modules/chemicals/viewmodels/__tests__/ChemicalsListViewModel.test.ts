@@ -29,31 +29,259 @@ describe("ChemicalsListViewModel", (): void => {
       });
     });
 
-    it("типово — за статусом («терміново» зверху), далі за назвою за українською абеткою", (): void => {
+    it("типово — за статусом («немає» зверху), далі за назвою за українською абеткою", (): void => {
       expect(names()).toEqual(["Губки", "Відбілювач", "Їдкий засіб", "Ялинкове мило", "Порошок"]);
       expect(test.vm.getSnapshot().rows[0]).toEqual({
         id: "i4",
         name: "Губки",
         status: "urgent",
-        statusLabel: "Купити терміново",
+        statusLabel: "Немає",
+        toggleLabel: "Губки: Немає. Змінити на «Є»",
         categoryLabel: "Кухня",
+        categoryTone: "violet",
       });
     });
 
-    it("за категорією — далі за статусом і назвою", (): void => {
-      test.vm.changeSettings({ sortBy: "category" });
+    it("повторний вибір статусу перевертає лише статуси, однакові — далі за назвою А–Я", (): void => {
+      test.vm.sortBy("status");
 
-      expect(names()).toEqual(["Відбілювач", "Порошок", "Губки", "Їдкий засіб", "Ялинкове мило"]);
+      expect(names()).toEqual(["Порошок", "Відбілювач", "Їдкий засіб", "Ялинкове мило", "Губки"]);
     });
 
-    it("без стовпця категорії сортування — за статусом, а повернутий стовпець повертає вибір", (): void => {
-      test.vm.changeSettings({ sortBy: "category" });
-      test.vm.changeSettings({ showCategory: false });
-      expect(test.vm.getSnapshot().settings).toEqual({ showCategory: false, sortBy: "status" });
+    it("за категорією — далі за статусом і назвою, в обох напрямках", (): void => {
+      test.vm.sortBy("category");
+      expect(names()).toEqual(["Відбілювач", "Порошок", "Губки", "Їдкий засіб", "Ялинкове мило"]);
+
+      test.vm.sortBy("category");
+      expect(names()).toEqual(["Їдкий засіб", "Ялинкове мило", "Губки", "Відбілювач", "Порошок"]);
+    });
+
+    it("за назвою — А–Я, потім Я–А, третій дотик знову А–Я", (): void => {
+      const ascending = ["Відбілювач", "Губки", "Їдкий засіб", "Порошок", "Ялинкове мило"];
+      test.vm.sortBy("name");
+      expect(names()).toEqual(ascending);
+
+      test.vm.sortBy("name");
+      expect(names()).toEqual(ascending.toReversed());
+
+      test.vm.sortBy("name");
+      expect(names()).toEqual(ascending);
+    });
+
+    it("однакові назви — за статусом, «немає» зверху, в обох напрямках", (): void => {
+      test.notify({
+        i1: { ...itemDocument, name: "Мило", status: "ok" },
+        i2: { ...itemDocument, name: "Мило", status: "urgent" },
+      });
+      const ids = (): string[] => test.vm.getSnapshot().rows.map((row): string => row.id);
+      test.vm.sortBy("name");
+      expect(ids()).toEqual(["i2", "i1"]);
+
+      test.vm.sortBy("name");
+      expect(ids()).toEqual(["i2", "i1"]);
+    });
+
+    it("інший стовпець починає з типового напрямку", (): void => {
+      test.vm.sortBy("status");
+      test.vm.sortBy("name");
+
+      expect(test.vm.getSnapshot().settings).toMatchObject({
+        sortBy: "name",
+        sortDirection: "ascending",
+      });
+    });
+
+    it("без стовпця категорії — за статусом у типовому напрямку, повернутий стовпець повертає вибір", (): void => {
+      test.vm.sortBy("category");
+      test.vm.sortBy("category");
+      test.vm.toggleCategory();
+      expect(test.vm.getSnapshot().settings).toEqual({
+        showCategory: false,
+        sortBy: "status",
+        sortDirection: "ascending",
+      });
       expect(names()[0]).toBe("Губки");
 
-      test.vm.changeSettings({ showCategory: true });
-      expect(test.vm.getSnapshot().settings.sortBy).toBe("category");
+      test.vm.toggleCategory();
+      expect(test.vm.getSnapshot().settings).toEqual({
+        showCategory: true,
+        sortBy: "category",
+        sortDirection: "descending",
+      });
+    });
+
+    it("невідомий збережений стовпець — сортування за статусом", (): void => {
+      localStorage.setItem(
+        "chemicals.listSettings",
+        JSON.stringify({ state: { sortBy: "expiry", sortDirection: null }, version: 0 }),
+      );
+      test = createTestChemicalsList();
+      test.notify({
+        i1: { ...itemDocument, name: "Губки", status: "ok" },
+        i2: { ...itemDocument, name: "Мило", status: "urgent" },
+      });
+
+      expect(names()).toEqual(["Мило", "Губки"]);
+    });
+  });
+
+  describe("порядок після дотику до статусу", (): void => {
+    const documents = {
+      i1: { ...itemDocument, name: "Губки", category: "kitchen", status: "low" },
+      i2: { ...itemDocument, name: "Мило", category: "bathroom", status: "low" },
+      i3: { ...itemDocument, name: "Порошок", category: "laundry", status: "ok" },
+    };
+
+    beforeEach((): void => {
+      // Підписка одразу повертає записане, як локальний кеш Firestore.
+      let current: Record<string, unknown> = documents;
+      test.setStatus.mockImplementation((_householdId, id, status): Promise<void> => {
+        current = { ...current, [id]: { ...itemDocument, ...current[id]!, status } };
+        test.notify(current, true);
+        return Promise.resolve();
+      });
+      test.notify(documents);
+    });
+
+    it("рядки не рухаються, а вміст актуальний", (): void => {
+      test.vm.toggleStatus("i2");
+      test.vm.toggleStatus("i3");
+
+      expect(names()).toEqual(["Губки", "Мило", "Порошок"]);
+      expect(test.vm.getSnapshot().rows.map((row): string => row.status)).toEqual([
+        "low",
+        "urgent",
+        "low",
+      ]);
+    });
+
+    it("нова позиція стає в кінець і лишається там після дотику, видалена зникає", (): void => {
+      test.vm.toggleStatus("i1");
+      const { i2, i3 } = documents;
+      const i4 = { ...itemDocument, name: "Аміак", status: "urgent" };
+      const i5 = { ...itemDocument, name: "Білизна", status: "urgent" };
+      test.setStatus.mockResolvedValue(undefined);
+      test.notify({ i2, i3, i4, i5 });
+      expect(names()).toEqual(["Мило", "Порошок", "Аміак", "Білизна"]);
+
+      test.vm.toggleStatus("i4");
+      test.notify({ i2, i3, i4: { ...i4, status: "ok" }, i5 });
+      expect(names()).toEqual(["Мило", "Порошок", "Аміак", "Білизна"]);
+    });
+
+    it("«Сортувати» видно, лише коли порядок не відповідає сортуванню", (): void => {
+      expect(test.vm.getSnapshot().canSort).toBe(false);
+
+      // «мало» → «немає»: позиція має стояти першою.
+      test.vm.toggleStatus("i2");
+      expect(test.vm.getSnapshot().canSort).toBe(true);
+
+      // «немає» → «є» → «мало»: статус знову початковий.
+      test.vm.toggleStatus("i2");
+      test.vm.toggleStatus("i2");
+      expect(test.vm.getSnapshot().canSort).toBe(false);
+
+      // «мало» → «немає»: позиція й так перша.
+      test.vm.toggleStatus("i1");
+      expect(test.vm.getSnapshot().canSort).toBe(false);
+    });
+
+    it("«Сортувати» застосовує сортування в тому самому напрямку й зникає", (): void => {
+      test.vm.sortBy("status");
+      expect(names()).toEqual(["Порошок", "Губки", "Мило"]);
+      test.vm.toggleStatus("i1");
+      expect(names()).toEqual(["Порошок", "Губки", "Мило"]);
+
+      test.vm.applySort();
+
+      expect(names()).toEqual(["Порошок", "Мило", "Губки"]);
+      expect(test.vm.getSnapshot()).toMatchObject({
+        canSort: false,
+        settings: { sortBy: "status", sortDirection: "descending" },
+      });
+    });
+
+    it("сортування за назвою від статусу не залежить — «Сортувати» не з'являється", (): void => {
+      test.vm.sortBy("name");
+      test.vm.toggleStatus("i2");
+
+      expect(test.vm.getSnapshot().canSort).toBe(false);
+    });
+
+    it("вибір стовпця чи напрямку сортує заново", (): void => {
+      test.vm.toggleStatus("i2");
+      test.vm.sortBy("status");
+      expect(names()).toEqual(["Порошок", "Губки", "Мило"]);
+
+      test.vm.toggleStatus("i3");
+      test.vm.sortBy("category");
+      expect(names()).toEqual(["Порошок", "Губки", "Мило"]);
+      expect(test.vm.getSnapshot().canSort).toBe(false);
+    });
+
+    it("схована категорія сортує заново, лише якщо сортували за нею", (): void => {
+      test.vm.toggleStatus("i2");
+      test.vm.toggleCategory();
+      expect(names()).toEqual(["Губки", "Мило", "Порошок"]);
+
+      test.vm.toggleCategory();
+      test.vm.sortBy("category");
+      expect(names()).toEqual(["Порошок", "Губки", "Мило"]);
+
+      test.vm.toggleStatus("i3");
+      test.vm.toggleCategory();
+      expect(names()).toEqual(["Мило", "Губки", "Порошок"]);
+    });
+
+    it("нове відкриття екрана (новий viewmodel) сортує заново", (): void => {
+      test.vm.toggleStatus("i2");
+
+      expect(names()).toEqual(["Губки", "Мило", "Порошок"]);
+      const rows = test.createViewModel().getSnapshot().rows;
+      expect(rows.map((row): string => row.name)).toEqual(["Мило", "Губки", "Порошок"]);
+    });
+
+    it("зміни до першого дотику сортуються", (): void => {
+      test.notify({ ...documents, i3: { ...documents.i3, status: "urgent" } });
+
+      expect(names()).toEqual(["Порошок", "Губки", "Мило"]);
+    });
+  });
+
+  describe("перемикання статусу", (): void => {
+    it("швидкі дотики: кожен наступний статус — від актуального, а не від показаного раніше", (): void => {
+      // Підписка одразу повертає записане, як локальний кеш Firestore.
+      test.setStatus.mockImplementation((_householdId, id, status): Promise<void> => {
+        test.notify({ [id]: { ...itemDocument, status } }, true);
+        return Promise.resolve();
+      });
+      test.notify({ i1: itemDocument });
+
+      const shown = [1, 2, 3, 4].map((): string | undefined => {
+        test.vm.toggleStatus("i1");
+        return test.vm.getSnapshot().rows[0]?.status;
+      });
+
+      expect(shown).toEqual(["low", "urgent", "ok", "low"]);
+      expect(test.setStatus.mock.calls.map((call): string => call[2])).toEqual(shown);
+    });
+
+    it("позиції вже немає — нічого не пише", (): void => {
+      test.notify({});
+      test.vm.toggleStatus("i1");
+
+      expect(test.setStatus).not.toHaveBeenCalled();
+    });
+
+    it("відмова сервера — повідомлення з назвою позиції", async (): Promise<void> => {
+      test.notify({ i1: itemDocument });
+      expect(test.vm.getSnapshot().statusError).toBeNull();
+
+      test.setStatus.mockRejectedValueOnce({ code: "permission-denied" });
+      test.vm.toggleStatus("i1");
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(test.vm.getSnapshot().statusError).toBe(uk.chemicals.statusFailed("Порошок"));
     });
   });
 

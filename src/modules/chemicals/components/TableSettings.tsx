@@ -6,18 +6,18 @@ import { SettingsOption } from "./SettingsOption.tsx";
 import styles from "./TableSettings.module.css";
 
 interface TableSettingsProps extends Pick<ChemicalsListView, "texts" | "settings"> {
-  onChange: (changes: Partial<ChemicalsListView["settings"]>) => void;
+  onToggleCategory: () => void;
 }
 
 /**
- * Шестерня й панель знизу: стовпці й сортування таблиці. Рідний `<dialog>` сам тримає фокус
+ * Шестерня й панель знизу: стовпці таблиці. Рідний `<dialog>` сам тримає фокус
  * усередині, повертає його на кнопку й закривається клавішею Escape; `closedby` — ще й дотиком
  * поза панеллю там, де браузер це вміє.
  */
 export function TableSettings({
   texts,
   settings,
-  onChange,
+  onToggleCategory,
 }: TableSettingsProps): React.JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -40,31 +40,12 @@ export function TableSettings({
           </h2>
           <fieldset className={styles.group}>
             <legend>{texts.settingsColumns}</legend>
-            <SettingsOption type="checkbox" label={texts.nameLabel} checked disabled />
-            <SettingsOption type="checkbox" label={texts.statusLabel} checked disabled />
+            <SettingsOption label={texts.nameLabel} checked disabled />
+            <SettingsOption label={texts.statusLabel} checked disabled />
             <SettingsOption
-              type="checkbox"
               label={texts.categoryLabel}
               checked={settings.showCategory}
-              onChange={(): void => onChange({ showCategory: !settings.showCategory })}
-            />
-          </fieldset>
-          <fieldset className={styles.group}>
-            <legend>{texts.settingsSort}</legend>
-            <SettingsOption
-              type="radio"
-              name="sortBy"
-              label={texts.sortByStatus}
-              checked={settings.sortBy === "status"}
-              onChange={(): void => onChange({ sortBy: "status" })}
-            />
-            <SettingsOption
-              type="radio"
-              name="sortBy"
-              label={texts.sortByCategory}
-              checked={settings.sortBy === "category"}
-              disabled={!settings.showCategory}
-              onChange={(): void => onChange({ sortBy: "category" })}
+              onChange={onToggleCategory}
             />
           </fieldset>
           <Button type="submit">{texts.settingsDone}</Button>

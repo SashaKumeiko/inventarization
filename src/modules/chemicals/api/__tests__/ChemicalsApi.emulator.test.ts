@@ -3,8 +3,11 @@ import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "fi
 import {
   connectFirestoreEmulator,
   doc,
+  getDocFromCache,
+  getDocFromServer,
   getFirestore,
   serverTimestamp,
+  setDoc,
   Timestamp,
   writeBatch,
 } from "firebase/firestore";
@@ -111,6 +114,27 @@ describe("ChemicalsApi на емуляторах", (): void => {
     } finally {
       unsubscribe();
     }
+  });
+
+  it("setStatus пише лише статус і службові поля; «є» знімає відмітку «у кошику»", async (): Promise<void> => {
+    const api = new ChemicalsApi(db);
+    const item = doc(db, "households", householdId, "items", "toggled");
+    const original = { ...newItem, status: "low", inCart: true };
+    await setDoc(item, { ...original, updatedBy: uid, updatedAt: serverTimestamp() });
+
+    // Не чекаючи підтвердження: записи застосовуються в порядку дотиків.
+    const urgent = api.setStatus(householdId, "toggled", "urgent", uid);
+    expect((await getDocFromCache(item)).data()).toMatchObject({ status: "urgent", inCart: true });
+    const ok = api.setStatus(householdId, "toggled", "ok", uid);
+    await Promise.all([urgent, ok]);
+
+    expect((await getDocFromServer(item)).data()).toEqual({
+      ...original,
+      status: "ok",
+      inCart: false,
+      updatedBy: uid,
+      updatedAt: expect.any(Timestamp),
+    });
   });
 
   it("відмова правил відхиляє add, а підписку на чуже домогосподарство — onError", async (): Promise<void> => {

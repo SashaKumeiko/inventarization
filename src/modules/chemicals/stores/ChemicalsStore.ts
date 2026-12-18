@@ -1,6 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Public } from "../../../shared/types/public.ts";
 import type { RawItems } from "../../../shared/types/rawItems.ts";
+import type { Status } from "../../../shared/types/status.ts";
 import type { ChemicalsApi } from "../api/ChemicalsApi.ts";
 import type { ChemicalItem } from "../entities/chemicalItem.ts";
 import type { ChemicalMapper } from "../mappers/ChemicalMapper.ts";
@@ -18,6 +19,8 @@ export interface ChemicalsState {
   loadFailed: boolean;
   /** Назва останньої позиції, яку сервер відмовився зберегти. */
   rejectedName: string | null;
+  /** Позиція, статус якої сервер відмовився змінити. */
+  rejectedStatusId: string | null;
 }
 
 /** Чиї позиції показуємо і хто їх змінює. */
@@ -32,6 +35,7 @@ const initialState: ChemicalsState = {
   awaitingServer: false,
   loadFailed: false,
   rejectedName: null,
+  rejectedStatusId: null,
 };
 
 /** Позиції хімії поточного домогосподарства. */
@@ -81,6 +85,26 @@ export class ChemicalsStore {
       console.error(error);
       if (this.#member === member) {
         this.#store.setState({ rejectedName: name });
+      }
+    });
+  };
+
+  /**
+   * Відповіді сервера не чекаємо: новий статус приходить у підписку з локального кешу. Повідомлення
+   * про відмову прибирає лише нова спроба з тією ж позицією: дотики до інших його не ховають.
+   */
+  readonly setStatus = (id: string, status: Status): void => {
+    const member = this.#member;
+    if (!member) {
+      return;
+    }
+    if (this.#store.getState().rejectedStatusId === id) {
+      this.#store.setState({ rejectedStatusId: null });
+    }
+    this.api.setStatus(member.householdId, id, status, member.uid).catch((error: unknown): void => {
+      console.error(error);
+      if (this.#member === member) {
+        this.#store.setState({ rejectedStatusId: id });
       }
     });
   };

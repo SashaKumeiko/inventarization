@@ -1,0 +1,27 @@
+import { ArrowDown, ArrowUp } from "lucide-react";
+import type { SortDirection } from "../types/tableSort.ts";
+import styles from "./SortableHeader.module.css";
+
+interface SortableHeaderProps {
+  label: string;
+  /** Напрям, якщо таблицю відсортовано за цим стовпцем. */
+  direction: SortDirection | undefined;
+  onSort: () => void;
+}
+
+/** Заголовок стовпця — кнопка сортування; стрілка є лише в активного стовпця. */
+export function SortableHeader({
+  label,
+  direction,
+  onSort,
+}: SortableHeaderProps): React.JSX.Element {
+  const Arrow = direction === "descending" ? ArrowDown : ArrowUp;
+  return (
+    <th scope="col" aria-sort={direction} className={styles.header}>
+      <button type="button" className={styles.button} onClick={onSort}>
+        {label}
+        {direction && <Arrow className={styles.arrow} aria-hidden="true" />}
+      </button>
+    </th>
+  );
+}

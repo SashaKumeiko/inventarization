@@ -1,8 +1,10 @@
 import {
   addDoc,
   collection,
+  doc,
   onSnapshot,
   serverTimestamp,
+  updateDoc,
   waitForPendingWrites,
   type CollectionReference,
   type Firestore,
@@ -12,6 +14,7 @@ import {
 import type { ItemDto, NewItemDto } from "../dto/item.ts";
 import { snapshotOptions } from "../firebase/snapshotOptions.ts";
 import type { RawItems } from "../types/rawItems.ts";
+import type { Status } from "../types/status.ts";
 
 /**
  * Спільний доступ до `households/{householdId}/items`: там лежать позиції всіх модулів. Спадкоємець
@@ -31,6 +34,25 @@ export abstract class ItemsApi {
   async add(householdId: string, item: NewItemDto): Promise<void> {
     const document: WithFieldValue<ItemDto> = { ...item, updatedAt: serverTimestamp() };
     await addDoc(this.items(householdId), document);
+  }
+
+  /**
+   * Пише лише змінені поля, щоб не затерти чужих одночасних правок. «Є» знімає відмітку «у кошику»
+   * тим самим записом, інакше правила його відхилять (REQ-DATA-08). Проміс — як в `add`.
+   */
+  async setStatus(
+    householdId: string,
+    itemId: string,
+    status: Status,
+    updatedBy: string,
+  ): Promise<void> {
+    const changes: WithFieldValue<Partial<ItemDto>> = {
+      status,
+      ...(status === "ok" && { inCart: false }),
+      updatedAt: serverTimestamp(),
+      updatedBy,
+    };
+    await updateDoc(doc(this.items(householdId), itemId), changes);
   }
 
   /** Завершується, коли сервер відповів на всі зроблені досі записи; офлайн — чекає мережі. */

@@ -1,4 +1,4 @@
-import { Settings } from "lucide-react";
+import { CircleUserRound } from "lucide-react";
 import { uk } from "../../../shared/i18n/uk.ts";
 import { ViewModel } from "../../../shared/viewmodel/ViewModel.ts";
 import type { ConnectivityStore } from "../../connectivity/index.ts";
@@ -10,7 +10,7 @@ import type { AppModule, NavEntry } from "../../registry/types.ts";
 const settingsNavEntry: NavEntry = {
   path: SETTINGS_PATH,
   label: uk.nav.settings,
-  icon: Settings,
+  icon: CircleUserRound,
   order: 100,
 };
 

@@ -138,6 +138,7 @@ export function createFakeAppStores(
       {
         subscribe: (): (() => void) => (): void => {},
         add: async (): Promise<void> => {},
+        setStatus: async (): Promise<void> => {},
         waitForPendingWrites: async (): Promise<void> => {},
       },
       new ChemicalMapper(),

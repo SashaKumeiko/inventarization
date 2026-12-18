@@ -7,11 +7,25 @@ describe("ListSettingsStore", (): void => {
   });
 
   it("вибір переживає новий екземпляр store", (): void => {
-    new ListSettingsStore().update({ sortBy: "category" });
+    new ListSettingsStore().update({ sortBy: "name", sortDirection: "descending" });
 
     expect(new ListSettingsStore().state.getState()).toEqual({
       showCategory: true,
+      sortBy: "name",
+      sortDirection: "descending",
+    });
+  });
+
+  it("запис без напрямку (до сортування в заголовках) — вибір лишається, напрям типовий", (): void => {
+    localStorage.setItem(
+      "chemicals.listSettings",
+      JSON.stringify({ state: { showCategory: false, sortBy: "category" }, version: 0 }),
+    );
+
+    expect(new ListSettingsStore().state.getState()).toEqual({
+      showCategory: false,
       sortBy: "category",
+      sortDirection: "ascending",
     });
   });
 
@@ -21,6 +35,7 @@ describe("ListSettingsStore", (): void => {
     expect(new ListSettingsStore().state.getState()).toEqual({
       showCategory: true,
       sortBy: "status",
+      sortDirection: "ascending",
     });
   });
 });

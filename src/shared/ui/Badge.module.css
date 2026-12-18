@@ -1,11 +1,30 @@
 .badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  vertical-align: middle;
   padding: var(--space-1) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-size: var(--font-size-small);
   font-weight: 600;
   line-height: 1.25;
+}
+
+.icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* Однакова ширина всіх статусів, із запасом за найдовшим («Немає» з іконкою): після дотику
+   стовпець не змінюється. */
+.ok,
+.low,
+.urgent {
+  justify-content: center;
+  min-width: 6.5em;
+  white-space: nowrap;
 }
 
 .ok {
@@ -28,4 +47,24 @@
 
 .neutral {
   background: var(--color-pressed);
+}
+
+.blue {
+  background: var(--color-tag-blue-bg);
+  color: var(--color-tag-blue-text);
+}
+
+.cyan {
+  background: var(--color-tag-cyan-bg);
+  color: var(--color-tag-cyan-text);
+}
+
+.violet {
+  background: var(--color-tag-violet-bg);
+  color: var(--color-tag-violet-text);
+}
+
+.pink {
+  background: var(--color-tag-pink-bg);
+  color: var(--color-tag-pink-text);
 }

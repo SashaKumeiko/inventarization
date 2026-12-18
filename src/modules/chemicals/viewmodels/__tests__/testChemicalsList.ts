@@ -9,6 +9,8 @@ export { itemDocument } from "../../stores/__tests__/fakeChemicalsApi.ts";
 /** Viewmodel над запущеним store з підміненим api і контейнер з ним для тесту компонента. */
 export function createTestChemicalsList(): ReturnType<typeof createTestChemicalsStore> & {
   vm: ChemicalsListViewModel;
+  /** Ще один viewmodel над тими самими stores, як під час нового відкриття екрана. */
+  createViewModel: () => ChemicalsListViewModel;
   container: ViewModelContainer;
   connectivity: StoreApi<{ online: boolean }>;
 } {
@@ -18,9 +20,11 @@ export function createTestChemicalsList(): ReturnType<typeof createTestChemicals
   const connectivity = createStore<{ online: boolean }>()((): { online: boolean } => ({
     online: true,
   }));
-  const vm = new ChemicalsListViewModel(chemicals.store, settings, connectivity);
+  const createViewModel = (): ChemicalsListViewModel =>
+    new ChemicalsListViewModel(chemicals.store, settings, connectivity);
+  const vm = createViewModel();
   const container = new ViewModelContainer([
     provide(ChemicalsListViewModel, (): ChemicalsListViewModel => vm),
   ]);
-  return { ...chemicals, vm, container, connectivity };
+  return { ...chemicals, vm, createViewModel, container, connectivity };
 }

@@ -1,12 +1,26 @@
-import type { Status } from "../types/status.ts";
+import { Check, TrendingDown, TriangleAlert, type LucideIcon } from "lucide-react";
+import type { BadgeTone } from "../types/badgeTone.ts";
 import styles from "./Badge.module.css";
 
 interface BadgeProps {
-  tone: Status | "neutral";
+  tone: BadgeTone;
   children: string;
 }
 
-/** Плашка з текстом: колір статусу або нейтральна (категорія). */
+/** Статус видно не лише за кольором (REQ-UX-04); мітки категорій — без іконки. */
+const STATUS_ICONS: Partial<Record<BadgeTone, LucideIcon>> = {
+  ok: Check,
+  low: TrendingDown,
+  urgent: TriangleAlert,
+};
+
+/** Плашка з текстом: колір статусу або категорії. */
 export function Badge({ tone, children }: BadgeProps): React.JSX.Element {
-  return <span className={`${styles.badge} ${styles[tone]}`}>{children}</span>;
+  const Icon = STATUS_ICONS[tone];
+  return (
+    <span className={`${styles.badge} ${styles[tone]}`}>
+      {Icon && <Icon className={styles.icon} aria-hidden />}
+      {children}
+    </span>
+  );
 }
