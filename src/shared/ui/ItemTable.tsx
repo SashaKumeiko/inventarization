@@ -11,6 +11,7 @@ interface ItemTableProps {
   nameLabel: string;
   statusLabel: string;
   categoryLabel: string;
+  showStatus: boolean;
   showCategory: boolean;
   sortBy: SortColumn;
   sortDirection: SortDirection;
@@ -19,21 +20,23 @@ interface ItemTableProps {
     name: string;
     status: Status;
     statusLabel: string;
-    /** Назва кнопки статусу для читача екрана. */
-    toggleLabel: string;
+    /** Назва кнопки статусу для читача екрана; потрібна, лише коли статус перемикається. */
+    toggleLabel?: string;
     categoryLabel: string;
     categoryTone: TagTone;
   }[];
   onSort: (column: SortColumn) => void;
-  onToggleStatus: (id: string) => void;
+  /** Без обробника плашка статусу — лише показ. */
+  onToggleStatus?: (id: string) => void;
 }
 
-/** Таблиця позицій у порядку `rows`: назва, статус і, за потреби, категорія (REQ-CHEM-07). */
+/** Таблиця позицій у порядку `rows`: назва і, за потреби, статус і категорія (REQ-CHEM-07). */
 export function ItemTable({
   label,
   nameLabel,
   statusLabel,
   categoryLabel,
+  showStatus,
   showCategory,
   sortBy,
   sortDirection,
@@ -50,11 +53,13 @@ export function ItemTable({
             direction={sortBy === "name" ? sortDirection : undefined}
             onSort={(): void => onSort("name")}
           />
-          <SortableHeader
-            label={statusLabel}
-            direction={sortBy === "status" ? sortDirection : undefined}
-            onSort={(): void => onSort("status")}
-          />
+          {showStatus && (
+            <SortableHeader
+              label={statusLabel}
+              direction={sortBy === "status" ? sortDirection : undefined}
+              onSort={(): void => onSort("status")}
+            />
+          )}
           {showCategory && (
             <SortableHeader
               label={categoryLabel}
@@ -65,26 +70,34 @@ export function ItemTable({
         </tr>
       </thead>
       <tbody>
-        {rows.map((row): React.JSX.Element => (
-          <tr key={row.id}>
-            <th scope="row">{row.name}</th>
-            <td className={styles.toggleCell}>
-              <button
-                type="button"
-                className={styles.toggle}
-                aria-label={row.toggleLabel}
-                onClick={(): void => onToggleStatus(row.id)}
-              >
-                <Badge tone={row.status}>{row.statusLabel}</Badge>
-              </button>
-            </td>
-            {showCategory && (
-              <td>
-                <Badge tone={row.categoryTone}>{row.categoryLabel}</Badge>
-              </td>
-            )}
-          </tr>
-        ))}
+        {rows.map((row): React.JSX.Element => {
+          const status = <Badge tone={row.status}>{row.statusLabel}</Badge>;
+          return (
+            <tr key={row.id}>
+              <th scope="row">{row.name}</th>
+              {showStatus &&
+                (onToggleStatus ? (
+                  <td className={styles.toggleCell}>
+                    <button
+                      type="button"
+                      className={styles.toggle}
+                      aria-label={row.toggleLabel}
+                      onClick={(): void => onToggleStatus(row.id)}
+                    >
+                      {status}
+                    </button>
+                  </td>
+                ) : (
+                  <td>{status}</td>
+                ))}
+              {showCategory && (
+                <td>
+                  <Badge tone={row.categoryTone}>{row.categoryLabel}</Badge>
+                </td>
+              )}
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

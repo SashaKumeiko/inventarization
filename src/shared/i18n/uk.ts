@@ -17,6 +17,7 @@ export const uk = {
   },
   nav: {
     ariaLabel: "Основні розділи",
+    shopping: "Покупки",
     chemicals: "Хімія",
     settings: "Налаштування",
   },
@@ -80,12 +81,19 @@ export const uk = {
     low: "Мало",
     urgent: "Немає",
   },
-  chemicals: {
-    title: "Побутова хімія",
-    documentTitle: "Побутова хімія · Домашні запаси",
+  /** Таблиця позицій і панель її налаштувань (`shared/ui`): спільні для модулів. */
+  itemTable: {
     nameLabel: "Назва",
     statusLabel: "Статус",
     categoryLabel: "Категорія",
+    settingsOpen: "Налаштувати таблицю",
+    settingsTitle: "Вигляд таблиці",
+    settingsColumns: "Стовпці",
+    settingsDone: "Готово",
+  },
+  chemicals: {
+    title: "Побутова хімія",
+    documentTitle: "Побутова хімія · Домашні запаси",
     namePlaceholder: "Нова позиція",
     add: "Додати",
     nameRequired: "Введіть назву.",
@@ -103,18 +111,29 @@ export const uk = {
     emptyMessage: "Тут ще немає позицій. Додайте те, що тримаєте вдома: порошок, мило, губки.",
     addFirst: "Додати першу позицію",
     sort: "Сортувати",
-    settingsOpen: "Налаштувати таблицю",
-    settingsTitle: "Вигляд таблиці",
-    settingsColumns: "Стовпці",
-    settingsDone: "Готово",
-    /** Підписи категорій хімії за id з `CHEMICAL_CATEGORIES` (modules/chemicals/consts/categories.ts). */
-    categories: {
+  },
+  /** Підписи категорій за модулем і id категорії: їх показують і модуль, і список покупок. */
+  categories: {
+    /** Id з `CHEMICAL_CATEGORIES` (modules/chemicals/consts/categories.ts). */
+    chemicals: {
       laundry: "Пральня",
       kitchen: "Кухня",
       bathroom: "Ванна",
       cleaning: "Прибирання",
       other: "Інше",
     },
+  },
+  shopping: {
+    title: "Список покупок",
+    documentTitle: "Список покупок · Домашні запаси",
+    /** Категорія, якої не знає ця версія застосунку. */
+    unknownCategory: "Інше",
+    loading: "Завантажуємо список…",
+    loadFailed: "Не вдалося завантажити список покупок.",
+    offlineMessage: "Немає мережі. Список з'явиться, коли вона повернеться.",
+    retry: "Спробувати ще",
+    emptyMessage: "Усе є — купувати нічого",
+    openChemicals: "Перейти до хімії",
   },
   settings: {
     title: "Налаштування",

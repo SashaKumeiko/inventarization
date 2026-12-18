@@ -42,7 +42,7 @@ interface CategoryOption {
 }
 
 export interface ChemicalsListView {
-  texts: typeof uk.chemicals;
+  texts: typeof uk.chemicals & typeof uk.itemTable;
   nameMaxLength: number;
   categories: readonly CategoryOption[];
   /** Рядки у вибраному порядку, а після першого дотику до статусу — у застиглому. */
@@ -104,11 +104,11 @@ export class ChemicalsListViewModel extends ViewModel<ChemicalsListView> {
     const failed = loadFailed && online;
     const offline = !online && (awaitingServer || loadFailed);
     return {
-      texts: uk.chemicals,
+      texts: { ...uk.chemicals, ...uk.itemTable },
       nameMaxLength: ITEM_NAME_MAX_LENGTH,
       categories: CHEMICAL_CATEGORIES.map((value): CategoryOption => ({
         value,
-        label: uk.chemicals.categories[value],
+        label: uk.categories.chemicals[value],
       })),
       rows: ordered.map(({ id, name, status, category }): ChemicalRow => ({
         id,
@@ -120,7 +120,7 @@ export class ChemicalsListViewModel extends ViewModel<ChemicalsListView> {
           uk.statuses[status],
           uk.statuses[nextStatus(status)],
         ),
-        categoryLabel: uk.chemicals.categories[category],
+        categoryLabel: uk.categories.chemicals[category],
         categoryTone: CATEGORY_TONES[category],
       })),
       content:

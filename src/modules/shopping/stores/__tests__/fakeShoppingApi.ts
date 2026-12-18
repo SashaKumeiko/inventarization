@@ -1,0 +1,49 @@
+import { vi, type Mock } from "vitest";
+import type { RawItems } from "../../../../shared/types/rawItems.ts";
+import type { ShoppingApi } from "../../api/ShoppingApi.ts";
+import { ShoppingMapper } from "../../mappers/ShoppingMapper.ts";
+import { ShoppingStore } from "../ShoppingStore.ts";
+
+// Тести stores і viewmodels не імпортують Timestamp напряму.
+export { itemDocument } from "../../mappers/__tests__/documents.ts";
+
+/** Справжній store над підміненим api; тест сам повідомляє знімки й помилки підписки. */
+export function createTestShoppingStore(): {
+  store: ShoppingStore;
+  subscribe: Mock<ShoppingApi["subscribe"]>;
+  unsubscribe: Mock<() => void>;
+  /** За замовчуванням сервер одразу підтверджує записи. */
+  waitForPendingWrites: Mock<ShoppingApi["waitForPendingWrites"]>;
+  /** Знімок підписки: сирі документи за id; за замовчуванням — від сервера. */
+  notify: (documents: Record<string, unknown>, fromCache?: boolean) => void;
+  fail: () => void;
+} {
+  let onChange: ((snapshot: RawItems) => void) | undefined;
+  let onError: ((error: unknown) => void) | undefined;
+  const unsubscribe = vi.fn<() => void>();
+  const waitForPendingWrites = vi
+    .fn<ShoppingApi["waitForPendingWrites"]>()
+    .mockResolvedValue(undefined);
+  const subscribe = vi.fn<ShoppingApi["subscribe"]>(
+    (_householdId, change, error): Mock<() => void> => {
+      onChange = change;
+      onError = error;
+      return unsubscribe;
+    },
+  );
+  return {
+    store: new ShoppingStore({ subscribe, waitForPendingWrites }, new ShoppingMapper()),
+    subscribe,
+    unsubscribe,
+    waitForPendingWrites,
+    notify: (documents, fromCache = false): void =>
+      onChange?.({
+        documents: Object.entries(documents).map(([id, raw]): { id: string; raw: unknown } => ({
+          id,
+          raw,
+        })),
+        fromCache,
+      }),
+    fail: (): void => onError?.({ code: "permission-denied" }),
+  };
+}

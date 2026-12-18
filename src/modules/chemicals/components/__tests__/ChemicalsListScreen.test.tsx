@@ -26,7 +26,7 @@ describe("ChemicalsListScreen", (): void => {
   it("додає позицію ще під час завантаження: поле порожнє й у фокусі", (): void => {
     const { add } = renderScreen();
     screen.getByText(uk.chemicals.loading);
-    const name = screen.getByRole<HTMLInputElement>("textbox", { name: uk.chemicals.nameLabel });
+    const name = screen.getByRole<HTMLInputElement>("textbox", { name: uk.itemTable.nameLabel });
 
     fireEvent.change(name, { target: { value: "Мило" } });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "bathroom" } });
@@ -47,7 +47,7 @@ describe("ChemicalsListScreen", (): void => {
     act((): void => notify({ i1: itemDocument }));
     screen.getByRole("table", { name: uk.chemicals.title });
     screen.getByRole("rowheader", { name: "Порошок" });
-    screen.getByRole("columnheader", { name: uk.chemicals.categoryLabel });
+    screen.getByRole("columnheader", { name: uk.itemTable.categoryLabel });
   });
 
   it("дотик до статусу перемикає його на наступний", (): void => {
@@ -62,8 +62,8 @@ describe("ChemicalsListScreen", (): void => {
   it("дотик до заголовка сортує за стовпцем, повторний — міняє напрям", (): void => {
     const { notify } = renderScreen();
     act((): void => notify({ i1: itemDocument }));
-    const header = screen.getByRole("columnheader", { name: uk.chemicals.nameLabel });
-    const button = screen.getByRole("button", { name: uk.chemicals.nameLabel });
+    const header = screen.getByRole("columnheader", { name: uk.itemTable.nameLabel });
+    const button = screen.getByRole("button", { name: uk.itemTable.nameLabel });
     expect(header.getAttribute("aria-sort")).toBeNull();
 
     fireEvent.click(button);

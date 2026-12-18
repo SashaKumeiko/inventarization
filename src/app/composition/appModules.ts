@@ -1,4 +1,4 @@
-import { SprayCan } from "lucide-react";
+import { ShoppingCart, SprayCan } from "lucide-react";
 import { LoginScreen } from "../../modules/auth/index.ts";
 import { ChemicalsListScreen } from "../../modules/chemicals/index.ts";
 import {
@@ -8,8 +8,9 @@ import {
   ONBOARDING_PATH,
   OnboardingScreen,
 } from "../../modules/household/index.ts";
+import { ShoppingListScreen } from "../../modules/shopping/index.ts";
 import { uk } from "../../shared/i18n/uk.ts";
-import { CHEMICALS_PATH, LOGIN_PATH } from "../paths.ts";
+import { CHEMICALS_PATH, LOGIN_PATH, SHOPPING_PATH } from "../paths.ts";
 import type { AppModule } from "../registry/types.ts";
 import type { AppStores } from "./appStores.ts";
 
@@ -32,6 +33,13 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       ],
       settingsSection: InviteSection,
       reset: stores.household.reset,
+    },
+    {
+      id: "shopping",
+      routes: [{ path: SHOPPING_PATH, access: "member", Component: ShoppingListScreen }],
+      nav: { path: SHOPPING_PATH, label: uk.nav.shopping, icon: ShoppingCart, order: 10 },
+      start: stores.shopping.start,
+      reset: stores.shopping.reset,
     },
     {
       id: "chemicals",

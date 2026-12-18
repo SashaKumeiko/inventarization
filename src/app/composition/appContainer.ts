@@ -5,11 +5,13 @@ import {
   JoinViewModel,
   OnboardingViewModel,
 } from "../../modules/household/composition.ts";
+import { ShoppingListViewModel } from "../../modules/shopping/composition.ts";
 import type { RouterNavigation } from "../../shared/types/router.ts";
 import { provide, ViewModelContainer } from "../../shared/viewmodel/ViewModelContainer.ts";
 import { AccessGateViewModel } from "../access/composition.ts";
 import { ErrorScreenViewModel } from "../error/composition.ts";
 import { AppLayoutViewModel, RootLayoutViewModel } from "../layout/composition.ts";
+import { CHEMICALS_PATH } from "../paths.ts";
 import { UpdatePromptViewModel } from "../pwa/composition.ts";
 import type { AppModule } from "../registry/types.ts";
 import { SettingsViewModel } from "../settings/composition.ts";
@@ -44,6 +46,17 @@ export function createAppContainer(
           stores.chemicals,
           stores.chemicalsListSettings,
           stores.connectivity.state,
+        ),
+    ),
+    provide(
+      ShoppingListViewModel,
+      (): ShoppingListViewModel =>
+        new ShoppingListViewModel(
+          stores.shopping,
+          stores.shoppingListSettings,
+          stores.connectivity.state,
+          router,
+          CHEMICALS_PATH,
         ),
     ),
     provide(

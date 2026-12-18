@@ -1,12 +1,15 @@
 import { Settings } from "lucide-react";
-import { useId, useRef } from "react";
-import { Button } from "../../../shared/ui/Button.tsx";
-import type { ChemicalsListView } from "../viewmodels/ChemicalsListViewModel.ts";
-import { SettingsOption } from "./SettingsOption.tsx";
+import { useId, useRef, type ReactNode } from "react";
+import { Button } from "./Button.tsx";
 import styles from "./TableSettings.module.css";
 
-interface TableSettingsProps extends Pick<ChemicalsListView, "texts" | "settings"> {
-  onToggleCategory: () => void;
+interface TableSettingsProps {
+  openLabel: string;
+  title: string;
+  columnsLabel: string;
+  doneLabel: string;
+  /** Рядки стовпців — `SettingsOption`. */
+  children: ReactNode;
 }
 
 /**
@@ -15,9 +18,11 @@ interface TableSettingsProps extends Pick<ChemicalsListView, "texts" | "settings
  * поза панеллю там, де браузер це вміє.
  */
 export function TableSettings({
-  texts,
-  settings,
-  onToggleCategory,
+  openLabel,
+  title,
+  columnsLabel,
+  doneLabel,
+  children,
 }: TableSettingsProps): React.JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -27,7 +32,7 @@ export function TableSettings({
       <Button
         variant="secondary"
         className={styles.open}
-        aria-label={texts.settingsOpen}
+        aria-label={openLabel}
         aria-haspopup="dialog"
         onClick={(): void => dialogRef.current?.showModal()}
       >
@@ -36,19 +41,13 @@ export function TableSettings({
       <dialog ref={dialogRef} className={styles.panel} aria-labelledby={titleId} closedby="any">
         <form method="dialog" className={styles.form}>
           <h2 id={titleId} className={styles.title}>
-            {texts.settingsTitle}
+            {title}
           </h2>
           <fieldset className={styles.group}>
-            <legend>{texts.settingsColumns}</legend>
-            <SettingsOption label={texts.nameLabel} checked disabled />
-            <SettingsOption label={texts.statusLabel} checked disabled />
-            <SettingsOption
-              label={texts.categoryLabel}
-              checked={settings.showCategory}
-              onChange={onToggleCategory}
-            />
+            <legend>{columnsLabel}</legend>
+            {children}
           </fieldset>
-          <Button type="submit">{texts.settingsDone}</Button>
+          <Button type="submit">{doneLabel}</Button>
         </form>
       </dialog>
     </>

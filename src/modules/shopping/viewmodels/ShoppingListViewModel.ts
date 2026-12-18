@@ -1,0 +1,155 @@
+import { STATUSES } from "../../../shared/consts/status.ts";
+import type { Item } from "../../../shared/entities/item.ts";
+import { uk } from "../../../shared/i18n/uk.ts";
+import type { TagTone } from "../../../shared/types/badgeTone.ts";
+import type { RouterNavigation } from "../../../shared/types/router.ts";
+import type { Status } from "../../../shared/types/status.ts";
+import type { SortColumn } from "../../../shared/types/tableSort.ts";
+import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
+import type { ShoppingListSettingsStore } from "../stores/ShoppingListSettingsStore.ts";
+import type { ShoppingStore } from "../stores/ShoppingStore.ts";
+import type { ShoppingListSettings } from "../types/listSettings.ts";
+
+/** Стан мережі: його передає корінь композиції, бо модуль не імпортує `app/`. */
+interface ConnectivitySource extends ViewSource {
+  getState: () => { online: boolean };
+}
+
+interface ShoppingRow {
+  id: string;
+  name: string;
+  status: Status;
+  statusLabel: string;
+  categoryLabel: string;
+  categoryTone: TagTone;
+}
+
+export interface ShoppingListView {
+  texts: typeof uk.shopping & typeof uk.itemTable;
+  rows: readonly ShoppingRow[];
+  /** Що стоїть на місці таблиці; `null` — нічого, бо є лише помилка завантаження. */
+  content: "table" | "loading" | "offline" | "empty" | null;
+  loadError: string | null;
+  /** Вигляд таблиці, що діє зараз: без стовпця сортування — за статусом. */
+  settings: ShoppingListSettings;
+}
+
+const collator = new Intl.Collator("uk");
+
+/** Категорія за підписом: категорії різних модулів не мають спільного порядку. */
+const byCategory = (a: ShoppingRow, b: ShoppingRow): number =>
+  collator.compare(a.categoryLabel, b.categoryLabel);
+
+const byName = (a: ShoppingRow, b: ShoppingRow): number => collator.compare(a.name, b.name);
+
+/** «Немає» зверху: у `STATUSES` порядок зворотний. */
+const byStatus = (a: ShoppingRow, b: ShoppingRow): number =>
+  STATUSES.indexOf(b.status) - STATUSES.indexOf(a.status);
+
+/** Екран «Список покупок»: позиції всіх модулів зі статусами «мало» і «немає». */
+export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
+  private readonly store: ShoppingStore;
+  private readonly settingsStore: ShoppingListSettingsStore;
+  private readonly connectivity: ConnectivitySource;
+  private readonly router: RouterNavigation;
+  /** Адреса екрана хімії: модуль не імпортує `app/` і модуль `chemicals`. */
+  private readonly chemicalsPath: string;
+
+  constructor(
+    store: ShoppingStore,
+    settingsStore: ShoppingListSettingsStore,
+    connectivity: ConnectivitySource,
+    router: RouterNavigation,
+    chemicalsPath: string,
+  ) {
+    super([store.state, settingsStore.state, connectivity]);
+    this.store = store;
+    this.settingsStore = settingsStore;
+    this.connectivity = connectivity;
+    this.router = router;
+    this.chemicalsPath = chemicalsPath;
+  }
+
+  protected createView(): ShoppingListView {
+    const { items, loading, awaitingServer, loadFailed } = this.store.state.getState();
+    const settings = this.activeSettings();
+    // Без мережі відповіді сервера не буде: замість лоадера чи помилки — пояснення.
+    const { online } = this.connectivity.getState();
+    const failed = loadFailed && online;
+    const offline = !online && (awaitingServer || loadFailed);
+    return {
+      texts: { ...uk.shopping, ...uk.itemTable },
+      rows: items.map((item): ShoppingRow => this.row(item)).toSorted(this.comparator(settings)),
+      content:
+        items.length > 0
+          ? "table"
+          : failed
+            ? null
+            : offline
+              ? "offline"
+              : loading
+                ? "loading"
+                : "empty",
+      loadError: failed ? uk.shopping.loadFailed : null,
+      settings,
+    };
+  }
+
+  readonly retry = (): void => {
+    this.store.retry();
+  };
+
+  readonly openChemicals = (): void => {
+    void this.router.navigate(this.chemicalsPath);
+  };
+
+  readonly toggleStatusColumn = (): void => {
+    this.settingsStore.update({ showStatus: !this.settingsStore.state.getState().showStatus });
+  };
+
+  readonly toggleCategoryColumn = (): void => {
+    this.settingsStore.update({ showCategory: !this.settingsStore.state.getState().showCategory });
+  };
+
+  /** Інший стовпець — у типовому напрямку, той самий — у зворотному. */
+  readonly sortBy = (column: SortColumn): void => {
+    const { sortBy, sortDirection } = this.getSnapshot().settings;
+    this.settingsStore.update({
+      sortBy: column,
+      sortDirection:
+        column === sortBy && sortDirection === "ascending" ? "descending" : "ascending",
+    });
+  };
+
+  /** Схований стовпець сортування — за статусом, але вибір не забувається. */
+  private activeSettings(): ShoppingListSettings {
+    const settings = this.settingsStore.state.getState();
+    const hidden =
+      (settings.sortBy === "status" && !settings.showStatus) ||
+      (settings.sortBy === "category" && !settings.showCategory);
+    return hidden ? { ...settings, sortBy: "status", sortDirection: "ascending" } : settings;
+  }
+
+  private row({ id, name, status, module, category }: Item): ShoppingRow {
+    const labels: Partial<Record<string, string>> = uk.categories[module];
+    return {
+      id,
+      name,
+      status,
+      statusLabel: uk.statuses[status],
+      categoryLabel: labels[category] ?? uk.shopping.unknownCategory,
+      // Кольори категорій належать модулям; список покупок їх не знає.
+      categoryTone: "neutral",
+    };
+  }
+
+  /** За вибраним стовпцем у вибраному напрямку, далі завжди однаково: за статусом і назвою. */
+  private comparator({
+    sortBy,
+    sortDirection,
+  }: ShoppingListSettings): (a: ShoppingRow, b: ShoppingRow) => number {
+    const bySelected = sortBy === "name" ? byName : sortBy === "category" ? byCategory : byStatus;
+    const sign = sortDirection === "descending" ? -1 : 1;
+    return (a, b): number => sign * bySelected(a, b) || byStatus(a, b) || byName(a, b);
+  }
+}

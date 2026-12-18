@@ -5,7 +5,7 @@ interface SettingsOptionProps extends ComponentProps<"input"> {
   label: string;
 }
 
-/** Прапорець у панелі: увесь рядок — зона дотику. */
+/** Прапорець у панелі: увесь рядок — зона дотику. Стовпець, якого не сховати, — `checked disabled`. */
 export function SettingsOption({ label, ...input }: SettingsOptionProps): React.JSX.Element {
   return (
     <label className={styles.option}>

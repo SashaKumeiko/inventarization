@@ -1,0 +1,79 @@
+import { Button } from "../../../shared/ui/Button.tsx";
+import { ItemTable } from "../../../shared/ui/ItemTable.tsx";
+import { SettingsOption } from "../../../shared/ui/SettingsOption.tsx";
+import { Spinner } from "../../../shared/ui/Spinner.tsx";
+import screen from "../../../shared/ui/standaloneScreen.module.css";
+import { TableSettings } from "../../../shared/ui/TableSettings.tsx";
+import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
+import { ShoppingListViewModel } from "../viewmodels/ShoppingListViewModel.ts";
+import styles from "./ShoppingListScreen.module.css";
+
+/** Екран «Список покупок»: що треба купити з усіх модулів. Стартовий екран у MVP. */
+export function ShoppingListScreen(): React.JSX.Element {
+  const [view, vm] = useViewModel(ShoppingListViewModel);
+  const { texts } = view;
+
+  return (
+    <section className={styles.screen}>
+      <title>{texts.documentTitle}</title>
+      <header className={styles.header}>
+        <h1 className={`${screen.title} ${styles.title}`}>{texts.title}</h1>
+        <TableSettings
+          openLabel={texts.settingsOpen}
+          title={texts.settingsTitle}
+          columnsLabel={texts.settingsColumns}
+          doneLabel={texts.settingsDone}
+        >
+          <SettingsOption label={texts.nameLabel} checked disabled />
+          <SettingsOption
+            label={texts.statusLabel}
+            checked={view.settings.showStatus}
+            onChange={vm.toggleStatusColumn}
+          />
+          <SettingsOption
+            label={texts.categoryLabel}
+            checked={view.settings.showCategory}
+            onChange={vm.toggleCategoryColumn}
+          />
+        </TableSettings>
+      </header>
+      {view.loadError && (
+        <div className={styles.message} role="alert">
+          <p>{view.loadError}</p>
+          <Button variant="secondary" onClick={vm.retry}>
+            {texts.retry}
+          </Button>
+        </div>
+      )}
+      {view.content === "loading" && (
+        <output className={styles.message}>
+          <Spinner />
+          {texts.loading}
+        </output>
+      )}
+      {view.content === "offline" && (
+        <output className={styles.message}>{texts.offlineMessage}</output>
+      )}
+      {view.content === "empty" && (
+        <div className={styles.message}>
+          <p>{texts.emptyMessage}</p>
+          <Button onClick={vm.openChemicals}>{texts.openChemicals}</Button>
+        </div>
+      )}
+      {view.content === "table" && (
+        <ItemTable
+          label={texts.title}
+          nameLabel={texts.nameLabel}
+          statusLabel={texts.statusLabel}
+          categoryLabel={texts.categoryLabel}
+          showStatus={view.settings.showStatus}
+          showCategory={view.settings.showCategory}
+          sortBy={view.settings.sortBy}
+          sortDirection={view.settings.sortDirection}
+          rows={view.rows}
+          onSort={vm.sortBy}
+        />
+      )}
+    </section>
+  );
+}

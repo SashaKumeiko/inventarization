@@ -2,13 +2,14 @@ import { ArrowUpDown } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "../../../shared/ui/Button.tsx";
 import { ItemTable } from "../../../shared/ui/ItemTable.tsx";
+import { SettingsOption } from "../../../shared/ui/SettingsOption.tsx";
 import { Spinner } from "../../../shared/ui/Spinner.tsx";
 import screen from "../../../shared/ui/standaloneScreen.module.css";
+import { TableSettings } from "../../../shared/ui/TableSettings.tsx";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { ChemicalsListViewModel } from "../viewmodels/ChemicalsListViewModel.ts";
 import { AddItemForm } from "./AddItemForm.tsx";
 import styles from "./ChemicalsListScreen.module.css";
-import { TableSettings } from "./TableSettings.tsx";
 
 /** Екран «Побутова хімія» (`/chemicals`): швидке додавання і таблиця позицій. */
 export function ChemicalsListScreen(): React.JSX.Element {
@@ -28,10 +29,19 @@ export function ChemicalsListScreen(): React.JSX.Element {
           </Button>
         )}
         <TableSettings
-          texts={texts}
-          settings={view.settings}
-          onToggleCategory={vm.toggleCategory}
-        />
+          openLabel={texts.settingsOpen}
+          title={texts.settingsTitle}
+          columnsLabel={texts.settingsColumns}
+          doneLabel={texts.settingsDone}
+        >
+          <SettingsOption label={texts.nameLabel} checked disabled />
+          <SettingsOption label={texts.statusLabel} checked disabled />
+          <SettingsOption
+            label={texts.categoryLabel}
+            checked={view.settings.showCategory}
+            onChange={vm.toggleCategory}
+          />
+        </TableSettings>
       </header>
       <AddItemForm
         texts={texts}
@@ -75,6 +85,7 @@ export function ChemicalsListScreen(): React.JSX.Element {
           nameLabel={texts.nameLabel}
           statusLabel={texts.statusLabel}
           categoryLabel={texts.categoryLabel}
+          showStatus
           showCategory={view.settings.showCategory}
           sortBy={view.settings.sortBy}
           sortDirection={view.settings.sortDirection}

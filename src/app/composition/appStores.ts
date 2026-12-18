@@ -14,6 +14,12 @@ import {
   InviteShareStore,
   ShareApi,
 } from "../../modules/household/composition.ts";
+import {
+  ShoppingApi,
+  ShoppingListSettingsStore,
+  ShoppingMapper,
+  ShoppingStore,
+} from "../../modules/shopping/composition.ts";
 import type { FirebaseServices } from "../../shared/firebase/firebase.ts";
 import { ConnectivityApi, ConnectivityStore } from "../connectivity/composition.ts";
 import { ServiceWorkerApi, UpdateStore } from "../pwa/composition.ts";
@@ -25,6 +31,8 @@ export interface AppStores {
   inviteShare: InviteShareStore;
   chemicals: ChemicalsStore;
   chemicalsListSettings: ListSettingsStore;
+  shopping: ShoppingStore;
+  shoppingListSettings: ShoppingListSettingsStore;
   connectivity: ConnectivityStore;
   update: UpdateStore;
 }
@@ -47,6 +55,8 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
     inviteShare: new InviteShareStore(new ShareApi()),
     chemicals: new ChemicalsStore(new ChemicalsApi(firebase.db), new ChemicalMapper()),
     chemicalsListSettings: new ListSettingsStore(),
+    shopping: new ShoppingStore(new ShoppingApi(firebase.db), new ShoppingMapper()),
+    shoppingListSettings: new ShoppingListSettingsStore(),
     connectivity: new ConnectivityStore(new ConnectivityApi()),
     update: new UpdateStore(new ServiceWorkerApi()),
   };

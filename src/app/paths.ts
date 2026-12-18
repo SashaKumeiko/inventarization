@@ -4,8 +4,11 @@ export const SETTINGS_PATH = "/settings";
 /** Список побутової хімії модуля `chemicals`. */
 export const CHEMICALS_PATH = "/chemicals";
 
-/** Поки немає списку покупок — список хімії (CHEM-02). */
-export const START_PATH = CHEMICALS_PATH;
+/** Список покупок модуля `shopping`. */
+export const SHOPPING_PATH = "/shopping";
+
+/** У MVP — список покупок (SHOP-02). */
+export const START_PATH = SHOPPING_PATH;
 
 /** Екран входу модуля `auth`: сюди захист маршрутів веде гостя (AUTH-01). */
 export const LOGIN_PATH = "/login";

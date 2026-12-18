@@ -12,6 +12,11 @@ import {
   InviteShareStore,
 } from "../../../modules/household/composition.ts";
 import type { HouseholdApi } from "../../../modules/household/composition.ts";
+import {
+  ShoppingListSettingsStore,
+  ShoppingMapper,
+  ShoppingStore,
+} from "../../../modules/shopping/composition.ts";
 import type { Public } from "../../../shared/types/public.ts";
 import { ConnectivityStore } from "../../connectivity/composition.ts";
 import { type ServiceWorkerControl, UpdateStore } from "../../pwa/composition.ts";
@@ -144,6 +149,14 @@ export function createFakeAppStores(
       new ChemicalMapper(),
     ),
     chemicalsListSettings: new ListSettingsStore(),
+    shopping: new ShoppingStore(
+      {
+        subscribe: (): (() => void) => (): void => {},
+        waitForPendingWrites: async (): Promise<void> => {},
+      },
+      new ShoppingMapper(),
+    ),
+    shoppingListSettings: new ShoppingListSettingsStore(),
     connectivity: new ConnectivityStore({
       isOnline: (): boolean => true,
       subscribe: (onChange): (() => void) => {

@@ -1,0 +1,156 @@
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { uk } from "../../../../shared/i18n/uk.ts";
+import type { RouterNavigation } from "../../../../shared/types/router.ts";
+import { createTestShoppingStore, itemDocument } from "../../stores/__tests__/fakeShoppingApi.ts";
+import { ShoppingListSettingsStore } from "../../stores/ShoppingListSettingsStore.ts";
+import { ShoppingListViewModel } from "../ShoppingListViewModel.ts";
+
+describe("ShoppingListViewModel", (): void => {
+  let test: ReturnType<typeof createTestShoppingStore>;
+  let connectivity: StoreApi<{ online: boolean }>;
+  let navigate: Mock<RouterNavigation["navigate"]>;
+  let vm: ShoppingListViewModel;
+  const names = (): string[] => vm.getSnapshot().rows.map((row): string => row.name);
+
+  beforeEach((): void => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation((): void => {});
+    test = createTestShoppingStore();
+    test.store.start({ householdId: "h1" });
+    connectivity = createStore<{ online: boolean }>()((): { online: boolean } => ({
+      online: true,
+    }));
+    navigate = vi.fn<RouterNavigation["navigate"]>().mockResolvedValue(undefined);
+    vm = new ShoppingListViewModel(
+      test.store,
+      new ShoppingListSettingsStore(),
+      connectivity,
+      { navigate },
+      "/chemicals",
+    );
+  });
+
+  afterEach((): void => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  describe("порядок і стовпці", (): void => {
+    beforeEach((): void => {
+      test.notify({
+        i1: { ...itemDocument, name: "Ялинкове мило", category: "bathroom", status: "low" },
+        i2: { ...itemDocument, name: "Губки", category: "kitchen", status: "urgent" },
+        i3: { ...itemDocument, name: "Відбілювач", category: "laundry", status: "low" },
+        i4: { ...itemDocument, name: "Їдкий засіб", category: "unknown", status: "urgent" },
+      });
+    });
+
+    it("типово — за статусом («немає» зверху), далі за назвою; категорія з uk, колір нейтральний", (): void => {
+      expect(names()).toEqual(["Губки", "Їдкий засіб", "Відбілювач", "Ялинкове мило"]);
+      expect(vm.getSnapshot().rows[0]).toEqual({
+        id: "i2",
+        name: "Губки",
+        status: "urgent",
+        statusLabel: "Немає",
+        categoryLabel: "Кухня",
+        categoryTone: "neutral",
+      });
+      expect(vm.getSnapshot().rows[1]?.categoryLabel).toBe(uk.shopping.unknownCategory);
+    });
+
+    it("повторний вибір статусу перевертає напрям; однакові — далі за назвою А–Я", (): void => {
+      vm.sortBy("status");
+
+      expect(vm.getSnapshot().settings).toMatchObject({
+        sortBy: "status",
+        sortDirection: "descending",
+      });
+      expect(names()).toEqual(["Відбілювач", "Ялинкове мило", "Губки", "Їдкий засіб"]);
+    });
+
+    it("за назвою — А–Я, потім Я–А", (): void => {
+      const ascending = ["Відбілювач", "Губки", "Їдкий засіб", "Ялинкове мило"];
+      vm.sortBy("name");
+      expect(names()).toEqual(ascending);
+
+      vm.sortBy("name");
+      expect(names()).toEqual(ascending.toReversed());
+    });
+
+    it("за категорією — за підписом, далі за статусом і назвою", (): void => {
+      vm.sortBy("category");
+      // Ванна, Інше, Кухня, Пральня.
+      expect(names()).toEqual(["Ялинкове мило", "Їдкий засіб", "Губки", "Відбілювач"]);
+
+      vm.sortBy("category");
+      expect(names()).toEqual(["Відбілювач", "Губки", "Їдкий засіб", "Ялинкове мило"]);
+    });
+
+    it("схований стовпець сортування — за статусом, а з поверненням стовпця вибір повертається", (): void => {
+      vm.sortBy("category");
+      vm.sortBy("category");
+      vm.toggleCategoryColumn();
+
+      expect(vm.getSnapshot().settings).toEqual({
+        showStatus: true,
+        showCategory: false,
+        sortBy: "status",
+        sortDirection: "ascending",
+      });
+      expect(names()).toEqual(["Губки", "Їдкий засіб", "Відбілювач", "Ялинкове мило"]);
+
+      vm.toggleCategoryColumn();
+      expect(vm.getSnapshot().settings).toMatchObject({
+        sortBy: "category",
+        sortDirection: "descending",
+      });
+    });
+
+    it("схований статус: сортування за статусом у типовому напрямку", (): void => {
+      vm.sortBy("status");
+      vm.toggleStatusColumn();
+
+      expect(vm.getSnapshot().settings).toEqual({
+        showStatus: false,
+        showCategory: true,
+        sortBy: "status",
+        sortDirection: "ascending",
+      });
+      expect(names()).toEqual(["Губки", "Їдкий засіб", "Відбілювач", "Ялинкове мило"]);
+    });
+  });
+
+  describe("що на місці таблиці", (): void => {
+    it("лоадер, поки сервер не відповів; без мережі — пояснення", (): void => {
+      test.notify({}, true);
+      expect(vm.getSnapshot().content).toBe("loading");
+
+      connectivity.setState({ online: false });
+      expect(vm.getSnapshot().content).toBe("offline");
+    });
+
+    it("порожній список від сервера — «Усе є», кнопка веде до хімії", (): void => {
+      test.notify({});
+
+      expect(vm.getSnapshot().content).toBe("empty");
+      vm.openChemicals();
+      expect(navigate).toHaveBeenCalledWith("/chemicals");
+    });
+
+    it("помилка завантаження з «Спробувати ще»", (): void => {
+      vi.advanceTimersByTime(10_000);
+      expect(vm.getSnapshot()).toMatchObject({ content: null, loadError: uk.shopping.loadFailed });
+
+      vm.retry();
+      expect(test.subscribe).toHaveBeenCalledTimes(2);
+    });
+
+    it("з позиціями — таблиця", (): void => {
+      test.notify({ i1: itemDocument });
+
+      expect(vm.getSnapshot().content).toBe("table");
+    });
+  });
+});
