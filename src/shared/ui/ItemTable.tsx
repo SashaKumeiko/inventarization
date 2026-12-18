@@ -29,6 +29,7 @@ interface ItemTableProps {
     cartToggleLabel?: string;
   }[];
   onSort: (column: SortColumn) => void;
+  onOpenItem?: (id: string) => void;
   /** Без обробника плашка статусу — лише показ. */
   onToggleStatus?: (id: string) => void;
   onToggleCart?: (id: string, inCart: boolean) => void;
@@ -47,6 +48,7 @@ export function ItemTable({
   sortDirection,
   rows,
   onSort,
+  onOpenItem,
   onToggleStatus,
   onToggleCart,
 }: ItemTableProps): React.JSX.Element {
@@ -55,7 +57,9 @@ export function ItemTable({
       <thead>
         <tr>
           {onToggleCart && (
-            <th scope="col" className={styles.cartHeader}>{cartLabel}</th>
+            <th scope="col" className={styles.cartHeader}>
+              {cartLabel}
+            </th>
           )}
           <SortableHeader
             label={nameLabel}
@@ -96,7 +100,19 @@ export function ItemTable({
                   </label>
                 </td>
               )}
-              <th scope="row">{row.name}</th>
+              <th scope="row">
+                {onOpenItem ? (
+                  <button
+                    type="button"
+                    className={styles.itemName}
+                    onClick={(): void => onOpenItem(row.id)}
+                  >
+                    {row.name}
+                  </button>
+                ) : (
+                  row.name
+                )}
+              </th>
               {showStatus &&
                 (onToggleStatus ? (
                   <td className={styles.toggleCell}>

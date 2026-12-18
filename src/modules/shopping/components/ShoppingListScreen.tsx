@@ -1,3 +1,4 @@
+import { ItemEditorSheet } from "../../../shared/ui/ItemEditorSheet.tsx";
 import { Button } from "../../../shared/ui/Button.tsx";
 import { ItemTable } from "../../../shared/ui/ItemTable.tsx";
 import { SettingsOption } from "../../../shared/ui/SettingsOption.tsx";
@@ -45,6 +46,16 @@ export function ShoppingListScreen(): React.JSX.Element {
           </Button>
         </div>
       )}
+      {view.editError && <p role="alert">{view.editError}</p>}
+      {view.editor && (
+        <ItemEditorSheet
+          key={view.editor.id}
+          view={view.editor}
+          onSave={vm.saveItem}
+          onDelete={vm.deleteItem}
+          onClose={vm.closeItem}
+        />
+      )}
       {view.finishError && <p role="alert">{view.finishError}</p>}
       {view.content === "loading" && (
         <output className={styles.message}>
@@ -64,7 +75,9 @@ export function ShoppingListScreen(): React.JSX.Element {
       {view.content === "table" && (
         <div className={styles.list}>
           <div className={styles.actions}>
-            <Button variant="secondary" onClick={vm.markAll}>{view.markAllLabel}</Button>
+            <Button variant="secondary" onClick={vm.markAll}>
+              {view.markAllLabel}
+            </Button>
           </div>
           <ItemTable
             label={texts.title}
@@ -78,6 +91,7 @@ export function ShoppingListScreen(): React.JSX.Element {
             sortDirection={view.settings.sortDirection}
             rows={view.rows}
             onSort={vm.sortBy}
+            onOpenItem={vm.openItem}
             onToggleCart={vm.toggleCart}
           />
         </div>

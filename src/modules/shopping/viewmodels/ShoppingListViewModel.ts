@@ -1,3 +1,9 @@
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
+import type { ItemEditorValues } from "../../../shared/types/itemChanges.ts";
+import type { ItemEditorView } from "../../../shared/types/itemEditor.ts";
+import { changedItemFields } from "../../../shared/utils/changedItemFields.ts";
+import { createItemEditorView } from "../../../shared/utils/createItemEditorView.ts";
 import { STATUSES } from "../../../shared/consts/status.ts";
 import type { Item } from "../../../shared/entities/item.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
@@ -33,6 +39,8 @@ export interface ShoppingListView {
   content: "table" | "loading" | "offline" | "empty" | null;
   loadError: string | null;
   finishError: string | null;
+  editError: string | null;
+  editor: ItemEditorView | null;
   cartCount: number;
   allMarked: boolean;
   markAllLabel: string;
@@ -60,6 +68,7 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   private readonly router: RouterNavigation;
   /** Адреса екрана хімії: модуль не імпортує `app/` і модуль `chemicals`. */
   private readonly chemicalsPath: string;
+  private readonly selection: StoreApi<{ id: string | null; original: ItemEditorValues | null }>;
 
   constructor(
     store: ShoppingStore,
@@ -68,7 +77,14 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     router: RouterNavigation,
     chemicalsPath: string,
   ) {
-    super([store.state, settingsStore.state, connectivity]);
+    const selection = createStore<{ id: string | null; original: ItemEditorValues | null }>()(
+      (): { id: string | null; original: ItemEditorValues | null } => ({
+        id: null,
+        original: null,
+      }),
+    );
+    super([store.state, settingsStore.state, connectivity, selection]);
+    this.selection = selection;
     this.store = store;
     this.settingsStore = settingsStore;
     this.connectivity = connectivity;
@@ -77,8 +93,10 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   }
 
   protected createView(): ShoppingListView {
-    const { items, loading, awaitingServer, loadFailed, finishFailed } = this.store.state.getState();
+    const { items, loading, awaitingServer, loadFailed, finishFailed, editFailed } =
+      this.store.state.getState();
     const settings = this.activeSettings();
+    const selected = items.find((item): boolean => item.id === this.selection.getState().id);
     const cartCount = items.filter((item): boolean => item.inCart).length;
     const allMarked = items.length > 0 && cartCount === items.length;
     // Без мережі відповіді сервера не буде: замість лоадера чи помилки — пояснення.
@@ -87,6 +105,8 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     const offline = !online && (awaitingServer || loadFailed);
     return {
       texts: { ...uk.shopping, ...uk.itemTable },
+      editor: selected ? createItemEditorView(selected, this.categoryOptions(selected)) : null,
+      editError: editFailed ? uk.itemEditor.failed : null,
       rows: items.map((item): ShoppingRow => this.row(item)).toSorted(this.comparator(settings)),
       content:
         items.length > 0
@@ -105,6 +125,58 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
       markAllLabel: allMarked ? uk.shopping.unmarkAll : uk.shopping.markAll,
       settings,
     };
+  }
+
+  readonly openItem = (id: string): void => {
+    const item = this.store.state.getState().items.find((known): boolean => known.id === id);
+    if (item) {
+      this.selection.setState({
+        id,
+        original: { name: item.name, category: item.category, status: item.status },
+      });
+    }
+  };
+
+  readonly closeItem = (): void => {
+    this.selection.setState({ id: null, original: null });
+  };
+
+  readonly saveItem = (values: ItemEditorValues): string | null => {
+    const item = this.store.state
+      .getState()
+      .items.find((known): boolean => known.id === this.selection.getState().id);
+    const name = values.name.trim();
+    if (!name) {
+      return uk.chemicals.nameRequired;
+    }
+    if (Array.from(name).length > ITEM_NAME_MAX_LENGTH) {
+      return uk.chemicals.nameTooLong;
+    }
+    if (
+      item &&
+      this.categoryOptions(item).some(({ value }): boolean => value === values.category)
+    ) {
+      this.store.updateItem(
+        item.id,
+        changedItemFields(this.selection.getState().original ?? item, { ...values, name }),
+      );
+    }
+    this.closeItem();
+    return null;
+  };
+
+  readonly deleteItem = (): void => {
+    const id = this.selection.getState().id;
+    if (id) {
+      this.store.deleteItem(id);
+      this.closeItem();
+    }
+  };
+
+  private categoryOptions(item: Item): { value: string; label: string }[] {
+    return Object.entries(uk.categories[item.module]).map(
+      ([value, label]): { value: string; label: string } => ({ value, label }),
+    );
   }
 
   readonly retry = (): void => {

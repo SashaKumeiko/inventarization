@@ -14,6 +14,8 @@ export function createTestShoppingStore(): {
   unsubscribe: Mock<() => void>;
   /** За замовчуванням сервер одразу підтверджує записи. */
   waitForPendingWrites: Mock<ShoppingApi["waitForPendingWrites"]>;
+  updateItem: Mock<ShoppingApi["updateItem"]>;
+  deleteItem: Mock<ShoppingApi["deleteItem"]>;
   setInCart: Mock<ShoppingApi["setInCart"]>;
   finishShopping: Mock<ShoppingApi["finishShopping"]>;
   /** Знімок підписки: сирі документи за id; за замовчуванням — від сервера. */
@@ -26,6 +28,8 @@ export function createTestShoppingStore(): {
   const waitForPendingWrites = vi
     .fn<ShoppingApi["waitForPendingWrites"]>()
     .mockResolvedValue(undefined);
+  const updateItem = vi.fn<ShoppingApi["updateItem"]>().mockResolvedValue(undefined);
+  const deleteItem = vi.fn<ShoppingApi["deleteItem"]>().mockResolvedValue(undefined);
   const setInCart = vi.fn<ShoppingApi["setInCart"]>().mockResolvedValue(undefined);
   const finishShopping = vi.fn<ShoppingApi["finishShopping"]>().mockResolvedValue(undefined);
   const subscribe = vi.fn<ShoppingApi["subscribe"]>(
@@ -36,10 +40,15 @@ export function createTestShoppingStore(): {
     },
   );
   return {
-    store: new ShoppingStore({ subscribe, waitForPendingWrites, setInCart, finishShopping }, new ShoppingMapper()),
+    store: new ShoppingStore(
+      { subscribe, waitForPendingWrites, setInCart, finishShopping, updateItem, deleteItem },
+      new ShoppingMapper(),
+    ),
     subscribe,
     unsubscribe,
     waitForPendingWrites,
+    updateItem,
+    deleteItem,
     setInCart,
     finishShopping,
     notify: (documents, fromCache = false): void =>

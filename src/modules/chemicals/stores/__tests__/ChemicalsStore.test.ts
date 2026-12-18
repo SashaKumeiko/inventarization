@@ -175,6 +175,7 @@ describe("ChemicalsStore", (): void => {
       loadFailed: false,
       rejectedName: null,
       rejectedStatusId: null,
+      editFailed: false,
     });
   });
 });

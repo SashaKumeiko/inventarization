@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   doc,
+  deleteDoc,
   onSnapshot,
   serverTimestamp,
   updateDoc,
@@ -11,6 +12,7 @@ import {
   type Query,
   type WithFieldValue,
 } from "firebase/firestore";
+import type { ItemChanges } from "../types/itemChanges.ts";
 import type { ItemDto, NewItemDto } from "../dto/item.ts";
 import { snapshotOptions } from "../firebase/snapshotOptions.ts";
 import type { RawItems } from "../types/rawItems.ts";
@@ -53,6 +55,25 @@ export abstract class ItemsApi {
       updatedBy,
     };
     await updateDoc(doc(this.items(householdId), itemId), changes);
+  }
+
+  async updateItem(
+    householdId: string,
+    itemId: string,
+    changes: ItemChanges,
+    updatedBy: string,
+  ): Promise<void> {
+    const fields: WithFieldValue<Partial<ItemDto>> = {
+      ...changes,
+      ...(changes.status === "ok" && { inCart: false }),
+      updatedAt: serverTimestamp(),
+      updatedBy,
+    };
+    await updateDoc(doc(this.items(householdId), itemId), fields);
+  }
+
+  async deleteItem(householdId: string, itemId: string): Promise<void> {
+    await deleteDoc(doc(this.items(householdId), itemId));
   }
 
   /** Завершується, коли сервер відповів на всі зроблені досі записи; офлайн — чекає мережі. */

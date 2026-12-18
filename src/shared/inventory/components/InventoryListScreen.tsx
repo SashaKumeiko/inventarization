@@ -1,3 +1,5 @@
+import type { ItemEditorValues } from "../../types/itemChanges.ts";
+import { ItemEditorSheet } from "../../ui/ItemEditorSheet.tsx";
 import { ArrowUpDown, Plus } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "../../ui/Button.tsx";
@@ -22,11 +24,17 @@ interface InventoryListScreenProps<Category extends string> {
     retry: () => void;
     sortBy: (column: SortColumn) => void;
     toggleStatus: (id: string) => void;
+    openItem: (id: string) => void;
+    closeItem: () => void;
+    saveItem: (values: ItemEditorValues) => string | null;
+    deleteItem: () => void;
   };
 }
 
 export function InventoryListScreen<Category extends string>({
-  view, defaultCategory, actions,
+  view,
+  defaultCategory,
+  actions,
 }: InventoryListScreenProps<Category>): React.JSX.Element {
   const nameRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLDialogElement>(null);
@@ -107,6 +115,20 @@ export function InventoryListScreen<Category extends string>({
           {view.addError}
         </p>
       )}
+      {view.editError && (
+        <p className={styles.alert} role="alert">
+          {view.editError}
+        </p>
+      )}
+      {view.editor && (
+        <ItemEditorSheet
+          key={view.editor.id}
+          view={view.editor}
+          onSave={actions.saveItem}
+          onDelete={actions.deleteItem}
+          onClose={actions.closeItem}
+        />
+      )}
       {view.statusError && (
         <p className={styles.alert} role="alert">
           {view.statusError}
@@ -124,10 +146,10 @@ export function InventoryListScreen<Category extends string>({
           sortDirection={view.settings.sortDirection}
           rows={view.rows}
           onSort={actions.sortBy}
+          onOpenItem={actions.openItem}
           onToggleStatus={actions.toggleStatus}
         />
       )}
     </section>
   );
 }
-

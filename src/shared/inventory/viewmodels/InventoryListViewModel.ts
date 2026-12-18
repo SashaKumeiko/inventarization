@@ -1,3 +1,7 @@
+import type { ItemEditorValues } from "../../types/itemChanges.ts";
+import { changedItemFields } from "../../utils/changedItemFields.ts";
+import { createItemEditorView } from "../../utils/createItemEditorView.ts";
+import { uk } from "../../i18n/uk.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
 import { STATUSES } from "../../../shared/consts/status.ts";
@@ -37,20 +41,34 @@ export class InventoryListViewModel<
   Category extends string,
   Item extends InventoryListItem<Category>,
 > extends ViewModel<InventoryListView<Category>> {
-  private readonly store: Pick<InventoryStore<Item, Category>, "state" | "add" | "setStatus" | "retry">;
+  private readonly store: Pick<
+    InventoryStore<Item, Category>,
+    "state" | "add" | "setStatus" | "retry" | "updateItem" | "deleteItem"
+  >;
   private readonly settingsStore: SettingsSource;
   private readonly connectivity: InventoryConnectivity;
   private readonly config: InventoryListConfig<Category>;
   private readonly frozenOrder: StoreApi<FrozenOrder>;
+  private readonly selection: StoreApi<{ id: string | null; original: ItemEditorValues | null }>;
 
   constructor(
-    store: Pick<InventoryStore<Item, Category>, "state" | "add" | "setStatus" | "retry">,
+    store: Pick<
+      InventoryStore<Item, Category>,
+      "state" | "add" | "setStatus" | "retry" | "updateItem" | "deleteItem"
+    >,
     settingsStore: SettingsSource,
     connectivity: InventoryConnectivity,
     config: InventoryListConfig<Category>,
   ) {
     const frozenOrder = createStore<FrozenOrder>()((): FrozenOrder => ({ ids: [] }));
-    super([store.state, settingsStore.state, connectivity, frozenOrder]);
+    const selection = createStore<{ id: string | null; original: ItemEditorValues | null }>()(
+      (): { id: string | null; original: ItemEditorValues | null } => ({
+        id: null,
+        original: null,
+      }),
+    );
+    super([store.state, settingsStore.state, connectivity, frozenOrder, selection]);
+    this.selection = selection;
     this.store = store;
     this.settingsStore = settingsStore;
     this.connectivity = connectivity;
@@ -59,8 +77,15 @@ export class InventoryListViewModel<
   }
 
   protected createView(): InventoryListView<Category> {
-    const { items, loading, awaitingServer, loadFailed, rejectedName, rejectedStatusId } =
-      this.store.state.getState();
+    const {
+      items,
+      loading,
+      awaitingServer,
+      loadFailed,
+      rejectedName,
+      rejectedStatusId,
+      editFailed,
+    } = this.store.state.getState();
     const settings = this.activeSettings();
     const compare = this.comparator(settings);
     const ordered = this.order(items, compare);
@@ -69,23 +94,49 @@ export class InventoryListViewModel<
     const failed = loadFailed && online;
     const offline = !online && (awaitingServer || loadFailed);
     const { texts, categories, labels, tones } = this.config;
+    const selected = items.find((item): boolean => item.id === this.selection.getState().id);
     return {
       texts,
+      editor: selected
+        ? createItemEditorView(
+            selected,
+            categories.map((value): { value: Category; label: string } => ({
+              value,
+              label: labels[value],
+            })),
+          )
+        : null,
+      editError: editFailed ? uk.itemEditor.failed : null,
       nameMaxLength: ITEM_NAME_MAX_LENGTH,
       categories: categories.map((value): { value: Category; label: string } => ({
         value,
         label: labels[value],
       })),
-      rows: ordered.map(({ id, name, status, category }): InventoryListView<Category>["rows"][number] => ({
-        id,
-        name,
-        status,
-        statusLabel: this.statusLabel(status),
-        toggleLabel: texts.toggleStatus(name, this.statusLabel(status), this.statusLabel(nextStatus(status))),
-        categoryLabel: labels[category],
-        categoryTone: tones[category],
-      })),
-      content: items.length > 0 ? "table" : failed ? null : offline ? "offline" : loading ? "loading" : "empty",
+      rows: ordered.map(
+        ({ id, name, status, category }): InventoryListView<Category>["rows"][number] => ({
+          id,
+          name,
+          status,
+          statusLabel: this.statusLabel(status),
+          toggleLabel: texts.toggleStatus(
+            name,
+            this.statusLabel(status),
+            this.statusLabel(nextStatus(status)),
+          ),
+          categoryLabel: labels[category],
+          categoryTone: tones[category],
+        }),
+      ),
+      content:
+        items.length > 0
+          ? "table"
+          : failed
+            ? null
+            : offline
+              ? "offline"
+              : loading
+                ? "loading"
+                : "empty",
       loadError: failed ? texts.loadFailed : null,
       addError: rejectedName === null ? null : texts.addFailed(rejectedName),
       statusError: rejectedItem ? texts.statusFailed(rejectedItem.name) : null,
@@ -121,6 +172,54 @@ export class InventoryListViewModel<
     }
   };
 
+  readonly openItem = (id: string): void => {
+    const item = this.store.state.getState().items.find((known): boolean => known.id === id);
+    if (item) {
+      this.selection.setState({
+        id,
+        original: { name: item.name, category: item.category, status: item.status },
+      });
+    }
+  };
+
+  readonly closeItem = (): void => {
+    this.selection.setState({ id: null, original: null });
+  };
+
+  readonly saveItem = (values: ItemEditorValues): string | null => {
+    const item = this.store.state
+      .getState()
+      .items.find((known): boolean => known.id === this.selection.getState().id);
+    const name = values.name.trim();
+    if (!name) {
+      return this.config.texts.nameRequired;
+    }
+    if (Array.from(name).length > ITEM_NAME_MAX_LENGTH) {
+      return this.config.texts.nameTooLong;
+    }
+    if (
+      !item ||
+      !this.config.categories.some((category): boolean => category === values.category)
+    ) {
+      this.closeItem();
+      return null;
+    }
+    this.store.updateItem(
+      item.id,
+      changedItemFields(this.selection.getState().original ?? item, { ...values, name }),
+    );
+    this.closeItem();
+    return null;
+  };
+
+  readonly deleteItem = (): void => {
+    const id = this.selection.getState().id;
+    if (id) {
+      this.store.deleteItem(id);
+      this.closeItem();
+    }
+  };
+
   readonly retry = (): void => this.store.retry();
 
   readonly toggleCategory = (): void => {
@@ -135,7 +234,8 @@ export class InventoryListViewModel<
     const { sortBy, sortDirection } = this.getSnapshot().settings;
     this.settingsStore.update({
       sortBy: column,
-      sortDirection: column === sortBy && sortDirection === "ascending" ? "descending" : "ascending",
+      sortDirection:
+        column === sortBy && sortDirection === "ascending" ? "descending" : "ascending",
     });
     this.applySort();
   };
@@ -158,7 +258,10 @@ export class InventoryListViewModel<
     return items.toSorted((a, b): number => position(a) - position(b) || compare(a, b));
   }
 
-  private comparator({ sortBy, sortDirection }: InventoryListSettings): (a: Item, b: Item) => number {
+  private comparator({
+    sortBy,
+    sortDirection,
+  }: InventoryListSettings): (a: Item, b: Item) => number {
     const byCategory = (a: Item, b: Item): number =>
       this.config.categories.indexOf(a.category) - this.config.categories.indexOf(b.category);
     const bySelected = sortBy === "name" ? byName : sortBy === "category" ? byCategory : byStatus;
@@ -166,4 +269,3 @@ export class InventoryListViewModel<
     return (a, b): number => sign * bySelected(a, b) || byStatus(a, b) || byName(a, b);
   }
 }
-

@@ -18,6 +18,39 @@ describe("ChemicalsListViewModel", (): void => {
     localStorage.clear();
   });
 
+  it("відкриває картку, перевіряє назву й надсилає лише змінені поля", (): void => {
+    test.notify({ i1: { ...itemDocument, name: "Мило", category: "bathroom", status: "low" } });
+    test.vm.openItem("i1");
+    expect(test.vm.getSnapshot().editor).toMatchObject({
+      id: "i1",
+      name: "Мило",
+      category: "bathroom",
+      status: "low",
+    });
+    expect(test.vm.saveItem({ name: " ", category: "bathroom", status: "low" })).toBe(
+      uk.chemicals.nameRequired,
+    );
+    expect(test.vm.getSnapshot().editor).not.toBeNull();
+    expect(
+      test.vm.saveItem({ name: "  Нове мило  ", category: "kitchen", status: "low" }),
+    ).toBeNull();
+    expect(test.updateItem).toHaveBeenCalledWith(
+      "h1",
+      "i1",
+      { name: "Нове мило", category: "kitchen" },
+      "u1",
+    );
+    expect(test.vm.getSnapshot().editor).toBeNull();
+  });
+
+  it("видаляє вибрану позицію й закриває картку", (): void => {
+    test.notify({ i1: itemDocument });
+    test.vm.openItem("i1");
+    test.vm.deleteItem();
+    expect(test.deleteItem).toHaveBeenCalledWith("h1", "i1");
+    expect(test.vm.getSnapshot().editor).toBeNull();
+  });
+
   describe("порядок і стовпці", (): void => {
     beforeEach((): void => {
       test.notify({

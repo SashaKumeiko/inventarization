@@ -83,3 +83,20 @@
 .table tbody th {
   text-align: left;
 }
+
+.itemName {
+  min-height: var(--touch-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.itemName:active {
+  color: var(--color-accent);
+}

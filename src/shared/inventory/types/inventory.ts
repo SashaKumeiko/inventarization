@@ -1,3 +1,4 @@
+import type { ItemChanges } from "../../types/itemChanges.ts";
 import type { NewItemDto } from "../../dto/item.ts";
 import type { RawItems } from "../../types/rawItems.ts";
 import type { Status } from "../../types/status.ts";
@@ -14,6 +15,13 @@ export interface NewInventoryItem<Category extends string> {
 }
 
 export interface InventoryApi {
+  updateItem: (
+    householdId: string,
+    id: string,
+    changes: ItemChanges,
+    updatedBy: string,
+  ) => Promise<void>;
+  deleteItem: (householdId: string, id: string) => Promise<void>;
   add: (householdId: string, item: NewItemDto) => Promise<void>;
   setStatus: (householdId: string, id: string, status: Status, updatedBy: string) => Promise<void>;
   subscribe: (

@@ -70,6 +70,26 @@ describe("ChemicalsListScreen", (): void => {
     screen.getByRole("columnheader", { name: uk.itemTable.categoryLabel });
   });
 
+  it("картка редагує позицію та просить підтвердження перед видаленням", (): void => {
+    const { notify, updateItem, deleteItem } = renderScreen();
+    act((): void => notify({ i1: itemDocument }));
+    fireEvent.click(screen.getByRole("button", { name: "Порошок" }));
+    const dialog = screen.getByRole("dialog", { name: uk.itemEditor.title });
+    expect(dialog).toHaveProperty("open", true);
+    fireEvent.change(screen.getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "Мило" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: uk.itemEditor.save }));
+    expect(updateItem).toHaveBeenCalledWith("h1", "i1", { name: "Мило" }, "u1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Порошок" }));
+    fireEvent.click(screen.getByRole("button", { name: uk.itemEditor.delete }));
+    screen.getByText(uk.itemEditor.deleteQuestion);
+    expect(deleteItem).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: uk.itemEditor.confirmDelete }));
+    expect(deleteItem).toHaveBeenCalledWith("h1", "i1");
+  });
+
   it("дотик до статусу перемикає його на наступний", (): void => {
     const { notify, setStatus } = renderScreen();
     act((): void => notify({ i1: itemDocument }));
@@ -99,7 +119,7 @@ describe("ChemicalsListScreen", (): void => {
     act((): void => notify({ i1: itemDocument, i2 }));
     expect(screen.queryByRole("button", { name: uk.chemicals.sort })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Порошок/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Порошок:/ }));
     act((): void => notify({ i1: { ...itemDocument, status: "urgent" }, i2 }));
     fireEvent.click(screen.getByRole("button", { name: uk.chemicals.sort }));
 

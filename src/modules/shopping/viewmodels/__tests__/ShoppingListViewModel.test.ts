@@ -37,6 +37,18 @@ describe("ShoppingListViewModel", (): void => {
     localStorage.clear();
   });
 
+  it("редагує позицію з її власними категоріями та статусом", (): void => {
+    test.notify({ i1: { ...itemDocument, name: "Мило", category: "bathroom", status: "low" } });
+    vm.openItem("i1");
+    expect(vm.getSnapshot().editor?.categories).toContainEqual({
+      value: "kitchen",
+      label: "Кухня",
+    });
+    vm.saveItem({ name: "Мило", category: "bathroom", status: "ok" });
+    expect(test.updateItem).toHaveBeenCalledWith("h1", "i1", { status: "ok" }, "u1");
+    expect(vm.getSnapshot().editor).toBeNull();
+  });
+
   describe("порядок і стовпці", (): void => {
     beforeEach((): void => {
       test.notify({

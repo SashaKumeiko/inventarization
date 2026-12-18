@@ -1,3 +1,4 @@
+import type { ItemChanges } from "../../../shared/types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Item } from "../../../shared/entities/item.ts";
 import type { RawItems } from "../../../shared/types/rawItems.ts";
@@ -16,6 +17,7 @@ export interface ShoppingState {
   awaitingServer: boolean;
   loadFailed: boolean;
   finishFailed: boolean;
+  editFailed: boolean;
 }
 
 const initialState: ShoppingState = {
@@ -24,6 +26,7 @@ const initialState: ShoppingState = {
   awaitingServer: false,
   loadFailed: false,
   finishFailed: false,
+  editFailed: false,
 };
 
 interface Member {
@@ -40,11 +43,27 @@ export class ShoppingStore {
   #answerTimer: ReturnType<typeof setTimeout> | undefined;
   /** Номер запуску: `reset` його змінює, тож очікування зі старого запуску нічого не робить. */
   #run = 0;
-  private readonly api: Pick<ShoppingApi, "subscribe" | "waitForPendingWrites" | "setInCart" | "finishShopping">;
+  private readonly api: Pick<
+    ShoppingApi,
+    | "subscribe"
+    | "waitForPendingWrites"
+    | "setInCart"
+    | "finishShopping"
+    | "updateItem"
+    | "deleteItem"
+  >;
   private readonly mapper: ShoppingMapper;
 
   constructor(
-    api: Pick<ShoppingApi, "subscribe" | "waitForPendingWrites" | "setInCart" | "finishShopping">,
+    api: Pick<
+      ShoppingApi,
+      | "subscribe"
+      | "waitForPendingWrites"
+      | "setInCart"
+      | "finishShopping"
+      | "updateItem"
+      | "deleteItem"
+    >,
     mapper: ShoppingMapper,
   ) {
     this.api = api;
@@ -91,7 +110,10 @@ export class ShoppingStore {
 
   readonly finishShopping = (): void => {
     const member = this.#member;
-    const ids = this.#store.getState().items.filter((item): boolean => item.inCart).map((item): string => item.id);
+    const ids = this.#store
+      .getState()
+      .items.filter((item): boolean => item.inCart)
+      .map((item): string => item.id);
     if (!member || ids.length === 0) {
       return;
     }
@@ -99,6 +121,32 @@ export class ShoppingStore {
     this.api.finishShopping(member.householdId, ids, member.uid).catch((): void => {
       if (this.#member === member) {
         this.#store.setState({ finishFailed: true });
+      }
+    });
+  };
+
+  readonly updateItem = (id: string, changes: ItemChanges): void => {
+    const member = this.#member;
+    if (!member || Object.keys(changes).length === 0) {
+      return;
+    }
+    this.#store.setState({ editFailed: false });
+    this.api.updateItem(member.householdId, id, changes, member.uid).catch((): void => {
+      if (this.#member === member) {
+        this.#store.setState({ editFailed: true });
+      }
+    });
+  };
+
+  readonly deleteItem = (id: string): void => {
+    const member = this.#member;
+    if (!member) {
+      return;
+    }
+    this.#store.setState({ editFailed: false });
+    this.api.deleteItem(member.householdId, id).catch((): void => {
+      if (this.#member === member) {
+        this.#store.setState({ editFailed: true });
       }
     });
   };

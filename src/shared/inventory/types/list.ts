@@ -1,3 +1,4 @@
+import type { ItemEditorView } from "../../types/itemEditor.ts";
 import type { TagTone } from "../../types/badgeTone.ts";
 import type { Status } from "../../types/status.ts";
 import type { SortColumn, SortDirection } from "../../types/tableSort.ts";
@@ -70,7 +71,8 @@ export interface InventoryListView<Category extends string> {
   loadError: string | null;
   addError: string | null;
   statusError: string | null;
+  editError: string | null;
+  editor: ItemEditorView | null;
   settings: InventoryListSettings;
   canSort: boolean;
 }
-

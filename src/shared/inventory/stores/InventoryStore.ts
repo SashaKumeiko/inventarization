@@ -1,3 +1,4 @@
+import type { ItemChanges } from "../../types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { InventoryApi, InventoryItem, InventoryMapper } from "../types/inventory.ts";
 import type { RawItems } from "../../types/rawItems.ts";
@@ -17,6 +18,7 @@ export interface InventoryState<Item extends InventoryItem> {
   rejectedName: string | null;
   /** Позиція, статус якої сервер відмовився змінити. */
   rejectedStatusId: string | null;
+  editFailed: boolean;
 }
 
 /** Чиї позиції показуємо і хто їх змінює. */
@@ -33,12 +35,15 @@ function createInitialState<Item extends InventoryItem>(): InventoryState<Item> 
     loadFailed: false,
     rejectedName: null,
     rejectedStatusId: null,
+    editFailed: false,
   };
 }
 
 /** Стан списку позицій поточного домогосподарства. */
 export class InventoryStore<Item extends InventoryItem, Category extends string> {
-  readonly #store = createStore<InventoryState<Item>>()((): InventoryState<Item> => createInitialState<Item>());
+  readonly #store = createStore<InventoryState<Item>>()((): InventoryState<Item> =>
+    createInitialState<Item>(),
+  );
   readonly state: Pick<StoreApi<InventoryState<Item>>, "getState" | "subscribe"> = this.#store;
   #member: Member | null = null;
   #unsubscribe: (() => void) | null = null;
@@ -103,6 +108,32 @@ export class InventoryStore<Item extends InventoryItem, Category extends string>
       console.error(error);
       if (this.#member === member) {
         this.#store.setState({ rejectedStatusId: id });
+      }
+    });
+  };
+
+  readonly updateItem = (id: string, changes: ItemChanges): void => {
+    const member = this.#member;
+    if (!member || Object.keys(changes).length === 0) {
+      return;
+    }
+    this.#store.setState({ editFailed: false });
+    this.api.updateItem(member.householdId, id, changes, member.uid).catch((): void => {
+      if (this.#member === member) {
+        this.#store.setState({ editFailed: true });
+      }
+    });
+  };
+
+  readonly deleteItem = (id: string): void => {
+    const member = this.#member;
+    if (!member) {
+      return;
+    }
+    this.#store.setState({ editFailed: false });
+    this.api.deleteItem(member.householdId, id).catch((): void => {
+      if (this.#member === member) {
+        this.#store.setState({ editFailed: true });
       }
     });
   };
