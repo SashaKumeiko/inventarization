@@ -19,7 +19,19 @@ export class InventoryListSettingsStore {
           sortBy: Column.Status,
           sortDirection: SortDirection.Ascending,
         }),
-        { name },
+        {
+          name,
+          merge: (persisted, current): InventorySortSettings => {
+            if (typeof persisted !== "object" || persisted === null) {
+              return current;
+            }
+            const data = persisted as Partial<InventorySortSettings>;
+            return {
+              sortBy: data.sortBy ?? current.sortBy,
+              sortDirection: data.sortDirection ?? current.sortDirection,
+            };
+          },
+        },
       ),
     );
     this.state = this.#store;

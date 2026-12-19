@@ -29,6 +29,72 @@ describe("спільні видимі колонки інвентарних ро
     localStorage.clear();
   });
 
+  it("старі прапорці колонок у chemicals.listSettings не перекривають InventoryColumnsStore", (): void => {
+    localStorage.setItem(
+      "chemicals.listSettings",
+      JSON.stringify({
+        state: {
+          showPriority: true,
+          showCategory: true,
+          showQuantity: true,
+          sortBy: "name",
+          sortDirection: "descending",
+        },
+        version: 0,
+      }),
+    );
+
+    const { stores } = createFakeAppStores();
+    const modules = createAppModules(stores);
+    const container = createAppContainer(
+      stores,
+      { navigate: async (): Promise<void> => {} },
+      modules,
+    );
+
+    expect(stores.chemicalsListSettings.state.getState()).toEqual({
+      sortBy: "name",
+      sortDirection: "descending",
+    });
+
+    render(
+      <StrictMode>
+        <ViewModelContainerContext value={container}>
+          <ChemicalsListScreen />
+        </ViewModelContainerContext>
+      </StrictMode>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: uk.itemTable.settingsOpen }));
+    const category = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: uk.itemTable.categoryLabel,
+    });
+    const priority = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: uk.priority.label,
+    });
+    const quantity = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: uk.itemTable.quantityLabel,
+    });
+
+    expect(category.checked).toBe(true);
+    expect(priority.checked).toBe(false);
+    expect(quantity.checked).toBe(false);
+
+    fireEvent.click(category);
+    fireEvent.click(priority);
+    fireEvent.click(quantity);
+
+    expect(category.checked).toBe(false);
+    expect(priority.checked).toBe(true);
+    expect(quantity.checked).toBe(true);
+
+    fireEvent.click(priority);
+    fireEvent.click(quantity);
+
+    expect(priority.checked).toBe(false);
+    expect(quantity.checked).toBe(false);
+  });
+
   it("перемикання колонок у хімії синхронізується з аптечкою й продуктами, але не з покупками", (): void => {
     const { stores } = createFakeAppStores();
     const modules = createAppModules(stores);
@@ -76,6 +142,7 @@ describe("спільні видимі колонки інвентарних ро
         </ViewModelContainerContext>
       </StrictMode>,
     );
+    fireEvent.click(screen.getByRole("button", { name: uk.itemTable.settingsOpen }));
     expect(
       screen.getByRole<HTMLInputElement>("checkbox", { name: uk.itemTable.categoryLabel }).checked,
     ).toBe(false);
@@ -93,6 +160,7 @@ describe("спільні видимі колонки інвентарних ро
         </ViewModelContainerContext>
       </StrictMode>,
     );
+    fireEvent.click(screen.getByRole("button", { name: uk.itemTable.settingsOpen }));
     expect(
       screen.getByRole<HTMLInputElement>("checkbox", { name: uk.itemTable.categoryLabel }).checked,
     ).toBe(false);
@@ -110,6 +178,7 @@ describe("спільні видимі колонки інвентарних ро
         </ViewModelContainerContext>
       </StrictMode>,
     );
+    fireEvent.click(screen.getByRole("button", { name: uk.itemTable.settingsOpen }));
     expect(
       screen.getByRole<HTMLInputElement>("checkbox", { name: uk.itemTable.categoryLabel }).checked,
     ).toBe(true);

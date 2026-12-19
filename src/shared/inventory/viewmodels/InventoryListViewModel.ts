@@ -403,9 +403,14 @@ export class InventoryListViewModel<
   };
 
   private activeSettings(): InventoryListSettings {
-    const settings = {
-      ...this.columnsStore.state.getState(),
-      ...this.settingsStore.state.getState(),
+    const { showPriority, showCategory, showQuantity } = this.columnsStore.state.getState();
+    const { sortBy, sortDirection } = this.settingsStore.state.getState();
+    const settings: InventoryListSettings = {
+      showPriority,
+      showCategory,
+      showQuantity,
+      sortBy,
+      sortDirection,
     };
     const hidden =
       (settings.sortBy === Column.Category && !settings.showCategory) ||
