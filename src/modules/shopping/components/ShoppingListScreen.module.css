@@ -13,17 +13,49 @@
 
 .title {
   flex: 1;
+  font-size: 1.25rem;
 }
 
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.markAllWrapper {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
 }
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
+.markAll {
+  padding: var(--space-2);
+  -webkit-touch-callout: none;
+}
+
+.markAll[data-active="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  visibility: hidden;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.markAll:focus-visible + .tooltip,
+.tooltip[data-open="true"] {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .markAll:hover + .tooltip {
+    visibility: visible;
+  }
 }
 
 /* Лоадер, порожній стан, пояснення без мережі чи помилка на місці таблиці. */
