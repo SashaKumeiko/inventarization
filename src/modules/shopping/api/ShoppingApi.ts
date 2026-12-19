@@ -18,9 +18,16 @@ export class ShoppingApi extends ItemsApi {
     this.firestore = db;
   }
 
-  async setInCart(householdId: string, id: string, inCart: boolean, uid: string): Promise<void> {
+  async setInCart(
+    householdId: string,
+    id: string,
+    inCart: boolean,
+    uid: string,
+    shoppingQuantity?: number,
+  ): Promise<void> {
     await updateDoc(doc(this.items(householdId), id), {
       inCart,
+      ...(shoppingQuantity !== undefined && { shoppingQuantity }),
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     });
@@ -36,7 +43,7 @@ export class ShoppingApi extends ItemsApi {
       batch.update(doc(this.items(householdId), id), {
         status: "ok",
         inCart: false,
-        quantity: increment(quantity),
+        ...(quantity > 0 && { quantity: increment(quantity) }),
         shoppingQuantity: 0,
         updatedAt: serverTimestamp(),
         updatedBy: uid,

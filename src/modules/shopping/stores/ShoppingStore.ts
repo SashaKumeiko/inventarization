@@ -95,9 +95,20 @@ export class ShoppingStore {
     if (!member) {
       return;
     }
-    this.api.setInCart(member.householdId, id, inCart, member.uid).catch((): void => {
-      // Після відмови підписка сама поверне дані сервера.
-    });
+    const item = this.#store.getState().items.find((known): boolean => known.id === id);
+    const defaultQuantity = inCart && item && item.shoppingQuantity <= 0 ? 1 : undefined;
+    this.api
+      .setInCart(
+        member.householdId,
+        id,
+        inCart,
+        member.uid,
+        ...(defaultQuantity === undefined ? [] : [defaultQuantity]),
+      )
+      .catch((error: unknown): void => {
+        // Після відмови підписка сама поверне дані сервера.
+        console.error(error);
+      });
   };
 
   readonly setAllInCart = (inCart: boolean): void => {

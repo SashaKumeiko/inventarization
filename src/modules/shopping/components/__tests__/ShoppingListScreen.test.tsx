@@ -20,7 +20,7 @@ describe("ShoppingListScreen", (): void => {
     );
     act((): void => test.notify({ i1: { ...itemDocument, inCart: true }, i2: itemDocument }));
     fireEvent.click(screen.getByRole("button", { name: uk.shopping.markAll }));
-    expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i2", true, "u1");
+    expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i2", true, "u1", 1);
     act((): void =>
       test.notify({ i1: { ...itemDocument, inCart: true }, i2: { ...itemDocument, inCart: true } }),
     );
@@ -42,7 +42,7 @@ describe("ShoppingListScreen", (): void => {
       screen.getByRole<HTMLButtonElement>("button", { name: uk.shopping.finish(0) }).disabled,
     ).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: uk.shopping.cartToggle("Порошок") }));
-    expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i1", true, "u1");
+    expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i1", true, "u1", 1);
     act((): void => test.notify({ i1: { ...itemDocument, inCart: true } }));
     fireEvent.click(screen.getByRole("button", { name: uk.shopping.finish(1) }));
     expect(test.finishShopping).toHaveBeenCalledExactlyOnceWith(

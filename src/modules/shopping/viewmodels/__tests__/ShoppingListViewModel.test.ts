@@ -249,7 +249,7 @@ describe("ShoppingListViewModel", (): void => {
       test.notify({ i1: { ...itemDocument, inCart: true }, i2: itemDocument });
       expect(vm.getSnapshot().cartCount).toBe(1);
       vm.toggleCart("i2", true);
-      expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i2", true, "u1");
+      expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i2", true, "u1", 1);
       vm.finishShopping();
       expect(test.finishShopping).toHaveBeenCalledExactlyOnceWith(
         "h1",

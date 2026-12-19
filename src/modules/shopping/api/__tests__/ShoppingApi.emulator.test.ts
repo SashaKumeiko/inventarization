@@ -143,15 +143,19 @@ describe("ShoppingApi на емуляторах", (): void => {
     await writeChemical("cart-a", "low");
     await writeChemical("cart-b", "urgent");
     await writeChemical("cart-c", "low");
+    await writeChemical("cart-empty", "low");
     const api = new ShoppingApi(db);
     await api.setInCart(householdId, "cart-a", true, uid);
-    await api.setInCart(householdId, "cart-b", true, uid);
+    await api.setInCart(householdId, "cart-b", true, uid, 1);
+    await api.setInCart(householdId, "cart-empty", true, uid);
     await api.updateItem(householdId, "cart-a", { quantity: 4, shoppingQuantity: 2 }, uid);
+    await api.updateItem(householdId, "cart-empty", { quantity: null }, uid);
     await api.finishShopping(
       householdId,
       [
         { id: "cart-a", quantity: 2 },
         { id: "cart-b", quantity: 1.5 },
+        { id: "cart-empty", quantity: 0 },
       ],
       uid,
     );
@@ -165,18 +169,23 @@ describe("ShoppingApi на емуляторах", (): void => {
     );
     try {
       await vi.waitFor((): void => {
-        const ids = snapshots.at(-1)?.documents.map(({ id }): string => id) ?? [];
+        const docs = snapshots.at(-1)?.documents ?? [];
+        const ids = docs.map(({ id }): string => id);
         expect(ids).toContain("cart-c");
         for (const id of ["cart-a", "cart-b"]) {
-          expect(
-            snapshots.at(-1)?.documents.find((document): boolean => document.id === id)?.raw,
-          ).toMatchObject({
+          expect(docs.find((document): boolean => document.id === id)?.raw).toMatchObject({
             status: "ok",
             inCart: false,
             shoppingQuantity: 0,
             quantity: id === "cart-a" ? 6 : 1.5,
           });
         }
+        expect(docs.find((document): boolean => document.id === "cart-empty")?.raw).toMatchObject({
+          status: "ok",
+          inCart: false,
+          shoppingQuantity: 0,
+          quantity: null,
+        });
       });
     } finally {
       unsubscribe();

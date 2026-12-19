@@ -16,10 +16,18 @@ describe("ShoppingStore", (): void => {
     vi.restoreAllMocks();
   });
 
-  it("передає відмітку й завершує лише покупки з кошика", (): void => {
-    test.notify({ i1: { ...itemDocument, inCart: true }, i2: itemDocument });
+  it("передає відмітку (ставить 1, якщо було 0) й завершує лише покупки з кошика", (): void => {
+    test.notify({
+      i1: { ...itemDocument, inCart: true },
+      i2: itemDocument,
+      i3: { ...itemDocument, shoppingQuantity: 2.5 },
+    });
     test.store.setInCart("i2", true);
-    expect(test.setInCart).toHaveBeenCalledExactlyOnceWith("h1", "i2", true, "u1");
+    expect(test.setInCart).toHaveBeenCalledWith("h1", "i2", true, "u1", 1);
+    test.store.setInCart("i3", true);
+    expect(test.setInCart).toHaveBeenCalledWith("h1", "i3", true, "u1");
+    test.store.setInCart("i1", false);
+    expect(test.setInCart).toHaveBeenCalledWith("h1", "i1", false, "u1");
     test.store.finishShopping();
     expect(test.finishShopping).toHaveBeenCalledExactlyOnceWith(
       "h1",
