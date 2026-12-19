@@ -1,5 +1,5 @@
 .input {
-  width: 3.25rem;
+  width: 2rem;
   min-height: var(--touch-target-min);
   padding: var(--space-1);
   border: 1px solid var(--color-border);

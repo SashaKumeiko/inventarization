@@ -7,7 +7,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-size: var(--font-size-small);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: 1.25;
 }
 
@@ -23,7 +23,8 @@
 .low,
 .urgent {
   justify-content: center;
-  min-width: 6.5em;
+  min-width: 6em;
+  padding-inline: var(--space-1);
   white-space: nowrap;
 }
 

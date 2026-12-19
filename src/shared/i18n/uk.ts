@@ -174,6 +174,7 @@ export const uk = {
       kitchen: "Кухня",
       bathroom: "Ванна",
       cleaning: "Прибирання",
+      childCare: "Догляд дитини",
       other: "Інше",
     },
   },
