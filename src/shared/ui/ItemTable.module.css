@@ -23,7 +23,7 @@
 }
 
 .table {
-  --cart-column-width: 5rem;
+  --cart-column-width: var(--touch-target-min);
   width: 100%;
   border-collapse: collapse;
 }
@@ -82,7 +82,12 @@
   width: var(--cart-column-width);
   min-width: var(--cart-column-width);
   max-width: var(--cart-column-width);
+  padding-inline: 0;
   background: var(--color-bg);
+}
+
+.table .cartCell {
+  padding-block: 0;
 }
 
 .table .cartHeader {
@@ -145,6 +150,7 @@
 .cartTarget input {
   width: 20px;
   height: 20px;
+  margin: 0;
   accent-color: var(--color-accent);
 }
 
