@@ -43,13 +43,6 @@
   pointer-events: none;
 }
 
-.wrapper:focus-within .tooltip,
 .tooltip[data-open="true"] {
   visibility: visible;
-}
-
-@media (hover: hover) {
-  .wrapper:hover .tooltip {
-    visibility: visible;
-  }
 }

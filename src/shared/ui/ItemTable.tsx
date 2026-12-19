@@ -87,13 +87,25 @@ export function ItemTable({
   useEffect((): (() => void) => {
     const scroll = scrollRef.current;
     const table = tableRef.current;
+    const nameHeader = table?.querySelector<HTMLElement>("th[data-sticky='true']");
+    const cartHeader = table?.querySelector<HTMLElement>("th[data-cart-header='true']");
     const measure = (): void => {
       if (scroll) setHasMoreRight(scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 1);
+      if (table && nameHeader) {
+        const width = nameHeader.getBoundingClientRect().width;
+        if (width > 0) table.style.setProperty("--name-width", `${width}px`);
+      }
+      if (table && cartHeader) {
+        const width = cartHeader.getBoundingClientRect().width;
+        if (width > 0) table.style.setProperty("--cart-offset", `${width}px`);
+      }
     };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     if (scroll) observer?.observe(scroll);
     if (table) observer?.observe(table);
+    if (nameHeader) observer?.observe(nameHeader);
+    if (cartHeader) observer?.observe(cartHeader);
     window.addEventListener("resize", measure);
     scroll?.addEventListener("scroll", measure, { passive: true });
     return (): void => {
@@ -106,11 +118,16 @@ export function ItemTable({
   return (
     <div className={styles.frame} data-more-right={hasMoreRight}>
       <div className={styles.scroll} ref={scrollRef}>
-        <table className={styles.table} ref={tableRef} aria-label={label}>
+        <table
+          className={styles.table}
+          ref={tableRef}
+          aria-label={label}
+          data-cart={!!onToggleCart}
+        >
           <thead>
             <tr>
               {onToggleCart && (
-                <th scope="col" className={styles.cartHeader}>
+                <th scope="col" className={styles.cartHeader} data-cart-header="true">
                   {cartLabel}
                 </th>
               )}
@@ -120,7 +137,11 @@ export function ItemTable({
                 direction={sortBy === Column.Name ? sortDirection : undefined}
                 onSort={(): void => onSort(Column.Name)}
               />
-              {showQuantity && <th scope="col">{quantityLabel}</th>}
+              {showQuantity && (
+                <th scope="col" className={styles.quantityCell}>
+                  {quantityLabel}
+                </th>
+              )}
               {showPriority && (
                 <SortableHeader
                   label={uk.priority.label}
@@ -164,7 +185,7 @@ export function ItemTable({
               return (
                 <tr key={row.id}>
                   {onToggleCart && (
-                    <td className={styles.toggleCell}>
+                    <td className={styles.cartCell}>
                       <label className={styles.cartTarget}>
                         <input
                           type="checkbox"
@@ -184,7 +205,7 @@ export function ItemTable({
                     />
                   </th>
                   {showQuantity && (
-                    <td>
+                    <td className={styles.quantityCell}>
                       {onSaveQuantity ? (
                         <QuantityCell
                           id={row.id}

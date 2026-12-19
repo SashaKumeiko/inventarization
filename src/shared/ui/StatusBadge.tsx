@@ -40,7 +40,7 @@ export function StatusBadge({
         onPointerDown={(event): void => {
           longPressed.current = false;
           clearTimeout(pressTimer.current);
-          if (event.pointerType === "touch" || event.pointerType === "pen") {
+          if (event.button === 0) {
             pressTimer.current = setTimeout((): void => {
               longPressed.current = true;
               setOpen(true);
@@ -52,6 +52,9 @@ export function StatusBadge({
         onPointerUp={(): void => clearTimeout(pressTimer.current)}
         onPointerCancel={(): void => clearTimeout(pressTimer.current)}
         onPointerLeave={(): void => clearTimeout(pressTimer.current)}
+        onKeyDown={(): void => {
+          longPressed.current = false;
+        }}
         onContextMenu={(event): void => event.preventDefault()}
         onClick={(event): void => {
           if (longPressed.current) {
@@ -60,12 +63,7 @@ export function StatusBadge({
             event.stopPropagation();
             return;
           }
-          if (onToggle) onToggle();
-          else {
-            setOpen(true);
-            clearTimeout(hideTimer.current);
-            hideTimer.current = setTimeout((): void => setOpen(false), 2500);
-          }
+          onToggle?.();
         }}
       >
         <span className={`${badge.badge} ${badge[status]}`}>

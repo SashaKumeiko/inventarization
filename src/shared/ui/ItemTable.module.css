@@ -23,6 +23,7 @@
 }
 
 .table {
+  --cart-column-width: 5rem;
   width: 100%;
   border-collapse: collapse;
 }
@@ -63,9 +64,40 @@
 .table thead th[data-sticky="true"],
 .table tbody th {
   position: sticky;
-  left: 0;
+  left: var(--name-offset, 0px);
   z-index: 1;
   background: var(--color-bg);
+}
+
+.table[data-cart="true"] {
+  --name-offset: var(--cart-offset, var(--cart-column-width));
+}
+
+.table .quantityCell {
+  position: sticky;
+  left: calc(var(--name-offset, 0px) + var(--name-width, 5.5rem));
+  z-index: 1;
+  background: var(--color-bg);
+}
+
+.table thead .quantityCell {
+  z-index: 2;
+}
+
+.table .cartHeader,
+.table .cartCell {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  width: var(--cart-column-width);
+  min-width: var(--cart-column-width);
+  max-width: var(--cart-column-width);
+  background: var(--color-bg);
+}
+
+.table .cartHeader {
+  z-index: 3;
 }
 
 .table thead th[data-sticky="true"] {
