@@ -2,6 +2,7 @@ import { Column } from "../consts/tableSort.ts";
 import type { TagTone } from "../types/badgeTone.ts";
 import type { Status } from "../types/status.ts";
 import type { Priority } from "../types/priority.ts";
+import type { ModuleId } from "../types/module.ts";
 import { uk } from "../i18n/uk.ts";
 import type { SortColumn, SortDirection } from "../types/tableSort.ts";
 import { Badge } from "./Badge.tsx";
@@ -10,6 +11,8 @@ import { SortableHeader } from "./SortableHeader.tsx";
 import { QuantityCell } from "./QuantityCell.tsx";
 import { PriorityButton } from "./PriorityButton.tsx";
 import { ItemName } from "./ItemName.tsx";
+import { ModuleIcon } from "./ModuleIcon.tsx";
+import { useEffect, useRef, useState } from "react";
 
 interface ItemTableProps {
   /** Назва таблиці для читача екрана. */
@@ -23,6 +26,8 @@ interface ItemTableProps {
   quantityLabel?: string;
   showCategory: boolean;
   showPriority: boolean;
+  showModule?: boolean;
+  moduleLabel?: string;
   sortBy: SortColumn;
   sortDirection: SortDirection;
   rows: readonly {
@@ -30,6 +35,7 @@ interface ItemTableProps {
     name: string;
     status: Status;
     priority: Priority;
+    module?: ModuleId;
     statusLabel: string;
     quantityLabel?: string;
     quantity: number | null;
@@ -61,6 +67,8 @@ export function ItemTable({
   quantityLabel,
   showCategory,
   showPriority,
+  showModule,
+  moduleLabel,
   sortBy,
   sortDirection,
   rows,
@@ -71,111 +79,156 @@ export function ItemTable({
   onTogglePriority,
   onSaveQuantity,
 }: ItemTableProps): React.JSX.Element {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const [hasMoreRight, setHasMoreRight] = useState(false);
+
+  useEffect((): (() => void) => {
+    const scroll = scrollRef.current;
+    const table = tableRef.current;
+    const measure = (): void => {
+      if (scroll) setHasMoreRight(scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 1);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    if (scroll) observer?.observe(scroll);
+    if (table) observer?.observe(table);
+    window.addEventListener("resize", measure);
+    scroll?.addEventListener("scroll", measure, { passive: true });
+    return (): void => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      scroll?.removeEventListener("scroll", measure);
+    };
+  }, []);
+
   return (
-    <table className={styles.table} aria-label={label}>
-      <thead>
-        <tr>
-          {onToggleCart && (
-            <th scope="col" className={styles.cartHeader}>
-              {cartLabel}
-            </th>
-          )}
-          <SortableHeader
-            label={nameLabel}
-            alignStart
-            direction={sortBy === Column.Name ? sortDirection : undefined}
-            onSort={(): void => onSort(Column.Name)}
-          />
-          {showQuantity && <th scope="col">{quantityLabel}</th>}
-          {showPriority && <th scope="col">{uk.priority.label}</th>}
-          {showStatus && (
-            <SortableHeader
-              label={statusLabel}
-              direction={sortBy === Column.Status ? sortDirection : undefined}
-              onSort={(): void => onSort(Column.Status)}
-            />
-          )}
-          {showCategory && (
-            <SortableHeader
-              label={categoryLabel}
-              direction={sortBy === Column.Category ? sortDirection : undefined}
-              onSort={(): void => onSort(Column.Category)}
-            />
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row): React.JSX.Element => {
-          const status = <Badge tone={row.status}>{row.statusLabel}</Badge>;
-          return (
-            <tr key={row.id}>
+    <div className={styles.frame} data-more-right={hasMoreRight}>
+      <div className={styles.scroll} ref={scrollRef}>
+        <table className={styles.table} ref={tableRef} aria-label={label}>
+          <thead>
+            <tr>
               {onToggleCart && (
-                <td className={styles.toggleCell}>
-                  <label className={styles.cartTarget}>
-                    <input
-                      type="checkbox"
-                      checked={row.inCart ?? false}
-                      aria-label={row.cartToggleLabel}
-                      onChange={(event): void => onToggleCart(row.id, event.currentTarget.checked)}
-                    />
-                  </label>
-                </td>
+                <th scope="col" className={styles.cartHeader}>
+                  {cartLabel}
+                </th>
               )}
-              <th scope="row">
-                <ItemName
-                  name={row.name}
-                  onOpen={onOpenItem ? (): void => onOpenItem(row.id) : undefined}
-                />
-              </th>
-              {showQuantity && (
-                <td>
-                  {onSaveQuantity ? (
-                    <QuantityCell
-                      id={row.id}
-                      name={row.name}
-                      label={quantityLabel ?? ""}
-                      quantity={row.quantity}
-                      quantityLabel={row.quantityLabel}
-                      onSave={onSaveQuantity}
-                    />
-                  ) : (
-                    row.quantityLabel
-                  )}
-                </td>
-              )}
+              <SortableHeader
+                label={nameLabel}
+                alignStart
+                direction={sortBy === Column.Name ? sortDirection : undefined}
+                onSort={(): void => onSort(Column.Name)}
+              />
+              {showQuantity && <th scope="col">{quantityLabel}</th>}
               {showPriority && (
-                <td>
-                  <PriorityButton
-                    priority={row.priority}
-                    name={row.name}
-                    onToggle={onTogglePriority ? (): void => onTogglePriority(row.id) : undefined}
-                  />
-                </td>
+                <SortableHeader
+                  label={uk.priority.label}
+                  direction={sortBy === Column.Priority ? sortDirection : undefined}
+                  onSort={(): void => onSort(Column.Priority)}
+                />
               )}
-              {showStatus &&
-                (onToggleStatus ? (
-                  <td className={styles.toggleCell}>
-                    <button
-                      type="button"
-                      className={styles.toggle}
-                      aria-label={row.toggleLabel}
-                      onClick={(): void => onToggleStatus(row.id)}
-                    >
-                      {status}
-                    </button>
-                  </td>
-                ) : (
-                  <td>{status}</td>
-                ))}
+              {showModule && (
+                <SortableHeader
+                  label={moduleLabel ?? ""}
+                  direction={sortBy === Column.Module ? sortDirection : undefined}
+                  onSort={(): void => onSort(Column.Module)}
+                />
+              )}
+              {showStatus && (
+                <SortableHeader
+                  label={statusLabel}
+                  direction={sortBy === Column.Status ? sortDirection : undefined}
+                  onSort={(): void => onSort(Column.Status)}
+                />
+              )}
               {showCategory && (
-                <td>
-                  <Badge tone={row.categoryTone}>{row.categoryLabel}</Badge>
-                </td>
+                <SortableHeader
+                  label={categoryLabel}
+                  direction={sortBy === Column.Category ? sortDirection : undefined}
+                  onSort={(): void => onSort(Column.Category)}
+                />
               )}
             </tr>
-          );
-        })}
-      </tbody>
-    </table>
+          </thead>
+          <tbody>
+            {rows.map((row): React.JSX.Element => {
+              const status = <Badge tone={row.status}>{row.statusLabel}</Badge>;
+              return (
+                <tr key={row.id}>
+                  {onToggleCart && (
+                    <td className={styles.toggleCell}>
+                      <label className={styles.cartTarget}>
+                        <input
+                          type="checkbox"
+                          checked={row.inCart ?? false}
+                          aria-label={row.cartToggleLabel}
+                          onChange={(event): void =>
+                            onToggleCart(row.id, event.currentTarget.checked)
+                          }
+                        />
+                      </label>
+                    </td>
+                  )}
+                  <th scope="row">
+                    <ItemName
+                      name={row.name}
+                      onOpen={onOpenItem ? (): void => onOpenItem(row.id) : undefined}
+                    />
+                  </th>
+                  {showQuantity && (
+                    <td>
+                      {onSaveQuantity ? (
+                        <QuantityCell
+                          id={row.id}
+                          name={row.name}
+                          label={quantityLabel ?? ""}
+                          quantity={row.quantity}
+                          quantityLabel={row.quantityLabel}
+                          onSave={onSaveQuantity}
+                        />
+                      ) : (
+                        row.quantityLabel
+                      )}
+                    </td>
+                  )}
+                  {showPriority && (
+                    <td>
+                      <PriorityButton
+                        priority={row.priority}
+                        name={row.name}
+                        onToggle={
+                          onTogglePriority ? (): void => onTogglePriority(row.id) : undefined
+                        }
+                      />
+                    </td>
+                  )}
+                  {showModule && <td>{row.module && <ModuleIcon module={row.module} />}</td>}
+                  {showStatus &&
+                    (onToggleStatus ? (
+                      <td className={styles.toggleCell}>
+                        <button
+                          type="button"
+                          className={styles.toggle}
+                          aria-label={row.toggleLabel}
+                          onClick={(): void => onToggleStatus(row.id)}
+                        >
+                          {status}
+                        </button>
+                      </td>
+                    ) : (
+                      <td>{status}</td>
+                    ))}
+                  {showCategory && (
+                    <td>
+                      <Badge tone={row.categoryTone}>{row.categoryLabel}</Badge>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

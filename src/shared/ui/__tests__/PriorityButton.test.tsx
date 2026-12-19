@@ -11,13 +11,13 @@ describe("PriorityButton", (): void => {
   it("коротке натискання перемикає пріоритет", (): void => {
     const toggle = vi.fn<() => void>();
     render(<PriorityButton priority={PRIORITY_NECESSARY} name="Мило" onToggle={toggle} />);
-    fireEvent.click(screen.getByRole("button", { name: "Пріоритет: Мило — Необхідно" }));
+    fireEvent.click(screen.getByRole("button", { name: "Потреба: Мило — Необхідно" }));
     expect(toggle).toHaveBeenCalledOnce();
   });
 
   it("без обробника показує підказку без зміни пріоритету", (): void => {
     render(<PriorityButton priority={PRIORITY_NECESSARY} name="Мило" />);
-    fireEvent.click(screen.getByRole("button", { name: "Пріоритет: Мило — Необхідно" }));
+    fireEvent.click(screen.getByRole("button", { name: "Потреба: Мило — Необхідно" }));
     expect(screen.getByRole("tooltip").getAttribute("data-open")).toBe("true");
   });
 
@@ -25,7 +25,7 @@ describe("PriorityButton", (): void => {
     vi.useFakeTimers();
     const toggle = vi.fn<() => void>();
     render(<PriorityButton priority={PRIORITY_NECESSARY} name="Мило" onToggle={toggle} />);
-    const button = screen.getByRole("button", { name: "Пріоритет: Мило — Необхідно" });
+    const button = screen.getByRole("button", { name: "Потреба: Мило — Необхідно" });
     const down = new Event("pointerdown", { bubbles: true });
     Object.defineProperty(down, "pointerType", { value: "touch" });
     fireEvent(button, down);

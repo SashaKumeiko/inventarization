@@ -19,6 +19,9 @@
   --color-table-header: var(--color-text-muted);
   --color-priority-necessary: var(--color-status-urgent);
   --color-priority-desirable: var(--color-status-low);
+  --color-module-chemicals: #9333ea;
+  --color-module-groceries: var(--color-status-ok-text);
+  --color-module-pharmacy: var(--color-tag-blue-text);
   --color-border: #d8dce2;
   --color-accent: #1a62c9;
   --color-accent-soft: #dce8fb;
@@ -71,6 +74,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --color-module-chemicals: #c084fc;
     --color-bg: #121417;
     --color-surface: #1c1f24;
     --color-text: #e8eaed;

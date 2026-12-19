@@ -9,6 +9,7 @@ import { uk } from "../../i18n/uk.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
 import { PRIORITY_DESIRABLE, PRIORITY_NECESSARY } from "../../consts/priority.ts";
+import { comparePriority } from "../../utils/comparePriority.ts";
 import { STATUSES } from "../../../shared/consts/status.ts";
 import type { Status } from "../../../shared/types/status.ts";
 import type { SortColumn } from "../../../shared/types/tableSort.ts";
@@ -56,6 +57,8 @@ const byName = (a: InventoryListItem<string>, b: InventoryListItem<string>): num
   collator.compare(a.name, b.name);
 const byStatus = (a: InventoryListItem<string>, b: InventoryListItem<string>): number =>
   STATUSES.indexOf(b.status) - STATUSES.indexOf(a.status);
+const byPriority = (a: InventoryListItem<string>, b: InventoryListItem<string>): number =>
+  comparePriority(a.priority, b.priority);
 
 /** Спільна логіка екранів запасів. Категорії та підписи передає модуль. */
 export class InventoryListViewModel<
@@ -382,7 +385,10 @@ export class InventoryListViewModel<
 
   private activeSettings(): InventoryListSettings {
     const settings = this.settingsStore.state.getState();
-    return settings.sortBy === Column.Category && !settings.showCategory
+    const hidden =
+      (settings.sortBy === Column.Category && !settings.showCategory) ||
+      (settings.sortBy === Column.Priority && !settings.showPriority);
+    return hidden
       ? { ...settings, sortBy: Column.Status, sortDirection: SortDirection.Ascending }
       : settings;
   }
@@ -401,7 +407,13 @@ export class InventoryListViewModel<
     const byCategory = (a: Item, b: Item): number =>
       this.config.categories.indexOf(a.category) - this.config.categories.indexOf(b.category);
     const bySelected =
-      sortBy === Column.Name ? byName : sortBy === Column.Category ? byCategory : byStatus;
+      sortBy === Column.Name
+        ? byName
+        : sortBy === Column.Category
+          ? byCategory
+          : sortBy === Column.Priority
+            ? byPriority
+            : byStatus;
     const sign = sortDirection === SortDirection.Descending ? -1 : 1;
     return (a, b): number => sign * bySelected(a, b) || byStatus(a, b) || byName(a, b);
   }

@@ -5,6 +5,7 @@ export const Column = {
   Priority: "priority",
   Quantity: "quantity",
   Cart: "cart",
+  Module: "module",
 } as const;
 
 export const SortDirection = {

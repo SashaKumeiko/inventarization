@@ -11,6 +11,7 @@ export class ShoppingListSettingsStore {
   readonly #store = createStore<ShoppingListSettings>()(
     persist(
       (): ShoppingListSettings => ({
+        showModule: true,
         showPriority: false,
         onlyNecessary: false,
         showStatus: true,

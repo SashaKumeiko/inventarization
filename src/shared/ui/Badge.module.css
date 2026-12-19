@@ -9,6 +9,7 @@
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
   line-height: 1.25;
+  overflow-wrap: normal;
 }
 
 .icon {
@@ -23,7 +24,8 @@
 .low,
 .urgent {
   justify-content: center;
-  min-width: 6em;
+  min-width: 5.5em;
+  gap: 2px;
   padding-inline: var(--space-1);
   white-space: nowrap;
 }

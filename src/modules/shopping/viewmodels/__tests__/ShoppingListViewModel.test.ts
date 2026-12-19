@@ -1,6 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
+import { Column } from "../../../../shared/consts/tableSort.ts";
 import type { RouterNavigation } from "../../../../shared/types/router.ts";
 import { createTestShoppingStore, itemDocument } from "../../stores/__tests__/fakeShoppingApi.ts";
 import { ShoppingListSettingsStore } from "../../stores/ShoppingListSettingsStore.ts";
@@ -43,6 +44,33 @@ describe("ShoppingListViewModel", (): void => {
     expect(vm.getSnapshot().settings.showPriority).toBe(true);
     vm.togglePriorityColumn();
     expect(vm.getSnapshot().settings.showPriority).toBe(false);
+  });
+
+  it("сортує покупки за пріоритетом", (): void => {
+    test.notify({
+      i1: { ...itemDocument, name: "Мило", priority: "desirable" },
+      i2: { ...itemDocument, name: "Хліб", priority: "necessary" },
+    });
+    vm.togglePriorityColumn();
+    vm.sortBy(Column.Priority);
+    expect(names()).toEqual(["Хліб", "Мило"]);
+    vm.sortBy(Column.Priority);
+    expect(names()).toEqual(["Мило", "Хліб"]);
+  });
+
+  it("сортує за розділом і повертає сортування за статусом, коли стовпець приховано", (): void => {
+    test.notify({
+      i1: { ...itemDocument, name: "Мило", module: "chemicals" },
+      i2: { ...itemDocument, name: "Хліб", module: "groceries" },
+      i3: { ...itemDocument, name: "Вітамін", module: "pharmacy" },
+    });
+    expect(vm.getSnapshot().settings.showModule).toBe(true);
+    vm.sortBy(Column.Module);
+    expect(names()).toEqual(["Вітамін", "Хліб", "Мило"]);
+    vm.toggleModuleColumn();
+    expect(vm.getSnapshot().settings).toMatchObject({ showModule: false, sortBy: Column.Status });
+    vm.toggleModuleColumn();
+    expect(vm.getSnapshot().settings.sortBy).toBe(Column.Module);
   });
 
   it("фільтрує за пріоритетом", (): void => {
@@ -129,6 +157,8 @@ describe("ShoppingListViewModel", (): void => {
     it("типово — за статусом («немає» зверху), далі за назвою; категорія з uk, колір нейтральний", (): void => {
       expect(names()).toEqual(["Губки", "Їдкий засіб", "Відбілювач", "Ялинкове мило"]);
       expect(vm.getSnapshot().rows[0]).toEqual({
+        module: "chemicals",
+        moduleLabel: "Хімія",
         id: "i2",
         inCart: false,
         cartToggleLabel: uk.shopping.cartToggle("Губки"),
@@ -178,6 +208,7 @@ describe("ShoppingListViewModel", (): void => {
       vm.toggleCategoryColumn();
 
       expect(vm.getSnapshot().settings).toEqual({
+        showModule: true,
         onlyNecessary: false,
         showStatus: true,
         showCategory: false,
@@ -200,6 +231,7 @@ describe("ShoppingListViewModel", (): void => {
       vm.toggleStatusColumn();
 
       expect(vm.getSnapshot().settings).toEqual({
+        showModule: true,
         onlyNecessary: false,
         showStatus: false,
         showCategory: true,

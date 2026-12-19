@@ -1,0 +1,28 @@
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.icon[data-module="chemicals"] {
+  color: var(--color-module-chemicals);
+}
+
+.icon[data-module="groceries"] {
+  color: var(--color-module-groceries);
+}
+
+.icon[data-module="pharmacy"] {
+  color: var(--color-module-pharmacy);
+}
+
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

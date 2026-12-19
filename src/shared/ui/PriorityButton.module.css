@@ -1,6 +1,7 @@
 .wrapper {
   position: relative;
   display: inline-flex;
+  vertical-align: middle;
 }
 
 .button {

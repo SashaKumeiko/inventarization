@@ -1,4 +1,27 @@
 /* Стовпець назви забирає вільну ширину, плашки — лише потрібну. */
+.frame {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.frame[data-more-right="true"]::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 24px;
+  background: linear-gradient(to right, transparent, var(--color-bg));
+  pointer-events: none;
+  content: "";
+}
+
+.scroll {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -10,6 +33,7 @@
   padding: var(--space-2) var(--space-1);
   border-bottom: 1px solid var(--color-border);
   text-align: center;
+  vertical-align: middle;
 }
 
 .table th:first-child {
@@ -23,6 +47,7 @@
   color: var(--color-table-header);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
+  overflow-wrap: normal;
 }
 
 .table .cartHeader {
@@ -34,9 +59,28 @@
 
 .table tbody th {
   width: 100%;
-  min-width: 6rem;
+  min-width: 5.5rem;
   font-weight: 400;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+}
+
+.table thead th[data-align="start"],
+.table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--color-bg);
+}
+
+.table thead th[data-align="start"] {
+  z-index: 2;
+}
+
+@media (max-width: 480px) {
+  .table th,
+  .table td {
+    padding-inline: 2px;
+  }
 }
 
 /* Кнопка сама займає всю висоту рядка, тож рядок не вищий, ніж без неї. */

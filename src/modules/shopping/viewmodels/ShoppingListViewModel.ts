@@ -4,6 +4,7 @@ import type { ItemEditorInput } from "../../../shared/types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { validateItemInput } from "../../../shared/utils/itemValidators.ts";
 import { PRIORITY_NECESSARY } from "../../../shared/consts/priority.ts";
+import { comparePriority } from "../../../shared/utils/comparePriority.ts";
 import type { ItemEditorValues } from "../../../shared/types/itemChanges.ts";
 import type { ItemEditorView } from "../../../shared/types/itemEditor.ts";
 import { changedItemFields } from "../../../shared/utils/changedItemFields.ts";
@@ -27,6 +28,8 @@ interface ConnectivitySource extends ViewSource {
 }
 
 interface ShoppingRow {
+  module: Item["module"];
+  moduleLabel: string;
   priority: Priority;
   id: string;
   name: string;
@@ -63,6 +66,10 @@ const byCategory = (a: ShoppingRow, b: ShoppingRow): number =>
   collator.compare(a.categoryLabel, b.categoryLabel);
 
 const byName = (a: ShoppingRow, b: ShoppingRow): number => collator.compare(a.name, b.name);
+const byModule = (a: ShoppingRow, b: ShoppingRow): number =>
+  collator.compare(a.moduleLabel, b.moduleLabel);
+const byPriority = (a: ShoppingRow, b: ShoppingRow): number =>
+  comparePriority(a.priority, b.priority);
 
 /** «Немає» зверху: у `STATUSES` порядок зворотний. */
 const byStatus = (a: ShoppingRow, b: ShoppingRow): number =>
@@ -252,6 +259,10 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     this.settingsStore.update({ showPriority: !this.settingsStore.state.getState().showPriority });
   };
 
+  readonly toggleModuleColumn = (): void => {
+    this.settingsStore.update({ showModule: !this.settingsStore.state.getState().showModule });
+  };
+
   readonly saveQuantity = (id: string, value: string): string | null => {
     const quantity = parseQuantity(value);
     if (quantity === undefined) {
@@ -282,6 +293,8 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     const settings = this.settingsStore.state.getState();
     const hidden =
       (settings.sortBy === Column.Status && !settings.showStatus) ||
+      (settings.sortBy === Column.Module && !settings.showModule) ||
+      (settings.sortBy === Column.Priority && !settings.showPriority) ||
       (settings.sortBy === Column.Category && !settings.showCategory);
     return hidden
       ? { ...settings, sortBy: Column.Status, sortDirection: SortDirection.Ascending }
@@ -303,6 +316,8 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
       id,
       name,
       inCart,
+      module,
+      moduleLabel: uk.nav[module],
       quantity: shoppingQuantity,
       quantityLabel: formatQuantity(shoppingQuantity),
       cartToggleLabel: uk.shopping.cartToggle(name),
@@ -321,7 +336,15 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     sortDirection,
   }: ShoppingListSettings): (a: ShoppingRow, b: ShoppingRow) => number {
     const bySelected =
-      sortBy === Column.Name ? byName : sortBy === Column.Category ? byCategory : byStatus;
+      sortBy === Column.Name
+        ? byName
+        : sortBy === Column.Category
+          ? byCategory
+          : sortBy === Column.Module
+            ? byModule
+            : sortBy === Column.Priority
+              ? byPriority
+              : byStatus;
     const sign = sortDirection === SortDirection.Descending ? -1 : 1;
     return (a, b): number => sign * bySelected(a, b) || byStatus(a, b) || byName(a, b);
   }

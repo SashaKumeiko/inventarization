@@ -35,6 +35,11 @@ export function ShoppingListScreen(): React.JSX.Element {
         >
           <SettingsOption label={texts.nameLabel} checked disabled />
           <SettingsOption
+            label={texts.moduleLabel}
+            checked={view.settings.showModule}
+            onChange={vm.toggleModuleColumn}
+          />
+          <SettingsOption
             label={uk.priority.label}
             checked={view.settings.showPriority}
             onChange={vm.togglePriorityColumn}
@@ -116,6 +121,8 @@ export function ShoppingListScreen(): React.JSX.Element {
             quantityLabel={uk.itemTable.quantityLabel}
             showCategory={view.settings.showCategory}
             showPriority={view.settings.showPriority}
+            showModule={view.settings.showModule}
+            moduleLabel={texts.moduleLabel}
             sortBy={view.settings.sortBy}
             sortDirection={view.settings.sortDirection}
             rows={view.rows}

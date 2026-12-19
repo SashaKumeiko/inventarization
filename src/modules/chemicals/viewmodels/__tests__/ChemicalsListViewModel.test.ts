@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
+import { Column } from "../../../../shared/consts/tableSort.ts";
+import { PRIORITY_DESIRABLE, PRIORITY_NECESSARY } from "../../../../shared/consts/priority.ts";
 import { createTestChemicalsList, itemDocument } from "./testChemicalsList.ts";
 
 describe("ChemicalsListViewModel", (): void => {
@@ -16,6 +18,20 @@ describe("ChemicalsListViewModel", (): void => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     localStorage.clear();
+  });
+
+  it("сортує за пріоритетом в обох напрямках", (): void => {
+    test.notify({
+      i1: { ...itemDocument, name: "Мило", priority: PRIORITY_DESIRABLE },
+      i2: { ...itemDocument, name: "Порошок", priority: PRIORITY_NECESSARY },
+    });
+    test.vm.togglePriorityColumn();
+    test.vm.sortBy(Column.Priority);
+    expect(names()).toEqual(["Порошок", "Мило"]);
+    test.vm.sortBy(Column.Priority);
+    expect(names()).toEqual(["Мило", "Порошок"]);
+    test.vm.togglePriorityColumn();
+    expect(test.vm.getSnapshot().settings.sortBy).toBe(Column.Status);
   });
 
   it("відкриває картку, перевіряє назву й надсилає лише змінені поля", (): void => {
