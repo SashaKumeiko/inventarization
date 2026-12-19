@@ -24,7 +24,7 @@ interface LongPressTooltip {
  * Тултіп для довгого натискання на мобільних (500 мс, автосховування 2.5 с).
  * Одночасно може бути відкритий лише один тултіп.
  */
-export function useLongPressTooltip(): LongPressTooltip {
+export function useLongPressTooltip(enabled = true): LongPressTooltip {
   const tooltipId = useId();
   const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -85,7 +85,10 @@ export function useLongPressTooltip(): LongPressTooltip {
       onPointerDown: (event: React.PointerEvent): void => {
         longPressed.current = false;
         cancelPress();
-        if (event.pointerType === "touch" || event.pointerType === "pen" || event.button === 0) {
+        if (
+          enabled &&
+          (event.pointerType === "touch" || event.pointerType === "pen" || event.button === 0)
+        ) {
           pressTimer.current = setTimeout((): void => {
             longPressed.current = true;
             show();
@@ -98,7 +101,11 @@ export function useLongPressTooltip(): LongPressTooltip {
       onKeyDown: (): void => {
         longPressed.current = false;
       },
-      onContextMenu: (event: React.MouseEvent): void => event.preventDefault(),
+      onContextMenu: (event: React.MouseEvent): void => {
+        if (enabled) {
+          event.preventDefault();
+        }
+      },
     },
   };
 }
