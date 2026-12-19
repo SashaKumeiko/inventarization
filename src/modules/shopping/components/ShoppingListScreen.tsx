@@ -1,5 +1,4 @@
 import { CheckCheck } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
 import { uk } from "../../../shared/i18n/uk.ts";
 import { ItemEditorSheet } from "../../../shared/ui/ItemEditorSheet.tsx";
 import { Button } from "../../../shared/ui/Button.tsx";
@@ -8,30 +7,16 @@ import { SettingsOption } from "../../../shared/ui/SettingsOption.tsx";
 import { Spinner } from "../../../shared/ui/Spinner.tsx";
 import screen from "../../../shared/ui/standaloneScreen.module.css";
 import { TableSettings } from "../../../shared/ui/TableSettings.tsx";
+import { useLongPressTooltip } from "../../../shared/ui/useLongPressTooltip.ts";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { ShoppingListViewModel } from "../viewmodels/ShoppingListViewModel.ts";
 import styles from "./ShoppingListScreen.module.css";
-
-const LONG_PRESS_MS = 500;
-const TOOLTIP_MS = 2500;
 
 /** Екран «Список покупок»: що треба купити з усіх модулів. Стартовий екран у MVP. */
 export function ShoppingListScreen(): React.JSX.Element {
   const [view, vm] = useViewModel(ShoppingListViewModel);
   const { texts } = view;
-  const tooltipId = useId();
-  const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const longPressed = useRef(false);
-  const [showTooltip, setShowTooltip] = useState(false);
-
-  useEffect(
-    (): (() => void) => (): void => {
-      clearTimeout(pressTimer.current);
-      clearTimeout(hideTimer.current);
-    },
-    [],
-  );
+  const { tooltipId, open, hide, consumeLongPress, triggerProps } = useLongPressTooltip();
 
   return (
     <section className={styles.screen}>
@@ -47,38 +32,19 @@ export function ShoppingListScreen(): React.JSX.Element {
               aria-label={view.markAllLabel}
               aria-pressed={view.allMarked}
               aria-describedby={tooltipId}
-              onPointerDown={(event): void => {
-                longPressed.current = false;
-                clearTimeout(pressTimer.current);
-                if (event.button === 0) {
-                  pressTimer.current = setTimeout((): void => {
-                    longPressed.current = true;
-                    setShowTooltip(true);
-                    clearTimeout(hideTimer.current);
-                    hideTimer.current = setTimeout((): void => setShowTooltip(false), TOOLTIP_MS);
-                  }, LONG_PRESS_MS);
-                }
-              }}
-              onPointerUp={(): void => clearTimeout(pressTimer.current)}
-              onPointerCancel={(): void => clearTimeout(pressTimer.current)}
-              onPointerLeave={(): void => clearTimeout(pressTimer.current)}
-              onKeyDown={(): void => {
-                longPressed.current = false;
-              }}
-              onContextMenu={(event): void => event.preventDefault()}
+              {...triggerProps}
               onClick={(event): void => {
-                if (longPressed.current) {
-                  longPressed.current = false;
+                if (consumeLongPress()) {
                   event.preventDefault();
                   return;
                 }
-                setShowTooltip(false);
+                hide();
                 vm.markAll();
               }}
             >
               <CheckCheck aria-hidden="true" />
             </Button>
-            <span id={tooltipId} role="tooltip" className={styles.tooltip} data-open={showTooltip}>
+            <span id={tooltipId} role="tooltip" className={styles.tooltip} data-open={open}>
               {view.markAllLabel}
             </span>
           </span>

@@ -1,9 +1,9 @@
 import { Flag, Star } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
 import { PRIORITY_NECESSARY } from "../consts/priority.ts";
 import { uk } from "../i18n/uk.ts";
 import type { Priority } from "../types/priority.ts";
 import styles from "./PriorityButton.module.css";
+import { useLongPressTooltip } from "./useLongPressTooltip.ts";
 
 interface PriorityButtonProps {
   priority: Priority;
@@ -11,28 +11,14 @@ interface PriorityButtonProps {
   onToggle?: () => void;
 }
 
-const LONG_PRESS_MS = 500;
-const TOOLTIP_MS = 2500;
-
 export function PriorityButton({
   priority,
   name,
   onToggle,
 }: PriorityButtonProps): React.JSX.Element {
-  const tooltipId = useId();
-  const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const longPressed = useRef(false);
-  const [showTooltip, setShowTooltip] = useState(false);
+  const { tooltipId, open, show, hide, consumeLongPress, triggerProps } = useLongPressTooltip();
   const Icon = priority === PRIORITY_NECESSARY ? Flag : Star;
   const label = uk.priority[priority];
-
-  useEffect((): (() => void) => {
-    return (): void => {
-      clearTimeout(pressTimer.current);
-      clearTimeout(hideTimer.current);
-    };
-  }, []);
 
   return (
     <span className={styles.wrapper}>
@@ -43,44 +29,23 @@ export function PriorityButton({
         data-priority={priority}
         aria-label={`${uk.priority.label}: ${name} — ${label}`}
         aria-describedby={tooltipId}
-        onPointerDown={(event): void => {
-          longPressed.current = false;
-          clearTimeout(pressTimer.current);
-          if (event.pointerType === "touch" || event.pointerType === "pen") {
-            pressTimer.current = setTimeout((): void => {
-              longPressed.current = true;
-              setShowTooltip(true);
-              clearTimeout(hideTimer.current);
-              hideTimer.current = setTimeout((): void => setShowTooltip(false), TOOLTIP_MS);
-            }, LONG_PRESS_MS);
-          }
-        }}
-        onPointerUp={(): void => clearTimeout(pressTimer.current)}
-        onPointerCancel={(): void => clearTimeout(pressTimer.current)}
-        onPointerLeave={(): void => clearTimeout(pressTimer.current)}
-        onKeyDown={(): void => {
-          longPressed.current = false;
-        }}
-        onContextMenu={(event): void => event.preventDefault()}
+        {...triggerProps}
         onClick={(event): void => {
-          if (longPressed.current) {
-            longPressed.current = false;
+          if (consumeLongPress()) {
             event.preventDefault();
             return;
           }
           if (onToggle) {
-            setShowTooltip(false);
+            hide();
             onToggle();
           } else {
-            setShowTooltip(true);
-            clearTimeout(hideTimer.current);
-            hideTimer.current = setTimeout((): void => setShowTooltip(false), TOOLTIP_MS);
+            show();
           }
         }}
       >
         <Icon aria-hidden="true" />
       </button>
-      <span id={tooltipId} role="tooltip" className={styles.tooltip} data-open={showTooltip}>
+      <span id={tooltipId} role="tooltip" className={styles.tooltip} data-open={open}>
         {label}
       </span>
     </span>

@@ -43,6 +43,13 @@
   pointer-events: none;
 }
 
+.button:focus-visible + .tooltip,
 .tooltip[data-open="true"] {
   visibility: visible;
+}
+
+@media (hover: hover) {
+  .button:hover + .tooltip {
+    visibility: visible;
+  }
 }
