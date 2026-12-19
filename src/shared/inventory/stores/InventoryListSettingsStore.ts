@@ -1,3 +1,4 @@
+import { Column, SortDirection } from "../../consts/tableSort.ts";
 import { persist } from "zustand/middleware";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { InventoryListSettings as ListSettings } from "../types/list.ts";
@@ -14,10 +15,11 @@ export class InventoryListSettingsStore {
     this.#store = createStore<ListSettings>()(
       persist(
         (): ListSettings => ({
+          showPriority: false,
           showCategory: true,
           showQuantity: false,
-          sortBy: "status",
-          sortDirection: "ascending",
+          sortBy: Column.Status,
+          sortDirection: SortDirection.Ascending,
         }),
         { name },
       ),

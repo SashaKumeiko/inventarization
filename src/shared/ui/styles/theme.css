@@ -17,6 +17,8 @@
   --color-text: #1b1f24;
   --color-text-muted: #5a6370;
   --color-table-header: var(--color-text-muted);
+  --color-priority-necessary: var(--color-status-urgent);
+  --color-priority-desirable: var(--color-status-low);
   --color-border: #d8dce2;
   --color-accent: #1a62c9;
   --color-accent-soft: #dce8fb;

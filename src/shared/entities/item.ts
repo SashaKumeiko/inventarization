@@ -1,5 +1,6 @@
 import type { ModuleId } from "../types/module.ts";
 import type { Status } from "../types/status.ts";
+import type { Priority } from "../types/priority.ts";
 
 /**
  * Позиція будь-якого модуля (`households/{householdId}/items/{id}`). `category` — рядок, бо
@@ -12,6 +13,7 @@ export interface Item {
   module: ModuleId;
   category: string;
   status: Status;
+  priority: Priority;
   /** Кількість у довільних одиницях. Старі позиції без значення мають null. */
   quantity: number | null;
   /** Кількість для поточної покупки, яка додається до запасу після завершення. */

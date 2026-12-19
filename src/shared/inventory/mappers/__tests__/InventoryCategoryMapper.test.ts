@@ -19,6 +19,7 @@ describe("InventoryCategoryMapper", (): void => {
   it("декодує позицію та замінює невідому категорію на «Інше»", (): void => {
     expect(mapper.toEntity("p1", document)).toEqual({
       id: "p1",
+      priority: "necessary",
       name: "Вітамін D",
       category: "vitamins",
       status: "low",
@@ -38,6 +39,7 @@ describe("InventoryCategoryMapper", (): void => {
     ).toEqual({
       name: "Вітамін D",
       module: "pharmacy",
+      priority: "necessary",
       category: "vitamins",
       status: "ok",
       inCart: false,

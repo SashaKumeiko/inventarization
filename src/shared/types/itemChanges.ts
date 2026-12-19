@@ -1,9 +1,11 @@
 import type { Status } from "./status.ts";
+import type { Priority } from "./priority.ts";
 
 export interface ItemChanges {
   name?: string;
   category?: string;
   status?: Status;
+  priority?: Priority;
   quantity?: number | null;
   shoppingQuantity?: number;
   inCart?: boolean;

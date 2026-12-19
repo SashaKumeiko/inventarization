@@ -2,6 +2,8 @@ import type { SortColumn, SortDirection } from "../../../shared/types/tableSort.
 
 /** Вигляд списку покупок на цьому телефоні (REQ-SHOP-02). */
 export interface ShoppingListSettings {
+  showPriority: boolean;
+  onlyNecessary: boolean;
   showStatus: boolean;
   showCategory: boolean;
   showQuantity: boolean;

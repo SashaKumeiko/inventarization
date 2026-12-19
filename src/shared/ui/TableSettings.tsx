@@ -11,6 +11,7 @@ interface TableSettingsProps {
   doneLabel: string;
   /** Рядки стовпців — `SettingsOption`. */
   children: ReactNode;
+  filters?: ReactNode;
 }
 
 /** Шестерня й панель: стовпці таблиці. */
@@ -20,6 +21,7 @@ export function TableSettings({
   columnsLabel,
   doneLabel,
   children,
+  filters,
 }: TableSettingsProps): React.JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -40,6 +42,7 @@ export function TableSettings({
             <legend>{columnsLabel}</legend>
             {children}
           </fieldset>
+          {filters && <div className={styles.filters}>{filters}</div>}
           <Button type="submit">{doneLabel}</Button>
         </form>
       </Sheet>

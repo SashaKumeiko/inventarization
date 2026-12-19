@@ -21,3 +21,8 @@
   font-size: var(--font-size-small);
   font-weight: 600;
 }
+
+.filters {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-2);
+}

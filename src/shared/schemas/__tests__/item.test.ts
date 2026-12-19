@@ -9,6 +9,7 @@ const fields = {
   module: "chemicals",
   category: "laundry",
   status: "low",
+  priority: "necessary",
   quantity: null,
   shoppingQuantity: 0,
   inCart: true,
@@ -33,6 +34,7 @@ describe("ItemSchema", (): void => {
     ["category", null],
     ["status", "empty"],
     ["status", 1],
+    ["priority", "unknown"],
     ["inCart", "true"],
     ["inCart", null],
     ["updatedAt", "2026-12-02"],
@@ -51,6 +53,11 @@ describe("ItemSchema", (): void => {
   it("старий документ без кількості покупок має лічильник 0", (): void => {
     const { shoppingQuantity: _, ...legacy } = doc;
     expect(decode({ ...legacy, quantity: 5 })).toMatchObject({ quantity: 5, shoppingQuantity: 0 });
+  });
+
+  it("старий документ без пріоритету має значення necessary", (): void => {
+    const { priority: _, ...legacy } = doc;
+    expect(decode(legacy).priority).toBe("necessary");
   });
 
   it("кодує поля назад у документ з Timestamp", (): void => {

@@ -1,11 +1,14 @@
+import { Column, SortDirection } from "../../consts/tableSort.ts";
 import { formatQuantity, parseQuantity } from "../../utils/quantity.ts";
 import type { ItemEditorInput } from "../../types/itemChanges.ts";
 import type { ItemEditorValues } from "../../types/itemChanges.ts";
 import { changedItemFields } from "../../utils/changedItemFields.ts";
+import { validateItemInput } from "../../utils/itemValidators.ts";
 import { createItemEditorView } from "../../utils/createItemEditorView.ts";
 import { uk } from "../../i18n/uk.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
+import { PRIORITY_DESIRABLE, PRIORITY_NECESSARY } from "../../consts/priority.ts";
 import { STATUSES } from "../../../shared/consts/status.ts";
 import type { Status } from "../../../shared/types/status.ts";
 import type { SortColumn } from "../../../shared/types/tableSort.ts";
@@ -114,81 +117,88 @@ export class InventoryListViewModel<
     const { online } = this.connectivity.getState();
     const failed = loadFailed && online;
     const offline = !online && (awaitingServer || loadFailed);
-    const { texts, categories, labels, tones } = this.config;
     const addFeedback = this.addFeedback.getState();
     const selected = items.find((item): boolean => item.id === this.selection.getState().id);
     return {
-      texts,
-      editor: selected
-        ? createItemEditorView(
-            selected,
-            categories.map((value): { value: Category; label: string } => ({
-              value,
-              label: labels[value],
-            })),
-          )
-        : null,
+      texts: this.config.texts,
+      editor: selected ? createItemEditorView(selected, this.categoryOptions()) : null,
       editError: editFailed ? uk.itemEditor.failed : null,
       nameMaxLength: ITEM_NAME_MAX_LENGTH,
-      categories: categories.map((value): { value: Category; label: string } => ({
-        value,
-        label: labels[value],
-      })),
+      categories: this.categoryOptions(),
       statuses: STATUSES.map((value): { value: Status; label: string } => ({
         value,
         label: this.statusLabel(value),
       })),
-      rows: ordered.map(
-        ({
-          id,
-          name,
-          status,
-          category,
-          quantity,
-        }): InventoryListView<Category>["rows"][number] => ({
-          id,
-          name,
-          status,
-          statusLabel: this.statusLabel(status),
-          quantity,
-          quantityLabel: formatQuantity(quantity),
-          toggleLabel: texts.toggleStatus(
-            name,
-            this.statusLabel(status),
-            this.statusLabel(nextStatus(status)),
-          ),
-          categoryLabel: labels[category],
-          categoryTone: tones[category],
-        }),
-      ),
-      content:
-        items.length > 0
-          ? "table"
-          : failed
-            ? null
-            : offline
-              ? "offline"
-              : loading
-                ? "loading"
-                : "empty",
-      loadError: failed ? texts.loadFailed : null,
+      rows: ordered.map((item): InventoryListView<Category>["rows"][number] => this.row(item)),
+      content: this.content(items.length > 0, failed, offline, loading),
+      loadError: failed ? this.config.texts.loadFailed : null,
       adding: addFeedback.status === "adding",
-      addSuccess:
-        addFeedback.addedName === null
-          ? null
-          : addFeedback.status === "offline"
-            ? texts.addQueued(addFeedback.addedName)
-            : addFeedback.status === "syncing"
-              ? texts.addSyncing(addFeedback.addedName)
-              : texts.addSucceeded(addFeedback.addedName),
-      addError: rejectedName === null ? null : texts.addFailed(rejectedName),
-      statusError: rejectedItem ? texts.statusFailed(rejectedItem.name) : null,
+      addSuccess: this.addSuccess(addFeedback),
+      addError: rejectedName === null ? null : this.config.texts.addFailed(rejectedName),
+      statusError: rejectedItem ? this.config.texts.statusFailed(rejectedItem.name) : null,
       settings,
-      canSort: ordered.some((item, index): boolean => {
-        const previous = ordered[index - 1];
-        return previous !== undefined && compare(previous, item) > 0;
-      }),
+      canSort: this.canSort(ordered, compare),
     };
+  }
+
+  private categoryOptions(): { value: Category; label: string }[] {
+    return this.config.categories.map((value): { value: Category; label: string } => ({
+      value,
+      label: this.config.labels[value],
+    }));
+  }
+
+  private row({
+    id,
+    name,
+    status,
+    priority,
+    category,
+    quantity,
+  }: Item): InventoryListView<Category>["rows"][number] {
+    return {
+      id,
+      name,
+      status,
+      priority,
+      statusLabel: this.statusLabel(status),
+      quantity,
+      quantityLabel: formatQuantity(quantity),
+      toggleLabel: this.config.texts.toggleStatus(
+        name,
+        this.statusLabel(status),
+        this.statusLabel(nextStatus(status)),
+      ),
+      categoryLabel: this.config.labels[category],
+      categoryTone: this.config.tones[category],
+    };
+  }
+
+  private content(
+    hasItems: boolean,
+    failed: boolean,
+    offline: boolean,
+    loading: boolean,
+  ): InventoryListView<Category>["content"] {
+    if (hasItems) return "table";
+    if (failed) return null;
+    if (offline) return "offline";
+    return loading ? "loading" : "empty";
+  }
+
+  private addSuccess({ addedName, status }: AddFeedback): string | null {
+    if (addedName === null) return null;
+    const { texts } = this.config;
+    if (status === "offline") return texts.addQueued(addedName);
+    if (status === "syncing") return texts.addSyncing(addedName);
+    return texts.addSucceeded(addedName);
+  }
+
+  private canSort(items: readonly Item[], compare: (a: Item, b: Item) => number): boolean {
+    return items.some((item, index): boolean => {
+      const previous = items[index - 1];
+      return previous !== undefined && compare(previous, item) > 0;
+    });
   }
 
   private statusLabel(status: Item["status"]): string {
@@ -270,6 +280,15 @@ export class InventoryListViewModel<
     }
   };
 
+  readonly togglePriority = (id: string): void => {
+    const item = this.store.state.getState().items.find((known): boolean => known.id === id);
+    if (item) {
+      this.store.updateItem(id, {
+        priority: item.priority === PRIORITY_NECESSARY ? PRIORITY_DESIRABLE : PRIORITY_NECESSARY,
+      });
+    }
+  };
+
   readonly openItem = (id: string): void => {
     const item = this.store.state.getState().items.find((known): boolean => known.id === id);
     if (item) {
@@ -293,27 +312,15 @@ export class InventoryListViewModel<
     const item = this.store.state
       .getState()
       .items.find((known): boolean => known.id === this.selection.getState().id);
-    const name = values.name.trim();
-    const quantity = parseQuantity(values.quantity);
-    if (quantity === undefined) {
-      return uk.itemEditor.quantityInvalid;
-    }
-    if (!name) {
-      return this.config.texts.nameRequired;
-    }
-    if (Array.from(name).length > ITEM_NAME_MAX_LENGTH) {
-      return this.config.texts.nameTooLong;
-    }
-    if (
-      !item ||
-      !this.config.categories.some((category): boolean => category === values.category)
-    ) {
+    const validated = validateItemInput(values, this.config.categories, this.config.texts);
+    if (typeof validated === "string") return validated;
+    if (!item || !validated) {
       this.closeItem();
       return null;
     }
     this.store.updateItem(
       item.id,
-      changedItemFields(this.selection.getState().original ?? item, { ...values, name, quantity }),
+      changedItemFields(this.selection.getState().original ?? item, validated),
     );
     this.closeItem();
     return null;
@@ -332,13 +339,17 @@ export class InventoryListViewModel<
   readonly toggleCategory = (): void => {
     const { showCategory, sortBy } = this.settingsStore.state.getState();
     this.settingsStore.update({ showCategory: !showCategory });
-    if (sortBy === "category") {
+    if (sortBy === Column.Category) {
       this.applySort();
     }
   };
 
   readonly toggleQuantity = (): void => {
     this.settingsStore.update({ showQuantity: !this.settingsStore.state.getState().showQuantity });
+  };
+
+  readonly togglePriorityColumn = (): void => {
+    this.settingsStore.update({ showPriority: !this.settingsStore.state.getState().showPriority });
   };
 
   readonly saveQuantity = (id: string, value: string): string | null => {
@@ -358,7 +369,9 @@ export class InventoryListViewModel<
     this.settingsStore.update({
       sortBy: column,
       sortDirection:
-        column === sortBy && sortDirection === "ascending" ? "descending" : "ascending",
+        column === sortBy && sortDirection === SortDirection.Ascending
+          ? SortDirection.Descending
+          : SortDirection.Ascending,
     });
     this.applySort();
   };
@@ -369,8 +382,8 @@ export class InventoryListViewModel<
 
   private activeSettings(): InventoryListSettings {
     const settings = this.settingsStore.state.getState();
-    return settings.sortBy === "category" && !settings.showCategory
-      ? { ...settings, sortBy: "status", sortDirection: "ascending" }
+    return settings.sortBy === Column.Category && !settings.showCategory
+      ? { ...settings, sortBy: Column.Status, sortDirection: SortDirection.Ascending }
       : settings;
   }
 
@@ -387,8 +400,9 @@ export class InventoryListViewModel<
   }: InventoryListSettings): (a: Item, b: Item) => number {
     const byCategory = (a: Item, b: Item): number =>
       this.config.categories.indexOf(a.category) - this.config.categories.indexOf(b.category);
-    const bySelected = sortBy === "name" ? byName : sortBy === "category" ? byCategory : byStatus;
-    const sign = sortDirection === "descending" ? -1 : 1;
+    const bySelected =
+      sortBy === Column.Name ? byName : sortBy === Column.Category ? byCategory : byStatus;
+    const sign = sortDirection === SortDirection.Descending ? -1 : 1;
     return (a, b): number => sign * bySelected(a, b) || byStatus(a, b) || byName(a, b);
   }
 }

@@ -37,6 +37,28 @@ describe("ShoppingListViewModel", (): void => {
     localStorage.clear();
   });
 
+  it("стовпець пріоритету можна показати й приховати", (): void => {
+    expect(vm.getSnapshot().settings.showPriority).toBe(false);
+    vm.togglePriorityColumn();
+    expect(vm.getSnapshot().settings.showPriority).toBe(true);
+    vm.togglePriorityColumn();
+    expect(vm.getSnapshot().settings.showPriority).toBe(false);
+  });
+
+  it("фільтрує за пріоритетом", (): void => {
+    test.notify({
+      i1: { ...itemDocument, priority: "necessary" },
+      i2: { ...itemDocument, priority: "desirable" },
+    });
+    expect(vm.getSnapshot().rows).toHaveLength(2);
+    vm.toggleOnlyNecessary();
+    expect(vm.getSnapshot().rows.map((row): string => row.id)).toEqual(["i1"]);
+    test.notify({ i1: { ...itemDocument, priority: "desirable" } });
+    expect(vm.getSnapshot().content).toBe("filtered");
+    vm.toggleOnlyNecessary();
+    expect(vm.getSnapshot().rows).toHaveLength(1);
+  });
+
   it("зберігає кількість із таблиці, перевіряє значення та дозволяє очистити", (): void => {
     test.notify({ i1: { ...itemDocument, status: "low", quantity: 2 } });
     expect(vm.saveQuantity("i1", "-1")).toBe(uk.itemEditor.quantityInvalid);
@@ -111,6 +133,7 @@ describe("ShoppingListViewModel", (): void => {
         inCart: false,
         cartToggleLabel: uk.shopping.cartToggle("Губки"),
         name: "Губки",
+        priority: "necessary",
         status: "urgent",
         statusLabel: "Немає",
         quantity: 0,
@@ -155,8 +178,10 @@ describe("ShoppingListViewModel", (): void => {
       vm.toggleCategoryColumn();
 
       expect(vm.getSnapshot().settings).toEqual({
+        onlyNecessary: false,
         showStatus: true,
         showCategory: false,
+        showPriority: false,
         showQuantity: false,
         sortBy: "status",
         sortDirection: "ascending",
@@ -175,8 +200,10 @@ describe("ShoppingListViewModel", (): void => {
       vm.toggleStatusColumn();
 
       expect(vm.getSnapshot().settings).toEqual({
+        onlyNecessary: false,
         showStatus: false,
         showCategory: true,
+        showPriority: false,
         showQuantity: false,
         sortBy: "status",
         sortDirection: "ascending",

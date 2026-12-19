@@ -23,12 +23,14 @@ interface InventoryListScreenProps<Category extends string> {
     applySort: () => void;
     toggleCategory: () => void;
     toggleQuantity: () => void;
+    togglePriorityColumn: () => void;
     saveQuantity: (id: string, value: string) => string | null;
     add: (name: string, category: Category, status: Status) => Promise<string | null>;
     clearAddFeedback: () => void;
     retry: () => void;
     sortBy: (column: SortColumn) => void;
     toggleStatus: (id: string) => void;
+    togglePriority: (id: string) => void;
     openItem: (id: string) => void;
     closeItem: () => void;
     saveItem: (values: ItemEditorInput) => string | null;
@@ -83,6 +85,11 @@ export function InventoryListScreen<Category extends string>({
         >
           <SettingsOption label={texts.nameLabel} checked disabled />
           <SettingsOption label={texts.statusLabel} checked disabled />
+          <SettingsOption
+            label={uk.priority.label}
+            checked={view.settings.showPriority}
+            onChange={actions.togglePriorityColumn}
+          />
           <SettingsOption
             label={uk.itemTable.quantityLabel}
             checked={view.settings.showQuantity}
@@ -168,12 +175,14 @@ export function InventoryListScreen<Category extends string>({
           showQuantity={view.settings.showQuantity}
           quantityLabel={uk.itemTable.quantityLabel}
           showCategory={view.settings.showCategory}
+          showPriority={view.settings.showPriority}
           sortBy={view.settings.sortBy}
           sortDirection={view.settings.sortDirection}
           rows={view.rows}
           onSort={actions.sortBy}
           onOpenItem={actions.openItem}
           onToggleStatus={actions.toggleStatus}
+          onTogglePriority={actions.togglePriority}
           onSaveQuantity={actions.saveQuantity}
         />
       )}

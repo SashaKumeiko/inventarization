@@ -133,6 +133,7 @@ describe("ChemicalsStore", (): void => {
 
     expect(test.add).toHaveBeenCalledExactlyOnceWith("h1", {
       name: "Мило",
+      priority: "necessary",
       module: "chemicals",
       category: "bathroom",
       status: "ok",

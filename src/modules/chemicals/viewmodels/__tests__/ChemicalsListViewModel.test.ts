@@ -80,6 +80,7 @@ describe("ChemicalsListViewModel", (): void => {
       expect(test.vm.getSnapshot().rows[0]).toEqual({
         id: "i4",
         name: "Губки",
+        priority: "necessary",
         status: "urgent",
         statusLabel: "Немає",
         quantity: null,
@@ -145,6 +146,7 @@ describe("ChemicalsListViewModel", (): void => {
       test.vm.toggleCategory();
       expect(test.vm.getSnapshot().settings).toEqual({
         showCategory: false,
+        showPriority: false,
         showQuantity: false,
         sortBy: "status",
         sortDirection: "ascending",
@@ -154,6 +156,7 @@ describe("ChemicalsListViewModel", (): void => {
       test.vm.toggleCategory();
       expect(test.vm.getSnapshot().settings).toEqual({
         showCategory: true,
+        showPriority: false,
         showQuantity: false,
         sortBy: "category",
         sortDirection: "descending",

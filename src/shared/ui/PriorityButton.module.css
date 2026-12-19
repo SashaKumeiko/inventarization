@@ -1,0 +1,71 @@
+.wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+.button:active {
+  background: var(--color-pressed);
+}
+
+.button[data-readonly="true"] {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.button[data-priority="necessary"] svg {
+  color: var(--color-priority-necessary);
+}
+
+.button[data-priority="desirable"] svg {
+  color: var(--color-priority-desirable);
+}
+
+.button[data-readonly="true"] svg {
+  color: var(--color-text-muted);
+}
+
+.button[data-readonly="true"]:active {
+  background: none;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  visibility: hidden;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.button:focus-visible + .tooltip,
+.tooltip[data-open="true"] {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .button:hover + .tooltip {
+    visibility: visible;
+  }
+}

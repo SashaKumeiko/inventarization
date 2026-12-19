@@ -1,10 +1,15 @@
+import { Column } from "../consts/tableSort.ts";
 import type { TagTone } from "../types/badgeTone.ts";
 import type { Status } from "../types/status.ts";
+import type { Priority } from "../types/priority.ts";
+import { uk } from "../i18n/uk.ts";
 import type { SortColumn, SortDirection } from "../types/tableSort.ts";
 import { Badge } from "./Badge.tsx";
 import styles from "./ItemTable.module.css";
 import { SortableHeader } from "./SortableHeader.tsx";
 import { QuantityCell } from "./QuantityCell.tsx";
+import { PriorityButton } from "./PriorityButton.tsx";
+import { ItemName } from "./ItemName.tsx";
 
 interface ItemTableProps {
   /** Назва таблиці для читача екрана. */
@@ -17,12 +22,14 @@ interface ItemTableProps {
   showQuantity?: boolean;
   quantityLabel?: string;
   showCategory: boolean;
+  showPriority: boolean;
   sortBy: SortColumn;
   sortDirection: SortDirection;
   rows: readonly {
     id: string;
     name: string;
     status: Status;
+    priority: Priority;
     statusLabel: string;
     quantityLabel?: string;
     quantity: number | null;
@@ -38,6 +45,7 @@ interface ItemTableProps {
   /** Без обробника плашка статусу — лише показ. */
   onToggleStatus?: (id: string) => void;
   onToggleCart?: (id: string, inCart: boolean) => void;
+  onTogglePriority?: (id: string) => void;
   onSaveQuantity?: (id: string, value: string) => string | null;
 }
 
@@ -52,6 +60,7 @@ export function ItemTable({
   showQuantity,
   quantityLabel,
   showCategory,
+  showPriority,
   sortBy,
   sortDirection,
   rows,
@@ -59,6 +68,7 @@ export function ItemTable({
   onOpenItem,
   onToggleStatus,
   onToggleCart,
+  onTogglePriority,
   onSaveQuantity,
 }: ItemTableProps): React.JSX.Element {
   return (
@@ -73,22 +83,23 @@ export function ItemTable({
           <SortableHeader
             label={nameLabel}
             alignStart
-            direction={sortBy === "name" ? sortDirection : undefined}
-            onSort={(): void => onSort("name")}
+            direction={sortBy === Column.Name ? sortDirection : undefined}
+            onSort={(): void => onSort(Column.Name)}
           />
           {showQuantity && <th scope="col">{quantityLabel}</th>}
+          {showPriority && <th scope="col">{uk.priority.label}</th>}
           {showStatus && (
             <SortableHeader
               label={statusLabel}
-              direction={sortBy === "status" ? sortDirection : undefined}
-              onSort={(): void => onSort("status")}
+              direction={sortBy === Column.Status ? sortDirection : undefined}
+              onSort={(): void => onSort(Column.Status)}
             />
           )}
           {showCategory && (
             <SortableHeader
               label={categoryLabel}
-              direction={sortBy === "category" ? sortDirection : undefined}
-              onSort={(): void => onSort("category")}
+              direction={sortBy === Column.Category ? sortDirection : undefined}
+              onSort={(): void => onSort(Column.Category)}
             />
           )}
         </tr>
@@ -111,17 +122,10 @@ export function ItemTable({
                 </td>
               )}
               <th scope="row">
-                {onOpenItem ? (
-                  <button
-                    type="button"
-                    className={styles.itemName}
-                    onClick={(): void => onOpenItem(row.id)}
-                  >
-                    {row.name}
-                  </button>
-                ) : (
-                  row.name
-                )}
+                <ItemName
+                  name={row.name}
+                  onOpen={onOpenItem ? (): void => onOpenItem(row.id) : undefined}
+                />
               </th>
               {showQuantity && (
                 <td>
@@ -137,6 +141,15 @@ export function ItemTable({
                   ) : (
                     row.quantityLabel
                   )}
+                </td>
+              )}
+              {showPriority && (
+                <td>
+                  <PriorityButton
+                    priority={row.priority}
+                    name={row.name}
+                    onToggle={onTogglePriority ? (): void => onTogglePriority(row.id) : undefined}
+                  />
                 </td>
               )}
               {showStatus &&

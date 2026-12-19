@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { MODULE_IDS } from "../consts/item.ts";
+import { PRIORITIES, PRIORITY_NECESSARY } from "../consts/priority.ts";
 import { STATUSES } from "../consts/status.ts";
 import { TimestampToDate } from "./timestamp.ts";
 
@@ -14,6 +15,9 @@ export const ItemSchema = Schema.Struct({
   module: Schema.Literals(MODULE_IDS),
   category: Schema.String,
   status: Schema.Literals(STATUSES),
+  priority: Schema.Literals(PRIORITIES).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(PRIORITY_NECESSARY)),
+  ),
   quantity: Schema.NullOr(Schema.Number).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   shoppingQuantity: Schema.NullOr(Schema.Number).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(0)),

@@ -10,8 +10,10 @@ describe("ShoppingListSettingsStore", (): void => {
     new ShoppingListSettingsStore().update({ showStatus: false, sortBy: "name" });
 
     expect(new ShoppingListSettingsStore().state.getState()).toEqual({
+      onlyNecessary: false,
       showStatus: false,
       showCategory: true,
+      showPriority: false,
       showQuantity: false,
       sortBy: "name",
       sortDirection: "ascending",

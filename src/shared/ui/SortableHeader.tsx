@@ -1,11 +1,12 @@
+import { SortDirection } from "../consts/tableSort.ts";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import type { SortDirection } from "../types/tableSort.ts";
+import type { SortDirection as SortDirectionValue } from "../types/tableSort.ts";
 import styles from "./SortableHeader.module.css";
 
 interface SortableHeaderProps {
   label: string;
   /** Напрям, якщо таблицю відсортовано за цим стовпцем. */
-  direction: SortDirection | undefined;
+  direction: SortDirectionValue | undefined;
   alignStart?: boolean;
   onSort: () => void;
 }
@@ -17,7 +18,7 @@ export function SortableHeader({
   alignStart = false,
   onSort,
 }: SortableHeaderProps): React.JSX.Element {
-  const Arrow = direction === "descending" ? ArrowDown : ArrowUp;
+  const Arrow = direction === SortDirection.Descending ? ArrowDown : ArrowUp;
   return (
     <th
       scope="col"

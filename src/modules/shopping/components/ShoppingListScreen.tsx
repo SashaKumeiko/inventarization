@@ -25,8 +25,20 @@ export function ShoppingListScreen(): React.JSX.Element {
           title={texts.settingsTitle}
           columnsLabel={texts.settingsColumns}
           doneLabel={texts.settingsDone}
+          filters={
+            <SettingsOption
+              label={uk.priority.onlyNecessary}
+              checked={view.settings.onlyNecessary}
+              onChange={vm.toggleOnlyNecessary}
+            />
+          }
         >
           <SettingsOption label={texts.nameLabel} checked disabled />
+          <SettingsOption
+            label={uk.priority.label}
+            checked={view.settings.showPriority}
+            onChange={vm.togglePriorityColumn}
+          />
           <SettingsOption
             label={uk.itemTable.quantityLabel}
             checked={view.settings.showQuantity}
@@ -78,6 +90,14 @@ export function ShoppingListScreen(): React.JSX.Element {
           <Button onClick={vm.openChemicals}>{texts.openChemicals}</Button>
         </div>
       )}
+      {view.content === "filtered" && (
+        <div className={styles.message}>
+          <p>{uk.shopping.noNecessary}</p>
+          <Button variant="secondary" onClick={vm.toggleOnlyNecessary}>
+            {uk.shopping.showAll}
+          </Button>
+        </div>
+      )}
       {view.content === "table" && (
         <div className={styles.list}>
           <div className={styles.actions}>
@@ -95,6 +115,7 @@ export function ShoppingListScreen(): React.JSX.Element {
             showQuantity={view.settings.showQuantity}
             quantityLabel={uk.itemTable.quantityLabel}
             showCategory={view.settings.showCategory}
+            showPriority={view.settings.showPriority}
             sortBy={view.settings.sortBy}
             sortDirection={view.settings.sortDirection}
             rows={view.rows}

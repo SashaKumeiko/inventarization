@@ -1,7 +1,9 @@
+import { Column, SortDirection } from "../../../shared/consts/tableSort.ts";
 import { formatQuantity, parseQuantity } from "../../../shared/utils/quantity.ts";
 import type { ItemEditorInput } from "../../../shared/types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
+import { validateItemInput } from "../../../shared/utils/itemValidators.ts";
+import { PRIORITY_NECESSARY } from "../../../shared/consts/priority.ts";
 import type { ItemEditorValues } from "../../../shared/types/itemChanges.ts";
 import type { ItemEditorView } from "../../../shared/types/itemEditor.ts";
 import { changedItemFields } from "../../../shared/utils/changedItemFields.ts";
@@ -12,6 +14,7 @@ import { uk } from "../../../shared/i18n/uk.ts";
 import type { TagTone } from "../../../shared/types/badgeTone.ts";
 import type { RouterNavigation } from "../../../shared/types/router.ts";
 import type { Status } from "../../../shared/types/status.ts";
+import type { Priority } from "../../../shared/types/priority.ts";
 import type { SortColumn } from "../../../shared/types/tableSort.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import type { ShoppingListSettingsStore } from "../stores/ShoppingListSettingsStore.ts";
@@ -24,6 +27,7 @@ interface ConnectivitySource extends ViewSource {
 }
 
 interface ShoppingRow {
+  priority: Priority;
   id: string;
   name: string;
   status: Status;
@@ -40,7 +44,7 @@ export interface ShoppingListView {
   texts: typeof uk.shopping & typeof uk.itemTable;
   rows: readonly ShoppingRow[];
   /** Що стоїть на місці таблиці; `null` — нічого, бо є лише помилка завантаження. */
-  content: "table" | "loading" | "offline" | "empty" | null;
+  content: "table" | "loading" | "offline" | "empty" | "filtered" | null;
   loadError: string | null;
   finishError: string | null;
   editError: string | null;
@@ -100,9 +104,10 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     const { items, loading, awaitingServer, loadFailed, finishFailed, editFailed } =
       this.store.state.getState();
     const settings = this.activeSettings();
-    const selected = items.find((item): boolean => item.id === this.selection.getState().id);
+    const visibleItems = this.visibleItems(items, settings.onlyNecessary);
+    const selected = this.selectedItem(items);
     const cartCount = items.filter((item): boolean => item.inCart).length;
-    const allMarked = items.length > 0 && cartCount === items.length;
+    const allMarked = visibleItems.length > 0 && visibleItems.every((item): boolean => item.inCart);
     // Без мережі відповіді сервера не буде: замість лоадера чи помилки — пояснення.
     const { online } = this.connectivity.getState();
     const failed = loadFailed && online;
@@ -111,17 +116,8 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
       texts: { ...uk.shopping, ...uk.itemTable },
       editor: selected ? createItemEditorView(selected, this.categoryOptions(selected)) : null,
       editError: editFailed ? uk.itemEditor.failed : null,
-      rows: items.map((item): ShoppingRow => this.row(item)).toSorted(this.comparator(settings)),
-      content:
-        items.length > 0
-          ? "table"
-          : failed
-            ? null
-            : offline
-              ? "offline"
-              : loading
-                ? "loading"
-                : "empty",
+      rows: this.rows(visibleItems, settings),
+      content: this.content(items.length, visibleItems.length, failed, offline, loading),
       loadError: failed ? uk.shopping.loadFailed : null,
       finishError: finishFailed ? uk.shopping.finishFailed : null,
       cartCount,
@@ -129,6 +125,34 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
       markAllLabel: allMarked ? uk.shopping.unmarkAll : uk.shopping.markAll,
       settings,
     };
+  }
+
+  private visibleItems(items: readonly Item[], onlyNecessary: boolean): readonly Item[] {
+    return onlyNecessary
+      ? items.filter((item): boolean => item.priority === PRIORITY_NECESSARY)
+      : items;
+  }
+
+  private selectedItem(items: readonly Item[]): Item | undefined {
+    const { id } = this.selection.getState();
+    return items.find((item): boolean => item.id === id);
+  }
+
+  private rows(items: readonly Item[], settings: ShoppingListSettings): ShoppingRow[] {
+    return items.map((item): ShoppingRow => this.row(item)).toSorted(this.comparator(settings));
+  }
+
+  private content(
+    itemCount: number,
+    visibleCount: number,
+    failed: boolean,
+    offline: boolean,
+    loading: boolean,
+  ): ShoppingListView["content"] {
+    if (itemCount > 0) return visibleCount > 0 ? "table" : "filtered";
+    if (failed) return null;
+    if (offline) return "offline";
+    return loading ? "loading" : "empty";
   }
 
   readonly openItem = (id: string): void => {
@@ -154,28 +178,13 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     const item = this.store.state
       .getState()
       .items.find((known): boolean => known.id === this.selection.getState().id);
-    const name = values.name.trim();
-    const quantity = parseQuantity(values.quantity);
-    if (quantity === undefined) {
-      return uk.itemEditor.quantityInvalid;
-    }
-    if (!name) {
-      return uk.chemicals.nameRequired;
-    }
-    if (Array.from(name).length > ITEM_NAME_MAX_LENGTH) {
-      return uk.chemicals.nameTooLong;
-    }
-    if (
-      item &&
-      this.categoryOptions(item).some(({ value }): boolean => value === values.category)
-    ) {
+    const categories = item ? this.categoryOptions(item).map(({ value }): string => value) : [];
+    const validated = validateItemInput(values, categories, uk.chemicals);
+    if (typeof validated === "string") return validated;
+    if (item && validated) {
       this.store.updateItem(
         item.id,
-        changedItemFields(this.selection.getState().original ?? item, {
-          ...values,
-          name,
-          quantity,
-        }),
+        changedItemFields(this.selection.getState().original ?? item, validated),
       );
     }
     this.closeItem();
@@ -209,7 +218,18 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   };
 
   readonly markAll = (): void => {
-    this.store.setAllInCart(!this.getSnapshot().allMarked);
+    const { allMarked, rows } = this.getSnapshot();
+    for (const row of rows) {
+      if (row.inCart === allMarked) {
+        this.store.setInCart(row.id, !allMarked);
+      }
+    }
+  };
+
+  readonly toggleOnlyNecessary = (): void => {
+    this.settingsStore.update({
+      onlyNecessary: !this.settingsStore.state.getState().onlyNecessary,
+    });
   };
 
   readonly openChemicals = (): void => {
@@ -226,6 +246,10 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
 
   readonly toggleQuantityColumn = (): void => {
     this.settingsStore.update({ showQuantity: !this.settingsStore.state.getState().showQuantity });
+  };
+
+  readonly togglePriorityColumn = (): void => {
+    this.settingsStore.update({ showPriority: !this.settingsStore.state.getState().showPriority });
   };
 
   readonly saveQuantity = (id: string, value: string): string | null => {
@@ -247,7 +271,9 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     this.settingsStore.update({
       sortBy: column,
       sortDirection:
-        column === sortBy && sortDirection === "ascending" ? "descending" : "ascending",
+        column === sortBy && sortDirection === SortDirection.Ascending
+          ? SortDirection.Descending
+          : SortDirection.Ascending,
     });
   };
 
@@ -255,12 +281,23 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   private activeSettings(): ShoppingListSettings {
     const settings = this.settingsStore.state.getState();
     const hidden =
-      (settings.sortBy === "status" && !settings.showStatus) ||
-      (settings.sortBy === "category" && !settings.showCategory);
-    return hidden ? { ...settings, sortBy: "status", sortDirection: "ascending" } : settings;
+      (settings.sortBy === Column.Status && !settings.showStatus) ||
+      (settings.sortBy === Column.Category && !settings.showCategory);
+    return hidden
+      ? { ...settings, sortBy: Column.Status, sortDirection: SortDirection.Ascending }
+      : settings;
   }
 
-  private row({ id, name, status, module, category, inCart, shoppingQuantity }: Item): ShoppingRow {
+  private row({
+    id,
+    name,
+    status,
+    priority,
+    module,
+    category,
+    inCart,
+    shoppingQuantity,
+  }: Item): ShoppingRow {
     const labels: Partial<Record<string, string>> = uk.categories[module];
     return {
       id,
@@ -270,6 +307,7 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
       quantityLabel: formatQuantity(shoppingQuantity),
       cartToggleLabel: uk.shopping.cartToggle(name),
       status,
+      priority,
       statusLabel: uk.statuses[status],
       categoryLabel: labels[category] ?? uk.shopping.unknownCategory,
       // Кольори категорій належать модулям; список покупок їх не знає.
@@ -282,8 +320,9 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     sortBy,
     sortDirection,
   }: ShoppingListSettings): (a: ShoppingRow, b: ShoppingRow) => number {
-    const bySelected = sortBy === "name" ? byName : sortBy === "category" ? byCategory : byStatus;
-    const sign = sortDirection === "descending" ? -1 : 1;
+    const bySelected =
+      sortBy === Column.Name ? byName : sortBy === Column.Category ? byCategory : byStatus;
+    const sign = sortDirection === SortDirection.Descending ? -1 : 1;
     return (a, b): number => sign * bySelected(a, b) || byStatus(a, b) || byName(a, b);
   }
 }

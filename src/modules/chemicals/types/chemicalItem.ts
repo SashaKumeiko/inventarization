@@ -6,5 +6,5 @@ import type { ChemicalItem } from "../entities/chemicalItem.ts";
  */
 export type NewChemicalItem = Omit<
   ChemicalItem,
-  "id" | "inCart" | "updatedAt" | "quantity" | "shoppingQuantity"
+  "id" | "inCart" | "updatedAt" | "quantity" | "shoppingQuantity" | "priority"
 >;

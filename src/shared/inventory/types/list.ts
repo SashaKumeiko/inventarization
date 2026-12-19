@@ -1,9 +1,11 @@
 import type { ItemEditorView } from "../../types/itemEditor.ts";
 import type { TagTone } from "../../types/badgeTone.ts";
 import type { Status } from "../../types/status.ts";
+import type { Priority } from "../../types/priority.ts";
 import type { SortColumn, SortDirection } from "../../types/tableSort.ts";
 
 export interface InventoryListItem<Category extends string> {
+  priority: Priority;
   id: string;
   name: string;
   status: Status;
@@ -12,6 +14,7 @@ export interface InventoryListItem<Category extends string> {
 }
 
 export interface InventoryListSettings {
+  showPriority: boolean;
   showCategory: boolean;
   showQuantity: boolean;
   sortBy: SortColumn;
@@ -59,6 +62,7 @@ export interface InventoryListConfig<Category extends string> {
 }
 
 export interface InventoryRow {
+  priority: Priority;
   id: string;
   quantity: number | null;
   quantityLabel: string;

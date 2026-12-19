@@ -1,5 +1,11 @@
 // Цей файл імпортує vite.config.ts (tsconfig.node.json), тож він не імпортує інших файлів застосунку.
 export const uk = {
+  priority: {
+    label: "Пріоритет",
+    necessary: "Необхідно",
+    desirable: "Бажано",
+    onlyNecessary: "Лише необхідні",
+  },
   app: {
     title: "Домашні запаси",
     /** Підпис під іконкою на екрані телефона (маніфест, iOS). */
@@ -179,6 +185,8 @@ export const uk = {
     },
   },
   shopping: {
+    noNecessary: "Немає позицій із пріоритетом «Необхідно».",
+    showAll: "Показати всі",
     cartLabel: "У кошику",
     markAll: "Відмітити всі",
     unmarkAll: "Зняти всі відмітки",

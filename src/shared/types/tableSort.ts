@@ -1,5 +1,7 @@
-/** Стовпець, за яким відсортовано таблицю позицій. */
-export type SortColumn = "name" | "status" | "category";
+import type { Column, SortDirection as Directions } from "../consts/tableSort.ts";
+
+/** Стовпці, доступні для сортування. */
+export type SortColumn = typeof Column.Name | typeof Column.Status | typeof Column.Category;
 
 /** Напрям сортування; значення — як в `aria-sort`. */
-export type SortDirection = "ascending" | "descending";
+export type SortDirection = (typeof Directions)[keyof typeof Directions];

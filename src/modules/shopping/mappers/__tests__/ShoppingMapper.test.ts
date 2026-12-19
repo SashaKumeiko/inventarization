@@ -9,6 +9,7 @@ describe("ShoppingMapper", (): void => {
     expect(mapper.toEntity("i1", itemDocument)).toEqual({
       id: "i1",
       name: "Порошок",
+      priority: "necessary",
       module: "chemicals",
       category: "laundry",
       status: "low",
