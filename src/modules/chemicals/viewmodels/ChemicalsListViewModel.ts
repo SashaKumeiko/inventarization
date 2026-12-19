@@ -1,6 +1,7 @@
 import { uk } from "../../../shared/i18n/uk.ts";
 import {
   InventoryListViewModel,
+  type InventoryColumnsStore,
   type InventoryConnectivity,
 } from "../../../shared/inventory/index.ts";
 import type { InventoryListView } from "../../../shared/inventory/index.ts";
@@ -17,9 +18,10 @@ export class ChemicalsListViewModel extends InventoryListViewModel<ChemicalCateg
   constructor(
     store: ChemicalsStore,
     settingsStore: ListSettingsStore,
+    columnsStore: InventoryColumnsStore,
     connectivity: InventoryConnectivity,
   ) {
-    super(store, settingsStore, connectivity, {
+    super(store, settingsStore, columnsStore, connectivity, {
       categories: CHEMICAL_CATEGORIES,
       labels: uk.categories.chemicals,
       tones: CATEGORY_TONES,

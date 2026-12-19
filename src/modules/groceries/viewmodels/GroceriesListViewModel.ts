@@ -1,5 +1,6 @@
 import {
   InventoryListViewModel,
+  type InventoryColumnsStore,
   type InventoryConnectivity,
   type InventoryEntry,
 } from "../../../shared/inventory/index.ts";
@@ -15,8 +16,9 @@ export class GroceriesListViewModel extends InventoryListViewModel<
   constructor(
     store: GroceriesStore,
     settings: GroceriesListSettingsStore,
+    columns: InventoryColumnsStore,
     connectivity: InventoryConnectivity,
   ) {
-    super(store, settings, connectivity, GROCERY_LIST_CONFIG);
+    super(store, settings, columns, connectivity, GROCERY_LIST_CONFIG);
   }
 }

@@ -1,5 +1,6 @@
 import {
   InventoryListViewModel,
+  type InventoryColumnsStore,
   type InventoryConnectivity,
   type InventoryEntry,
 } from "../../../shared/inventory/index.ts";
@@ -15,8 +16,9 @@ export class PharmacyListViewModel extends InventoryListViewModel<
   constructor(
     store: PharmacyStore,
     settings: PharmacyListSettingsStore,
+    columns: InventoryColumnsStore,
     connectivity: InventoryConnectivity,
   ) {
-    super(store, settings, connectivity, PHARMACY_LIST_CONFIG);
+    super(store, settings, columns, connectivity, PHARMACY_LIST_CONFIG);
   }
 }

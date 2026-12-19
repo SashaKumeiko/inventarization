@@ -185,6 +185,39 @@ describe("ChemicalsListScreen", (): void => {
     expect(deleteItem).toHaveBeenCalledWith("h1", "i1");
   });
 
+  it("перемикає чекбокси колонок у налаштуваннях таблиці", (): void => {
+    const { notify } = renderScreen();
+    act((): void => notify({ i1: itemDocument }));
+    fireEvent.click(screen.getByRole("button", { name: uk.itemTable.settingsOpen }));
+    const category = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: uk.itemTable.categoryLabel,
+    });
+    const priority = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: uk.priority.label,
+    });
+    const quantity = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: uk.itemTable.quantityLabel,
+    });
+
+    expect(category.checked).toBe(true);
+    expect(priority.checked).toBe(false);
+    expect(quantity.checked).toBe(false);
+
+    fireEvent.click(category);
+    fireEvent.click(priority);
+    fireEvent.click(quantity);
+
+    expect(category.checked).toBe(false);
+    expect(priority.checked).toBe(true);
+    expect(quantity.checked).toBe(true);
+
+    fireEvent.click(priority);
+    fireEvent.click(quantity);
+
+    expect(priority.checked).toBe(false);
+    expect(quantity.checked).toBe(false);
+  });
+
   it("дотик до статусу перемикає його на наступний", (): void => {
     const { notify, setStatus } = renderScreen();
     act((): void => notify({ i1: itemDocument }));

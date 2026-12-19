@@ -47,6 +47,7 @@ export function createAppContainer(
         new ChemicalsListViewModel(
           stores.chemicals,
           stores.chemicalsListSettings,
+          stores.inventoryColumns,
           stores.connectivity.state,
         ),
     ),
@@ -56,6 +57,7 @@ export function createAppContainer(
         new PharmacyListViewModel(
           stores.pharmacy,
           stores.pharmacyListSettings,
+          stores.inventoryColumns,
           stores.connectivity.state,
         ),
     ),
@@ -65,6 +67,7 @@ export function createAppContainer(
         new GroceriesListViewModel(
           stores.groceries,
           stores.groceriesListSettings,
+          stores.inventoryColumns,
           stores.connectivity.state,
         ),
     ),

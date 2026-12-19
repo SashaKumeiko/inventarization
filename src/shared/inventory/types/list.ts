@@ -13,13 +13,18 @@ export interface InventoryListItem<Category extends string> {
   category: Category;
 }
 
-export interface InventoryListSettings {
+export interface InventoryColumnSettings {
   showPriority: boolean;
   showCategory: boolean;
   showQuantity: boolean;
+}
+
+export interface InventorySortSettings {
   sortBy: SortColumn;
   sortDirection: SortDirection;
 }
+
+export interface InventoryListSettings extends InventoryColumnSettings, InventorySortSettings {}
 
 export interface InventoryTexts {
   title: string;

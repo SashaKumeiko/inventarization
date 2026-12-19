@@ -17,10 +17,12 @@ import { nextStatus } from "../../../shared/utils/nextStatus.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import type { InventoryStore } from "../stores/InventoryStore.ts";
 import type {
+  InventoryColumnSettings,
   InventoryListConfig,
   InventoryListItem,
   InventoryListSettings,
   InventoryListView,
+  InventorySortSettings,
 } from "../types/list.ts";
 
 export interface InventoryConnectivity extends ViewSource {
@@ -46,8 +48,13 @@ const initialAddFeedback: AddFeedback = {
 };
 
 interface SettingsSource {
-  state: Omit<ViewSource, "getState"> & { getState: () => InventoryListSettings };
-  update: (changes: Partial<InventoryListSettings>) => void;
+  state: Omit<ViewSource, "getState"> & { getState: () => InventorySortSettings };
+  update: (changes: Partial<InventorySortSettings>) => void;
+}
+
+interface ColumnsSource {
+  state: Omit<ViewSource, "getState"> & { getState: () => InventoryColumnSettings };
+  update: (changes: Partial<InventoryColumnSettings>) => void;
 }
 
 const collator = new Intl.Collator("uk");
@@ -70,6 +77,7 @@ export class InventoryListViewModel<
     "state" | "add" | "setStatus" | "retry" | "updateItem" | "deleteItem"
   >;
   private readonly settingsStore: SettingsSource;
+  private readonly columnsStore: ColumnsSource;
   private readonly connectivity: InventoryConnectivity;
   private readonly config: InventoryListConfig<Category>;
   private readonly frozenOrder: StoreApi<FrozenOrder>;
@@ -82,6 +90,7 @@ export class InventoryListViewModel<
       "state" | "add" | "setStatus" | "retry" | "updateItem" | "deleteItem"
     >,
     settingsStore: SettingsSource,
+    columnsStore: ColumnsSource,
     connectivity: InventoryConnectivity,
     config: InventoryListConfig<Category>,
   ) {
@@ -93,11 +102,20 @@ export class InventoryListViewModel<
       }),
     );
     const addFeedback = createStore<AddFeedback>()((): AddFeedback => initialAddFeedback);
-    super([store.state, settingsStore.state, connectivity, frozenOrder, selection, addFeedback]);
+    super([
+      store.state,
+      settingsStore.state,
+      columnsStore.state,
+      connectivity,
+      frozenOrder,
+      selection,
+      addFeedback,
+    ]);
     this.selection = selection;
     this.addFeedback = addFeedback;
     this.store = store;
     this.settingsStore = settingsStore;
+    this.columnsStore = columnsStore;
     this.connectivity = connectivity;
     this.config = config;
     this.frozenOrder = frozenOrder;
@@ -340,19 +358,20 @@ export class InventoryListViewModel<
   readonly retry = (): void => this.store.retry();
 
   readonly toggleCategory = (): void => {
-    const { showCategory, sortBy } = this.settingsStore.state.getState();
-    this.settingsStore.update({ showCategory: !showCategory });
+    const { showCategory } = this.columnsStore.state.getState();
+    const { sortBy } = this.settingsStore.state.getState();
+    this.columnsStore.update({ showCategory: !showCategory });
     if (sortBy === Column.Category) {
       this.applySort();
     }
   };
 
   readonly toggleQuantity = (): void => {
-    this.settingsStore.update({ showQuantity: !this.settingsStore.state.getState().showQuantity });
+    this.columnsStore.update({ showQuantity: !this.columnsStore.state.getState().showQuantity });
   };
 
   readonly togglePriorityColumn = (): void => {
-    this.settingsStore.update({ showPriority: !this.settingsStore.state.getState().showPriority });
+    this.columnsStore.update({ showPriority: !this.columnsStore.state.getState().showPriority });
   };
 
   readonly saveQuantity = (id: string, value: string): string | null => {
@@ -384,7 +403,10 @@ export class InventoryListViewModel<
   };
 
   private activeSettings(): InventoryListSettings {
-    const settings = this.settingsStore.state.getState();
+    const settings = {
+      ...this.columnsStore.state.getState(),
+      ...this.settingsStore.state.getState(),
+    };
     const hidden =
       (settings.sortBy === Column.Category && !settings.showCategory) ||
       (settings.sortBy === Column.Priority && !settings.showPriority);

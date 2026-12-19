@@ -27,6 +27,7 @@ import {
   ShoppingMapper,
   ShoppingStore,
 } from "../../../modules/shopping/composition.ts";
+import { InventoryColumnsStore } from "../../../shared/inventory/index.ts";
 import type { Public } from "../../../shared/types/public.ts";
 import { ConnectivityStore } from "../../connectivity/composition.ts";
 import { type ServiceWorkerControl, UpdateStore } from "../../pwa/composition.ts";
@@ -129,6 +130,7 @@ export function createFakeAppStores(
     setStatus: async (): Promise<void> => {},
     waitForPendingWrites: async (): Promise<void> => {},
   };
+  const inventoryColumns = new InventoryColumnsStore();
   const stores: AppStores = {
     auth: new AuthStore(
       {
@@ -172,6 +174,7 @@ export function createFakeAppStores(
     pharmacyListSettings: new PharmacyListSettingsStore(),
     groceries: new GroceriesStore(emptyInventoryApi, new GroceriesMapper()),
     groceriesListSettings: new GroceriesListSettingsStore(),
+    inventoryColumns,
     shopping: new ShoppingStore(
       {
         subscribe: (): (() => void) => (): void => {},

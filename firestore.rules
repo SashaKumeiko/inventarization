@@ -38,10 +38,11 @@ rules_version = '2';
 //   - name: string (required, trimmed non-empty, <= 80 chars) - item name
 //   - module: string (required, enum: 'chemicals' | 'pharmacy' | 'groceries', immutable)
 //   - category: string (required, enum scoped to module)
-//       chemicals: 'laundry' | 'kitchen' | 'bathroom' | 'cleaning' | 'other'
+//       chemicals: 'laundry' | 'kitchen' | 'bathroom' | 'cleaning' | 'childCare' | 'other'
 //       pharmacy: 'pain' | 'fever' | 'antiseptics' | 'dressings' | 'allergy' | 'stomach' | 'skin' | 'vitamins' | 'other'
 //       groceries: 'produce' | 'meatFish' | 'dairy' | 'bread' | 'grains' | 'preserves' | 'drinks' | 'sweets' | 'saucesSpices' | 'vegan' | 'other'
 //   - status: string (required, enum: 'ok' | 'low' | 'urgent')
+//   - priority: string (optional, enum: 'necessary' | 'desirable', default 'necessary')
 //   - quantity: number | null (optional, 0..1000000000 if number) - current stock quantity
 //   - shoppingQuantity: number | null (optional, 0..1000000000 if number) - planned purchase quantity
 //   - inCart: bool (optional, default false; must be false when status == 'ok')
@@ -164,11 +165,16 @@ service cloud.firestore {
     // Matches CHEMICAL_CATEGORIES, PHARMACY_CATEGORIES, and GROCERY_CATEGORIES.
     function isValidCategory(data) {
       return (data.module == 'chemicals'
-          && data.category in ['laundry', 'kitchen', 'bathroom', 'cleaning', 'other'])
+          && data.category in ['laundry', 'kitchen', 'bathroom', 'cleaning', 'childCare', 'other'])
         || (data.module == 'pharmacy'
           && data.category in ['pain', 'fever', 'antiseptics', 'dressings', 'allergy', 'stomach', 'skin', 'vitamins', 'other'])
         || (data.module == 'groceries'
           && data.category in ['produce', 'meatFish', 'dairy', 'bread', 'grains', 'preserves', 'drinks', 'sweets', 'saucesSpices', 'vegan', 'other']);
+    }
+
+    // Matches PRIORITIES (src/shared/consts/priority.ts); optional for older docs.
+    function isValidPriority(data) {
+      return !('priority' in data) || data.priority in ['necessary', 'desirable'];
     }
 
     // Status 'ok' cannot be in the cart (REQ-DATA-08).
@@ -178,14 +184,15 @@ service cloud.firestore {
     }
 
     // 80 — ITEM_NAME_MAX_LENGTH (src/shared/consts/item.ts).
-    // quantity, shoppingQuantity, and inCart are optional for backward compatibility with older docs.
+    // priority, quantity, shoppingQuantity, and inCart are optional for backward compatibility with older docs.
     function isValidItem(data) {
       let required = ['name', 'module', 'category', 'status', 'updatedAt', 'updatedBy'];
       return data.keys().hasAll(required)
-        && data.keys().hasOnly(required.concat(['quantity', 'shoppingQuantity', 'inCart']))
+        && data.keys().hasOnly(required.concat(['priority', 'quantity', 'shoppingQuantity', 'inCart']))
         && isValidNonEmptyString(data.name, 80)
         && data.module in ['chemicals', 'pharmacy', 'groceries']
         && data.status in ['ok', 'low', 'urgent']
+        && isValidPriority(data)
         && isValidCategory(data)
         && isValidOptionalQuantity(data, 'quantity')
         && isValidOptionalQuantity(data, 'shoppingQuantity')

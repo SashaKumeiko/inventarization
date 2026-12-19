@@ -33,6 +33,7 @@ import {
   ShoppingStore,
 } from "../../modules/shopping/composition.ts";
 import type { FirebaseServices } from "../../shared/firebase/firebase.ts";
+import { InventoryColumnsStore } from "../../shared/inventory/index.ts";
 import { ConnectivityApi, ConnectivityStore } from "../connectivity/composition.ts";
 import { ServiceWorkerApi, UpdateStore } from "../pwa/composition.ts";
 
@@ -47,6 +48,7 @@ export interface AppStores {
   groceries: GroceriesStore;
   groceriesListSettings: GroceriesListSettingsStore;
   chemicalsListSettings: ListSettingsStore;
+  inventoryColumns: InventoryColumnsStore;
   shopping: ShoppingStore;
   shoppingListSettings: ShoppingListSettingsStore;
   connectivity: ConnectivityStore;
@@ -60,6 +62,7 @@ export interface AppStores {
 export function createAppStores(firebase: FirebaseServices): AppStores {
   const householdApi = new HouseholdApi(firebase.db);
   const householdMapper = new HouseholdMapper();
+  const inventoryColumns = new InventoryColumnsStore();
   return {
     auth: new AuthStore(new AuthApi(firebase.auth), new AuthMapper()),
     household: new HouseholdStore(
@@ -75,6 +78,7 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
     pharmacyListSettings: new PharmacyListSettingsStore(),
     groceries: new GroceriesStore(new GroceriesApi(firebase.db), new GroceriesMapper()),
     groceriesListSettings: new GroceriesListSettingsStore(),
+    inventoryColumns,
     shopping: new ShoppingStore(new ShoppingApi(firebase.db), new ShoppingMapper()),
     shoppingListSettings: new ShoppingListSettingsStore(),
     connectivity: new ConnectivityStore(new ConnectivityApi()),

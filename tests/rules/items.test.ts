@@ -8,6 +8,7 @@ import { GROCERY_CATEGORIES } from "../../src/modules/groceries/consts/categorie
 // oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
 import { PHARMACY_CATEGORIES } from "../../src/modules/pharmacy/consts/categories.ts";
 import { ITEM_NAME_MAX_LENGTH, MODULE_IDS } from "../../src/shared/consts/item.ts";
+import { PRIORITIES } from "../../src/shared/consts/priority.ts";
 import { STATUSES } from "../../src/shared/consts/status.ts";
 import { db, household, past, seed, setupTestEnv, stamp } from "./helpers.ts";
 
@@ -142,6 +143,16 @@ describe("items: створення", (): void => {
     await assertFails(create(withoutCategory));
   });
 
+  it.each(PRIORITIES)("пріоритет %s з PRIORITIES дозволений", async (priority): Promise<void> => {
+    await assertSucceeds(create({ ...newItem("alice"), priority }));
+  });
+
+  it("невідомий пріоритет заборонений", async (): Promise<void> => {
+    await assertFails(create({ ...newItem("alice"), priority: "high" }));
+    await assertFails(create({ ...newItem("alice"), priority: null }));
+    await assertFails(create({ ...newItem("alice"), priority: 1 }));
+  });
+
   it("quantity і shoppingQuantity — необов'язкові, null або невід'ємне число", async (): Promise<void> => {
     await assertSucceeds(create({ ...newItem("alice"), quantity: null, shoppingQuantity: 0 }));
     await assertSucceeds(
@@ -209,6 +220,8 @@ describe("items: оновлення і видалення", (): void => {
     await assertSucceeds(ref().update({ status: "urgent", ...stamp("alice") }));
     await assertSucceeds(ref().update({ name: "Гель для прання", ...stamp("alice") }));
     await assertSucceeds(ref().update({ category: "bathroom", ...stamp("alice") }));
+    await assertSucceeds(ref().update({ priority: "desirable", ...stamp("alice") }));
+    await assertSucceeds(ref().update({ priority: "necessary", ...stamp("alice") }));
     await assertSucceeds(ref().update({ quantity: 3, shoppingQuantity: 2, ...stamp("alice") }));
     await assertSucceeds(ref().update({ quantity: null, shoppingQuantity: 0, ...stamp("alice") }));
   });
@@ -226,6 +239,7 @@ describe("items: оновлення і видалення", (): void => {
     await assertFails(ref().update({ status: "empty", ...stamp("alice") }));
     await assertFails(ref().update({ name: "", ...stamp("alice") }));
     await assertFails(ref().update({ category: "garage", ...stamp("alice") }));
+    await assertFails(ref().update({ priority: "urgent", ...stamp("alice") }));
     await assertFails(ref().update({ quantity: -1, ...stamp("alice") }));
     await assertFails(ref().update({ shoppingQuantity: -1, ...stamp("alice") }));
     await assertFails(ref().update({ quantity: "many", ...stamp("alice") }));
