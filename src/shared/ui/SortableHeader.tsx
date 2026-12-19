@@ -7,7 +7,7 @@ interface SortableHeaderProps {
   label: string;
   /** Напрям, якщо таблицю відсортовано за цим стовпцем. */
   direction: SortDirectionValue | undefined;
-  alignStart?: boolean;
+  sticky?: boolean;
   onSort: () => void;
 }
 
@@ -15,7 +15,7 @@ interface SortableHeaderProps {
 export function SortableHeader({
   label,
   direction,
-  alignStart = false,
+  sticky = false,
   onSort,
 }: SortableHeaderProps): React.JSX.Element {
   const Arrow = direction === SortDirection.Descending ? ArrowDown : ArrowUp;
@@ -24,7 +24,7 @@ export function SortableHeader({
       scope="col"
       aria-sort={direction}
       className={styles.header}
-      data-align={alignStart ? "start" : undefined}
+      data-sticky={sticky || undefined}
     >
       <button type="button" className={styles.button} onClick={onSort}>
         {label}

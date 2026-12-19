@@ -18,16 +18,12 @@
   height: 14px;
 }
 
-/* Однакова ширина всіх статусів, із запасом за найдовшим («Немає» з іконкою): після дотику
-   стовпець не змінюється. */
+/* Однаковий розмір плашок статусу. */
 .ok,
 .low,
 .urgent {
   justify-content: center;
-  min-width: 5.5em;
-  gap: 2px;
-  padding-inline: var(--space-1);
-  white-space: nowrap;
+  padding: var(--space-1);
 }
 
 .ok {

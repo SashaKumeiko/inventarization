@@ -6,6 +6,7 @@ import type { ModuleId } from "../types/module.ts";
 import { uk } from "../i18n/uk.ts";
 import type { SortColumn, SortDirection } from "../types/tableSort.ts";
 import { Badge } from "./Badge.tsx";
+import { StatusBadge } from "./StatusBadge.tsx";
 import styles from "./ItemTable.module.css";
 import { SortableHeader } from "./SortableHeader.tsx";
 import { QuantityCell } from "./QuantityCell.tsx";
@@ -115,7 +116,7 @@ export function ItemTable({
               )}
               <SortableHeader
                 label={nameLabel}
-                alignStart
+                sticky
                 direction={sortBy === Column.Name ? sortDirection : undefined}
                 onSort={(): void => onSort(Column.Name)}
               />
@@ -152,7 +153,14 @@ export function ItemTable({
           </thead>
           <tbody>
             {rows.map((row): React.JSX.Element => {
-              const status = <Badge tone={row.status}>{row.statusLabel}</Badge>;
+              const status = (
+                <StatusBadge
+                  status={row.status}
+                  label={row.statusLabel}
+                  toggleLabel={row.toggleLabel}
+                  onToggle={onToggleStatus ? (): void => onToggleStatus(row.id) : undefined}
+                />
+              );
               return (
                 <tr key={row.id}>
                   {onToggleCart && (
@@ -203,23 +211,9 @@ export function ItemTable({
                     </td>
                   )}
                   {showModule && <td>{row.module && <ModuleIcon module={row.module} />}</td>}
-                  {showStatus &&
-                    (onToggleStatus ? (
-                      <td className={styles.toggleCell}>
-                        <button
-                          type="button"
-                          className={styles.toggle}
-                          aria-label={row.toggleLabel}
-                          onClick={(): void => onToggleStatus(row.id)}
-                        >
-                          {status}
-                        </button>
-                      </td>
-                    ) : (
-                      <td>{status}</td>
-                    ))}
+                  {showStatus && <td className={styles.badgeCell}>{status}</td>}
                   {showCategory && (
-                    <td>
+                    <td className={styles.badgeCell}>
                       <Badge tone={row.categoryTone}>{row.categoryLabel}</Badge>
                     </td>
                   )}

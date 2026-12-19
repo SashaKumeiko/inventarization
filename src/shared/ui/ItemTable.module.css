@@ -36,10 +36,6 @@
   vertical-align: middle;
 }
 
-.table th:first-child {
-  text-align: left;
-}
-
 /* Кнопка заголовка сама займає всю висоту рядка. */
 .table thead th {
   padding-block: 0;
@@ -64,7 +60,7 @@
   overflow-wrap: normal;
 }
 
-.table thead th[data-align="start"],
+.table thead th[data-sticky="true"],
 .table tbody th {
   position: sticky;
   left: 0;
@@ -72,7 +68,7 @@
   background: var(--color-bg);
 }
 
-.table thead th[data-align="start"] {
+.table thead th[data-sticky="true"] {
   z-index: 2;
 }
 
@@ -86,6 +82,11 @@
 /* Кнопка сама займає всю висоту рядка, тож рядок не вищий, ніж без неї. */
 .table .toggleCell {
   padding-block: 0;
+}
+
+.table .badgeCell,
+.table .toggleCell {
+  padding-inline: var(--space-1);
 }
 
 /* Зона дотику — не менше 44px і на всю ширину стовпця, видима — лише плашка. */
@@ -128,5 +129,5 @@
 
 /* Назви позицій вирівняні за заголовком стовпця, зокрема у списку покупок. */
 .table tbody th {
-  text-align: left;
+  text-align: center;
 }
