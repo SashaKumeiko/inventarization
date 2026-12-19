@@ -383,25 +383,111 @@ describe("ChemicalsListViewModel", (): void => {
   });
 
   describe("додавання", (): void => {
-    it("обрізає пробіли, порожню назву не зберігає", (): void => {
-      expect(test.vm.add("  ", "laundry")).toBe(uk.chemicals.nameRequired);
+    it("обрізає пробіли, передає вибраний статус, порожню назву не зберігає", async (): Promise<void> => {
+      await expect(test.vm.add("  ", "laundry")).resolves.toBe(uk.chemicals.nameRequired);
       expect(test.add).not.toHaveBeenCalled();
 
-      expect(test.vm.add(" Мило ", "bathroom")).toBeNull();
-      expect(test.add.mock.calls[0]?.[1]).toMatchObject({ name: "Мило", category: "bathroom" });
+      await expect(test.vm.add(" Мило ", "bathroom", "low")).resolves.toBeNull();
+      expect(test.add.mock.calls[0]?.[1]).toMatchObject({
+        name: "Мило",
+        category: "bathroom",
+        status: "low",
+      });
+      expect(test.vm.getSnapshot().addSuccess).toBe(uk.chemicals.addSucceeded("Мило"));
     });
 
-    it("довжину рахує в символах, як правила: 80 емодзі — можна, 81 літера — ні", (): void => {
-      expect(test.vm.add("🧼".repeat(80), "bathroom")).toBeNull();
-      expect(test.vm.add("а".repeat(81), "bathroom")).toBe(uk.chemicals.nameTooLong);
+    it("показує adding під час запису й скидає повідомлення після clearAddFeedback", async (): Promise<void> => {
+      let resolveAdd: (() => void) | undefined;
+      test.add.mockReturnValueOnce(
+        new Promise<void>((resolve): void => {
+          resolveAdd = resolve;
+        }),
+      );
+
+      const pending = test.vm.add("Молоко", "other");
+      expect(test.vm.getSnapshot()).toMatchObject({ adding: true, addSuccess: null });
+
+      resolveAdd?.();
+      await expect(pending).resolves.toBeNull();
+      expect(test.vm.getSnapshot()).toMatchObject({
+        adding: false,
+        addSuccess: uk.chemicals.addSucceeded("Молоко"),
+      });
+
+      test.vm.clearAddFeedback();
+      expect(test.vm.getSnapshot().addSuccess).toBeNull();
+    });
+
+    it("скидає спінер при clearAddFeedback і не повертає старий результат", async (): Promise<void> => {
+      let resolveAdd: (() => void) | undefined;
+      test.add.mockReturnValueOnce(
+        new Promise<void>((resolve): void => {
+          resolveAdd = resolve;
+        }),
+      );
+
+      const pending = test.vm.add("Сир", "other");
+      expect(test.vm.getSnapshot().adding).toBe(true);
+
+      test.vm.clearAddFeedback();
+      expect(test.vm.getSnapshot()).toMatchObject({ adding: false, addSuccess: null });
+
+      resolveAdd?.();
+      await expect(pending).resolves.toBeNull();
+      expect(test.vm.getSnapshot()).toMatchObject({ adding: false, addSuccess: null });
+    });
+
+    it("при повільній відповіді сервера не тримає спінер довше 5 секунд і оновлює статус після підтвердження", async (): Promise<void> => {
+      let resolveAdd: (() => void) | undefined;
+      test.add.mockReturnValueOnce(
+        new Promise<void>((resolve): void => {
+          resolveAdd = resolve;
+        }),
+      );
+
+      const pending = test.vm.add("Йогурт", "other");
+      expect(test.vm.getSnapshot().adding).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      await expect(pending).resolves.toBeNull();
+      expect(test.vm.getSnapshot()).toMatchObject({
+        adding: false,
+        addSuccess: uk.chemicals.addSyncing("Йогурт"),
+      });
+
+      resolveAdd?.();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(test.vm.getSnapshot()).toMatchObject({
+        adding: false,
+        addSuccess: uk.chemicals.addSucceeded("Йогурт"),
+      });
+    });
+
+    it("офлайн не тримає лоадер і повідомляє про локальне збереження", async (): Promise<void> => {
+      test.connectivity.setState({ online: false });
+      test.add.mockReturnValueOnce(new Promise<void>((): void => {}));
+
+      await expect(test.vm.add("Хліб", "kitchen")).resolves.toBeNull();
+      expect(test.vm.getSnapshot()).toMatchObject({
+        adding: false,
+        addSuccess: uk.chemicals.addQueued("Хліб"),
+      });
+    });
+
+    it("довжину рахує в символах, як правила: 80 емодзі — можна, 81 літера — ні", async (): Promise<void> => {
+      await expect(test.vm.add("🧼".repeat(80), "bathroom")).resolves.toBeNull();
+      await expect(test.vm.add("а".repeat(81), "bathroom")).resolves.toBe(uk.chemicals.nameTooLong);
     });
 
     it("відмова сервера — помилка з назвою позиції", async (): Promise<void> => {
       test.add.mockRejectedValueOnce({ code: "permission-denied" });
-      test.vm.add("Мило", "bathroom");
-      await vi.advanceTimersByTimeAsync(0);
+      await expect(test.vm.add("Мило", "bathroom")).resolves.toBe(uk.chemicals.addFailed("Мило"));
 
-      expect(test.vm.getSnapshot().addError).toBe(uk.chemicals.addFailed("Мило"));
+      expect(test.vm.getSnapshot()).toMatchObject({
+        adding: false,
+        addSuccess: null,
+        addError: uk.chemicals.addFailed("Мило"),
+      });
     });
   });
 });

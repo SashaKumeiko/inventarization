@@ -8,8 +8,15 @@ import type { GroceriesListSettingsStore } from "../stores/GroceriesListSettings
 import type { GroceriesStore } from "../stores/GroceriesStore.ts";
 import type { GroceryCategory } from "../types/categories.ts";
 
-export class GroceriesListViewModel extends InventoryListViewModel<GroceryCategory, InventoryEntry<GroceryCategory>> {
-  constructor(store: GroceriesStore, settings: GroceriesListSettingsStore, connectivity: InventoryConnectivity) {
+export class GroceriesListViewModel extends InventoryListViewModel<
+  GroceryCategory,
+  InventoryEntry<GroceryCategory>
+> {
+  constructor(
+    store: GroceriesStore,
+    settings: GroceriesListSettingsStore,
+    connectivity: InventoryConnectivity,
+  ) {
     super(store, settings, connectivity, GROCERY_LIST_CONFIG);
   }
 }

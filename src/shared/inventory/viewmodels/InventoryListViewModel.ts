@@ -7,6 +7,7 @@ import { uk } from "../../i18n/uk.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
 import { STATUSES } from "../../../shared/consts/status.ts";
+import type { Status } from "../../../shared/types/status.ts";
 import type { SortColumn } from "../../../shared/types/tableSort.ts";
 import { nextStatus } from "../../../shared/utils/nextStatus.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
@@ -26,12 +27,27 @@ interface FrozenOrder {
   ids: readonly string[];
 }
 
+type AddStatus = "idle" | "adding" | "saved" | "syncing" | "offline";
+
+interface AddFeedback {
+  status: AddStatus;
+  addedName: string | null;
+  requestId: number;
+}
+
+const initialAddFeedback: AddFeedback = {
+  status: "idle",
+  addedName: null,
+  requestId: 0,
+};
+
 interface SettingsSource {
   state: Omit<ViewSource, "getState"> & { getState: () => InventoryListSettings };
   update: (changes: Partial<InventoryListSettings>) => void;
 }
 
 const collator = new Intl.Collator("uk");
+const ADD_SERVER_TIMEOUT_MS = 5_000;
 
 const byName = (a: InventoryListItem<string>, b: InventoryListItem<string>): number =>
   collator.compare(a.name, b.name);
@@ -52,6 +68,7 @@ export class InventoryListViewModel<
   private readonly config: InventoryListConfig<Category>;
   private readonly frozenOrder: StoreApi<FrozenOrder>;
   private readonly selection: StoreApi<{ id: string | null; original: ItemEditorValues | null }>;
+  private readonly addFeedback: StoreApi<AddFeedback>;
 
   constructor(
     store: Pick<
@@ -69,8 +86,10 @@ export class InventoryListViewModel<
         original: null,
       }),
     );
-    super([store.state, settingsStore.state, connectivity, frozenOrder, selection]);
+    const addFeedback = createStore<AddFeedback>()((): AddFeedback => initialAddFeedback);
+    super([store.state, settingsStore.state, connectivity, frozenOrder, selection, addFeedback]);
     this.selection = selection;
+    this.addFeedback = addFeedback;
     this.store = store;
     this.settingsStore = settingsStore;
     this.connectivity = connectivity;
@@ -96,6 +115,7 @@ export class InventoryListViewModel<
     const failed = loadFailed && online;
     const offline = !online && (awaitingServer || loadFailed);
     const { texts, categories, labels, tones } = this.config;
+    const addFeedback = this.addFeedback.getState();
     const selected = items.find((item): boolean => item.id === this.selection.getState().id);
     return {
       texts,
@@ -113,6 +133,10 @@ export class InventoryListViewModel<
       categories: categories.map((value): { value: Category; label: string } => ({
         value,
         label: labels[value],
+      })),
+      statuses: STATUSES.map((value): { value: Status; label: string } => ({
+        value,
+        label: this.statusLabel(value),
       })),
       rows: ordered.map(
         ({
@@ -148,6 +172,15 @@ export class InventoryListViewModel<
                 ? "loading"
                 : "empty",
       loadError: failed ? texts.loadFailed : null,
+      adding: addFeedback.status === "adding",
+      addSuccess:
+        addFeedback.addedName === null
+          ? null
+          : addFeedback.status === "offline"
+            ? texts.addQueued(addFeedback.addedName)
+            : addFeedback.status === "syncing"
+              ? texts.addSyncing(addFeedback.addedName)
+              : texts.addSucceeded(addFeedback.addedName),
       addError: rejectedName === null ? null : texts.addFailed(rejectedName),
       statusError: rejectedItem ? texts.statusFailed(rejectedItem.name) : null,
       settings,
@@ -162,7 +195,11 @@ export class InventoryListViewModel<
     return this.config.statuses[status];
   }
 
-  readonly add = (name: string, category: Category): string | null => {
+  readonly add = async (
+    name: string,
+    category: Category,
+    status: Status = "ok",
+  ): Promise<string | null> => {
     const trimmed = name.trim();
     if (trimmed === "") {
       return this.config.texts.nameRequired;
@@ -170,8 +207,59 @@ export class InventoryListViewModel<
     if (Array.from(trimmed).length > ITEM_NAME_MAX_LENGTH) {
       return this.config.texts.nameTooLong;
     }
-    this.store.add(trimmed, category);
-    return null;
+    const requestId = this.addFeedback.getState().requestId + 1;
+    const saved = this.store.add(trimmed, category, status);
+    if (!this.connectivity.getState().online) {
+      this.addFeedback.setState({
+        status: "offline",
+        addedName: trimmed,
+        requestId,
+      });
+      return null;
+    }
+    this.addFeedback.setState({
+      status: "adding",
+      addedName: null,
+      requestId,
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const outcome = await Promise.race<"saved" | "failed" | "syncing">([
+      saved.then((ok): "saved" | "failed" => (ok ? "saved" : "failed")),
+      new Promise<"syncing">((resolve): void => {
+        timer = setTimeout((): void => resolve("syncing"), ADD_SERVER_TIMEOUT_MS);
+      }),
+    ]);
+    clearTimeout(timer);
+    if (this.addFeedback.getState().requestId === requestId) {
+      this.addFeedback.setState({
+        status: outcome === "failed" ? "idle" : outcome,
+        addedName: outcome === "failed" ? null : trimmed,
+        requestId,
+      });
+    }
+    if (outcome === "syncing") {
+      void saved.then((ok): void => {
+        if (this.addFeedback.getState().requestId === requestId) {
+          this.addFeedback.setState({
+            status: ok ? "saved" : "idle",
+            addedName: ok ? trimmed : null,
+            requestId,
+          });
+        }
+      });
+    }
+    return outcome === "failed" ? this.config.texts.addFailed(trimmed) : null;
+  };
+
+  readonly clearAddFeedback = (): void => {
+    const { status, addedName, requestId } = this.addFeedback.getState();
+    if (status !== "idle" || addedName !== null) {
+      this.addFeedback.setState({
+        status: "idle",
+        addedName: null,
+        requestId: requestId + 1,
+      });
+    }
   };
 
   readonly toggleStatus = (id: string): void => {

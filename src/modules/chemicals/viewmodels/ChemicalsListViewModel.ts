@@ -14,7 +14,11 @@ import type { ChemicalCategory } from "../types/categories.ts";
 export type ChemicalsListView = InventoryListView<ChemicalCategory>;
 
 export class ChemicalsListViewModel extends InventoryListViewModel<ChemicalCategory, ChemicalItem> {
-  constructor(store: ChemicalsStore, settingsStore: ListSettingsStore, connectivity: InventoryConnectivity) {
+  constructor(
+    store: ChemicalsStore,
+    settingsStore: ListSettingsStore,
+    connectivity: InventoryConnectivity,
+  ) {
     super(store, settingsStore, connectivity, {
       categories: CHEMICAL_CATEGORIES,
       labels: uk.categories.chemicals,
@@ -24,4 +28,3 @@ export class ChemicalsListViewModel extends InventoryListViewModel<ChemicalCateg
     });
   }
 }
-

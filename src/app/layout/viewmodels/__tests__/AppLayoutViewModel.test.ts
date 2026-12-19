@@ -9,9 +9,17 @@ import { AppLayoutViewModel } from "../AppLayoutViewModel.ts";
 describe("AppLayoutViewModel", (): void => {
   it("показує налаштування в шапці окремо від нижньої навігації", (): void => {
     const { stores } = createFakeAppStores();
-    const vm = new AppLayoutViewModel(stores.connectivity, [{
-      id: "shopping", routes: [], nav: { path: SHOPPING_PATH, label: uk.nav.shopping, icon: ShoppingCart, order: 10 },
-    }], stores.shopping.state);
+    const vm = new AppLayoutViewModel(
+      stores.connectivity,
+      [
+        {
+          id: "shopping",
+          routes: [],
+          nav: { path: SHOPPING_PATH, label: uk.nav.shopping, icon: ShoppingCart, order: 10 },
+        },
+      ],
+      stores.shopping.state,
+    );
     expect(vm.getSnapshot().settingsLink).toEqual({ path: SETTINGS_PATH, label: uk.nav.settings });
     expect(vm.getSnapshot().navItems.map((item): string => item.path)).toEqual([SHOPPING_PATH]);
   });
@@ -30,13 +38,26 @@ describe("AppLayoutViewModel", (): void => {
 
   it("показує кількість покупок на іконці та ховає нуль", (): void => {
     const { stores } = createFakeAppStores();
-    const shopping = createStore<{ items: readonly unknown[] }>()((): { items: readonly unknown[] } => ({ items: [] }));
-    const vm = new AppLayoutViewModel(stores.connectivity, [{
-      id: "shopping", routes: [], nav: { path: SHOPPING_PATH, label: uk.nav.shopping, icon: ShoppingCart, order: 10 },
-    }], shopping);
+    const shopping = createStore<{ items: readonly unknown[] }>()(
+      (): { items: readonly unknown[] } => ({ items: [] }),
+    );
+    const vm = new AppLayoutViewModel(
+      stores.connectivity,
+      [
+        {
+          id: "shopping",
+          routes: [],
+          nav: { path: SHOPPING_PATH, label: uk.nav.shopping, icon: ShoppingCart, order: 10 },
+        },
+      ],
+      shopping,
+    );
     expect(vm.getSnapshot().navItems[0]?.count).toBeNull();
     shopping.setState({ items: [{}, {}] });
-    expect(vm.getSnapshot().navItems[0]).toMatchObject({ count: 2, ariaLabel: uk.nav.shoppingCount(2) });
+    expect(vm.getSnapshot().navItems[0]).toMatchObject({
+      count: 2,
+      ariaLabel: uk.nav.shoppingCount(2),
+    });
     shopping.setState({ items: [] });
     expect(vm.getSnapshot().navItems[0]?.count).toBeNull();
   });

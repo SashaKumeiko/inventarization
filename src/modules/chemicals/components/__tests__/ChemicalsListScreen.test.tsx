@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { ViewModelContainerContext } from "../../../../shared/viewmodel/ViewModelContainer.ts";
@@ -57,24 +57,99 @@ describe("ChemicalsListScreen", (): void => {
     expect(updateItem).toHaveBeenCalledTimes(1);
   });
 
-  it("«+» відкриває панель; позиція додається ще під час завантаження, поле порожнє й у фокусі", (): void => {
+  it("«+» відкриває панель; кнопка показує лоадер, після успіху — підтвердження й порожнє поле", async (): Promise<void> => {
+    let resolveAdd: (() => void) | undefined;
     const { add } = renderScreen();
+    add.mockReturnValueOnce(
+      new Promise<void>((resolve): void => {
+        resolveAdd = resolve;
+      }),
+    );
     screen.getByText(uk.chemicals.loading);
     fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addOpen }));
     const panel = screen.getByRole("dialog", { name: uk.chemicals.addOpen });
     expect(panel).toHaveProperty("open", true);
     const name = screen.getByRole<HTMLInputElement>("textbox", { name: uk.itemTable.nameLabel });
+    const submit = screen.getByRole<HTMLButtonElement>("button", { name: uk.chemicals.add });
 
     fireEvent.change(name, { target: { value: "Мило" } });
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "bathroom" } });
-    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.add }));
+    fireEvent.change(screen.getByRole("combobox", { name: uk.itemTable.categoryLabel }), {
+      target: { value: "bathroom" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: uk.itemTable.statusLabel }), {
+      target: { value: "urgent" },
+    });
+    fireEvent.click(submit);
 
-    expect(add.mock.calls[0]?.[1]).toMatchObject({ name: "Мило", category: "bathroom" });
-    expect(name.value).toBe("");
+    expect(add.mock.calls[0]?.[1]).toMatchObject({
+      name: "Мило",
+      category: "bathroom",
+      status: "urgent",
+    });
+    expect(submit.disabled).toBe(true);
+    expect(submit.getAttribute("aria-busy")).toBe("true");
+
+    await act(async (): Promise<void> => {
+      resolveAdd?.();
+      await Promise.resolve();
+    });
+
+    await waitFor((): void => {
+      expect(submit.disabled).toBe(false);
+      expect(name.value).toBe("");
+    });
+    screen.getByText(uk.chemicals.addSucceeded("Мило"));
     expect(document.activeElement).toBe(name);
 
     fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addDone }));
     expect(panel).toHaveProperty("open", false);
+    expect(screen.queryByText(uk.chemicals.addSucceeded("Мило"))).toBeNull();
+  });
+
+  it("повторне відкриття панелі очищає попередню назву та спінер", (): void => {
+    const { add } = renderScreen();
+    add.mockReturnValueOnce(new Promise<void>((): void => {}));
+    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addOpen }));
+    const firstInput = screen.getByRole<HTMLInputElement>("textbox", {
+      name: uk.itemTable.nameLabel,
+    });
+    fireEvent.change(firstInput, { target: { value: "Яблука" } });
+    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.add }));
+
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: uk.chemicals.add }).disabled).toBe(
+      true,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addDone }));
+    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addOpen }));
+
+    const nextInput = screen.getByRole<HTMLInputElement>("textbox", {
+      name: uk.itemTable.nameLabel,
+    });
+    expect(nextInput.value).toBe("");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: uk.chemicals.add }).disabled).toBe(
+      false,
+    );
+    expect(screen.queryByText(uk.chemicals.addSucceeded("Яблука"))).toBeNull();
+  });
+
+  it("у разі відмови сервера помилку видно в панелі й назва лишається в полі", async (): Promise<void> => {
+    const { add } = renderScreen();
+    add.mockRejectedValueOnce({ code: "permission-denied" });
+    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addOpen }));
+    const name = screen.getByRole<HTMLInputElement>("textbox", { name: uk.itemTable.nameLabel });
+
+    fireEvent.change(name, { target: { value: "Мило" } });
+    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.add }));
+
+    await waitFor((): void => {
+      const alerts = screen.getAllByRole("alert");
+      expect(alerts.some((el): boolean => el.textContent === uk.chemicals.addFailed("Мило"))).toBe(
+        true,
+      );
+    });
+    expect(name.value).toBe("Мило");
+    expect(screen.queryByText(uk.chemicals.addSucceeded("Мило"))).toBeNull();
   });
 
   it("порожній стан відкриває панель додавання, а з першою позицією з'являється таблиця", (): void => {

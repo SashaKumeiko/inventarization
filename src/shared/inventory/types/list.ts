@@ -27,6 +27,9 @@ export interface InventoryTexts {
   addDone: string;
   nameRequired: string;
   nameTooLong: string;
+  addSucceeded: (name: string) => string;
+  addSyncing: (name: string) => string;
+  addQueued: (name: string) => string;
   addFailed: (name: string) => string;
   toggleStatus: (name: string, status: string, next: string) => string;
   statusFailed: (name: string) => string;
@@ -71,9 +74,12 @@ export interface InventoryListView<Category extends string> {
   texts: InventoryTexts;
   nameMaxLength: number;
   categories: readonly { value: Category; label: string }[];
+  statuses: readonly { value: Status; label: string }[];
   rows: readonly InventoryRow[];
   content: "table" | "loading" | "offline" | "empty" | null;
   loadError: string | null;
+  adding: boolean;
+  addSuccess: string | null;
   addError: string | null;
   statusError: string | null;
   editError: string | null;

@@ -114,6 +114,10 @@ export const uk = {
     addDone: "Готово",
     nameRequired: "Введіть назву.",
     nameTooLong: "Назва має містити не більше 80 символів.",
+    addSucceeded: (name: string): string => `Додано «${name}».`,
+    addSyncing: (name: string): string => `«${name}» збережено — синхронізується…`,
+    addQueued: (name: string): string =>
+      `«${name}» додано офлайн — збережеться, коли з'явиться мережа.`,
     addFailed: (name: string): string => `Не вдалося зберегти «${name}». Додайте ще раз.`,
     toggleStatus: (name: string, status: string, next: string): string =>
       `${name}: ${status}. Змінити на «${next}»`,

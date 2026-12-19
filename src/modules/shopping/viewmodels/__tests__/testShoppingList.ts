@@ -11,15 +11,21 @@ export function createTestShoppingList(): ReturnType<typeof createTestShoppingSt
 } {
   const test = createTestShoppingStore();
   test.store.start({ householdId: "h1", uid: "u1" });
-  const connectivity = createStore<{ online: boolean }>()((): { online: boolean } => ({ online: true }));
+  const connectivity = createStore<{ online: boolean }>()((): { online: boolean } => ({
+    online: true,
+  }));
   const container = new ViewModelContainer([
-    provide(ShoppingListViewModel, (): ShoppingListViewModel => new ShoppingListViewModel(
-      test.store,
-      new ShoppingListSettingsStore(),
-      connectivity,
-      { navigate: async (): Promise<void> => {} },
-      "/chemicals",
-    )),
+    provide(
+      ShoppingListViewModel,
+      (): ShoppingListViewModel =>
+        new ShoppingListViewModel(
+          test.store,
+          new ShoppingListSettingsStore(),
+          connectivity,
+          { navigate: async (): Promise<void> => {} },
+          "/chemicals",
+        ),
+    ),
   ]);
   return { ...test, container };
 }

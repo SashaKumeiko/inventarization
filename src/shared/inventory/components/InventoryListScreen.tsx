@@ -2,7 +2,7 @@ import type { ItemEditorInput } from "../../types/itemChanges.ts";
 import { uk } from "../../i18n/uk.ts";
 import { ItemEditorSheet } from "../../ui/ItemEditorSheet.tsx";
 import { ArrowUpDown, Plus } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Button } from "../../ui/Button.tsx";
 import { ItemTable } from "../../ui/ItemTable.tsx";
 import { SettingsOption } from "../../ui/SettingsOption.tsx";
@@ -10,6 +10,7 @@ import { Sheet } from "../../ui/Sheet.tsx";
 import { Spinner } from "../../ui/Spinner.tsx";
 import screen from "../../ui/standaloneScreen.module.css";
 import { TableSettings } from "../../ui/TableSettings.tsx";
+import type { Status } from "../../types/status.ts";
 import type { SortColumn } from "../../types/tableSort.ts";
 import type { InventoryListView } from "../types/list.ts";
 import { AddItemForm } from "./AddItemForm.tsx";
@@ -23,7 +24,8 @@ interface InventoryListScreenProps<Category extends string> {
     toggleCategory: () => void;
     toggleQuantity: () => void;
     saveQuantity: (id: string, value: string) => string | null;
-    add: (name: string, category: Category) => string | null;
+    add: (name: string, category: Category, status: Status) => Promise<string | null>;
+    clearAddFeedback: () => void;
     retry: () => void;
     sortBy: (column: SortColumn) => void;
     toggleStatus: (id: string) => void;
@@ -41,7 +43,16 @@ export function InventoryListScreen<Category extends string>({
 }: InventoryListScreenProps<Category>): React.JSX.Element {
   const nameRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLDialogElement>(null);
-  const openAdd = (): void => addRef.current?.showModal();
+  const [addSession, setAddSession] = useState(0);
+  const openAdd = (): void => {
+    actions.clearAddFeedback();
+    setAddSession((session): number => session + 1);
+    addRef.current?.showModal();
+  };
+  const closeAdd = (): void => {
+    actions.clearAddFeedback();
+    addRef.current?.close();
+  };
   const { texts } = view;
 
   return (
@@ -84,15 +95,20 @@ export function InventoryListScreen<Category extends string>({
           />
         </TableSettings>
       </header>
-      <Sheet ref={addRef} title={texts.addOpen}>
+      <Sheet ref={addRef} title={texts.addOpen} onClose={actions.clearAddFeedback}>
         <AddItemForm
+          key={addSession}
           defaultCategory={defaultCategory}
           texts={texts}
           nameMaxLength={view.nameMaxLength}
           categories={view.categories}
+          statuses={view.statuses}
+          adding={view.adding}
+          addSuccess={view.addSuccess}
           nameRef={nameRef}
           onAdd={actions.add}
-          onClose={(): void => addRef.current?.close()}
+          onClearFeedback={actions.clearAddFeedback}
+          onClose={closeAdd}
         />
       </Sheet>
       {view.loadError && (

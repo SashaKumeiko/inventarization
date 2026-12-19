@@ -1,5 +1,15 @@
-import { GroceriesApi, GroceriesMapper, GroceriesStore, GroceriesListSettingsStore } from "../../modules/groceries/composition.ts";
-import { PharmacyApi, PharmacyMapper, PharmacyStore, PharmacyListSettingsStore } from "../../modules/pharmacy/composition.ts";
+import {
+  GroceriesApi,
+  GroceriesMapper,
+  GroceriesStore,
+  GroceriesListSettingsStore,
+} from "../../modules/groceries/composition.ts";
+import {
+  PharmacyApi,
+  PharmacyMapper,
+  PharmacyStore,
+  PharmacyListSettingsStore,
+} from "../../modules/pharmacy/composition.ts";
 import { AuthApi, AuthMapper, AuthStore } from "../../modules/auth/composition.ts";
 import {
   ChemicalMapper,

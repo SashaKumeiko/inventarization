@@ -5,7 +5,6 @@ import { SETTINGS_PATH, SHOPPING_PATH } from "../../paths.ts";
 import { buildNavItems } from "../../registry/navigation.ts";
 import type { AppModule, NavEntry } from "../../registry/types.ts";
 
-
 export interface AppLayoutView {
   appTitle: string;
   settingsLink: { path: string; label: string };
@@ -27,7 +26,11 @@ export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
   private readonly modules: readonly AppModule[];
   private readonly shopping: ShoppingCountSource;
 
-  constructor(connectivity: ConnectivityStore, modules: readonly AppModule[], shopping: ShoppingCountSource) {
+  constructor(
+    connectivity: ConnectivityStore,
+    modules: readonly AppModule[],
+    shopping: ShoppingCountSource,
+  ) {
     super([connectivity.state, shopping]);
     this.connectivity = connectivity;
     this.modules = modules;
@@ -46,7 +49,8 @@ export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
       ).map((item): AppLayoutView["navItems"][number] => ({
         ...item,
         count: item.path === SHOPPING_PATH && count > 0 ? count : null,
-        ariaLabel: item.path === SHOPPING_PATH && count > 0 ? uk.nav.shoppingCount(count) : item.label,
+        ariaLabel:
+          item.path === SHOPPING_PATH && count > 0 ? uk.nav.shoppingCount(count) : item.label,
       })),
     };
   }

@@ -22,4 +22,3 @@ export const GROCERY_LIST_CONFIG: InventoryListConfig<GroceryCategory> = {
     other: "neutral",
   },
 };
-

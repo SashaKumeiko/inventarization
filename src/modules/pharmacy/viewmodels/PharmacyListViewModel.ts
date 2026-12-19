@@ -8,8 +8,15 @@ import type { PharmacyListSettingsStore } from "../stores/PharmacyListSettingsSt
 import type { PharmacyStore } from "../stores/PharmacyStore.ts";
 import type { PharmacyCategory } from "../types/categories.ts";
 
-export class PharmacyListViewModel extends InventoryListViewModel<PharmacyCategory, InventoryEntry<PharmacyCategory>> {
-  constructor(store: PharmacyStore, settings: PharmacyListSettingsStore, connectivity: InventoryConnectivity) {
+export class PharmacyListViewModel extends InventoryListViewModel<
+  PharmacyCategory,
+  InventoryEntry<PharmacyCategory>
+> {
+  constructor(
+    store: PharmacyStore,
+    settings: PharmacyListSettingsStore,
+    connectivity: InventoryConnectivity,
+  ) {
     super(store, settings, connectivity, PHARMACY_LIST_CONFIG);
   }
 }

@@ -128,8 +128,8 @@ describe("ChemicalsStore", (): void => {
     expect(test.store.state.getState().loadFailed).toBe(false);
   });
 
-  it("додає позицію зі статусом «є» від імені того, хто увійшов", (): void => {
-    test.store.add("Мило", "bathroom");
+  it("додає позицію зі статусом «є» за замовчуванням або з вибраним статусом", async (): Promise<void> => {
+    await expect(test.store.add("Мило", "bathroom")).resolves.toBe(true);
 
     expect(test.add).toHaveBeenCalledExactlyOnceWith("h1", {
       name: "Мило",
@@ -141,15 +141,21 @@ describe("ChemicalsStore", (): void => {
       shoppingQuantity: 0,
       updatedBy: "u1",
     });
+
+    await expect(test.store.add("Губки", "kitchen", "urgent")).resolves.toBe(true);
+    expect(test.add.mock.calls[1]?.[1]).toMatchObject({
+      name: "Губки",
+      category: "kitchen",
+      status: "urgent",
+    });
   });
 
   it("відхилений запис лишає назву для повідомлення до наступного додавання", async (): Promise<void> => {
     test.add.mockRejectedValueOnce({ code: "permission-denied" });
-    test.store.add("Мило", "bathroom");
-    await vi.advanceTimersByTimeAsync(0);
+    await expect(test.store.add("Мило", "bathroom")).resolves.toBe(false);
     expect(test.store.state.getState().rejectedName).toBe("Мило");
 
-    test.store.add("Губки", "kitchen");
+    await expect(test.store.add("Губки", "kitchen")).resolves.toBe(true);
     expect(test.store.state.getState().rejectedName).toBeNull();
   });
 
@@ -169,7 +175,7 @@ describe("ChemicalsStore", (): void => {
   it("reset відписується, очищає стан і не чекає старого запису", async (): Promise<void> => {
     test.add.mockRejectedValueOnce({ code: "permission-denied" });
     test.notify({ i1: itemDocument });
-    test.store.add("Мило", "bathroom");
+    void test.store.add("Мило", "bathroom");
     test.setStatus.mockRejectedValueOnce({ code: "permission-denied" });
     test.store.setStatus("i1", "low");
     test.store.reset();

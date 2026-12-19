@@ -76,20 +76,28 @@ export class InventoryStore<Item extends InventoryItem, Category extends string>
     }
   };
 
-  /** Нова позиція — зі статусом «є» (Q-22). Відповіді сервера не чекаємо: її видно одразу. */
-  readonly add = (name: string, category: Category): void => {
+  /** Нова позиція — зі статусом «є» за замовчуванням (Q-22). Повертає `true`, якщо сервер підтвердив запис. */
+  readonly add = async (
+    name: string,
+    category: Category,
+    status: Status = "ok",
+  ): Promise<boolean> => {
     const member = this.#member;
     if (!member) {
-      return;
+      return false;
     }
     this.#store.setState({ rejectedName: null });
-    const item = this.mapper.toDto({ name, category, status: "ok", updatedBy: member.uid });
-    this.api.add(member.householdId, item).catch((error: unknown): void => {
+    const item = this.mapper.toDto({ name, category, status, updatedBy: member.uid });
+    try {
+      await this.api.add(member.householdId, item);
+      return true;
+    } catch (error: unknown) {
       console.error(error);
       if (this.#member === member) {
         this.#store.setState({ rejectedName: name });
       }
-    });
+      return false;
+    }
   };
 
   /**
@@ -152,6 +160,7 @@ export class InventoryStore<Item extends InventoryItem, Category extends string>
   };
 
   private subscribe(householdId: string, onError: () => void): void {
+    this.#unsubscribe?.();
     this.#unsubscribe = this.api.subscribe(
       householdId,
       (snapshot): void => this.receive(snapshot),

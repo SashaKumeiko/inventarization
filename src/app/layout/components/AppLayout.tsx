@@ -39,4 +39,3 @@ export function AppLayout(): React.JSX.Element {
     </div>
   );
 }
-

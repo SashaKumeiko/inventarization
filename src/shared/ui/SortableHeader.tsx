@@ -19,7 +19,12 @@ export function SortableHeader({
 }: SortableHeaderProps): React.JSX.Element {
   const Arrow = direction === "descending" ? ArrowDown : ArrowUp;
   return (
-    <th scope="col" aria-sort={direction} className={styles.header} data-align={alignStart ? "start" : undefined}>
+    <th
+      scope="col"
+      aria-sort={direction}
+      className={styles.header}
+      data-align={alignStart ? "start" : undefined}
+    >
       <button type="button" className={styles.button} onClick={onSort}>
         {label}
         {direction && <Arrow className={styles.arrow} aria-hidden="true" />}

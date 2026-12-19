@@ -52,11 +52,21 @@ export function createAppContainer(
     ),
     provide(
       PharmacyListViewModel,
-      (): PharmacyListViewModel => new PharmacyListViewModel(stores.pharmacy, stores.pharmacyListSettings, stores.connectivity.state),
+      (): PharmacyListViewModel =>
+        new PharmacyListViewModel(
+          stores.pharmacy,
+          stores.pharmacyListSettings,
+          stores.connectivity.state,
+        ),
     ),
     provide(
       GroceriesListViewModel,
-      (): GroceriesListViewModel => new GroceriesListViewModel(stores.groceries, stores.groceriesListSettings, stores.connectivity.state),
+      (): GroceriesListViewModel =>
+        new GroceriesListViewModel(
+          stores.groceries,
+          stores.groceriesListSettings,
+          stores.connectivity.state,
+        ),
     ),
     provide(
       ShoppingListViewModel,
@@ -82,7 +92,8 @@ export function createAppContainer(
     provide(RootLayoutViewModel, (): RootLayoutViewModel => new RootLayoutViewModel()),
     provide(
       AppLayoutViewModel,
-      (): AppLayoutViewModel => new AppLayoutViewModel(stores.connectivity, modules, stores.shopping.state),
+      (): AppLayoutViewModel =>
+        new AppLayoutViewModel(stores.connectivity, modules, stores.shopping.state),
     ),
     provide(
       SettingsViewModel,
