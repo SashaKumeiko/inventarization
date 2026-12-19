@@ -87,14 +87,9 @@ export function ItemTable({
   useEffect((): (() => void) => {
     const scroll = scrollRef.current;
     const table = tableRef.current;
-    const nameHeader = table?.querySelector<HTMLElement>("th[data-sticky='true']");
     const cartHeader = table?.querySelector<HTMLElement>("th[data-cart-header='true']");
     const measure = (): void => {
       if (scroll) setHasMoreRight(scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 1);
-      if (table && nameHeader) {
-        const width = nameHeader.getBoundingClientRect().width;
-        if (width > 0) table.style.setProperty("--name-width", `${width}px`);
-      }
       if (table && cartHeader) {
         const width = cartHeader.getBoundingClientRect().width;
         if (width > 0) table.style.setProperty("--cart-offset", `${width}px`);
@@ -104,7 +99,6 @@ export function ItemTable({
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     if (scroll) observer?.observe(scroll);
     if (table) observer?.observe(table);
-    if (nameHeader) observer?.observe(nameHeader);
     if (cartHeader) observer?.observe(cartHeader);
     window.addEventListener("resize", measure);
     scroll?.addEventListener("scroll", measure, { passive: true });
@@ -137,11 +131,7 @@ export function ItemTable({
                 direction={sortBy === Column.Name ? sortDirection : undefined}
                 onSort={(): void => onSort(Column.Name)}
               />
-              {showQuantity && (
-                <th scope="col" className={styles.quantityCell}>
-                  {quantityLabel}
-                </th>
-              )}
+              {showQuantity && <th scope="col">{quantityLabel}</th>}
               {showPriority && (
                 <SortableHeader
                   label={uk.priority.label}
@@ -205,7 +195,7 @@ export function ItemTable({
                     />
                   </th>
                   {showQuantity && (
-                    <td className={styles.quantityCell}>
+                    <td>
                       {onSaveQuantity ? (
                         <QuantityCell
                           id={row.id}

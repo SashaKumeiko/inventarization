@@ -73,17 +73,6 @@
   --name-offset: var(--cart-offset, var(--cart-column-width));
 }
 
-.table .quantityCell {
-  position: sticky;
-  left: calc(var(--name-offset, 0px) + var(--name-width, 5.5rem));
-  z-index: 1;
-  background: var(--color-bg);
-}
-
-.table thead .quantityCell {
-  z-index: 2;
-}
-
 .table .cartHeader,
 .table .cartCell {
   position: sticky;

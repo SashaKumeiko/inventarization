@@ -188,7 +188,7 @@ export const uk = {
     moduleLabel: "Розділ",
     noNecessary: "Немає позицій із пріоритетом «Необхідно».",
     showAll: "Показати всі",
-    cartLabel: "У кошику",
+    cartLabel: "Кошик",
     markAll: "Відмітити всі",
     unmarkAll: "Зняти всі відмітки",
     cartToggle: (name: string): string => `У кошику: ${name}`,
