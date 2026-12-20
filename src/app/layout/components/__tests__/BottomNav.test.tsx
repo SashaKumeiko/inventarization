@@ -3,7 +3,8 @@ import { List } from "lucide-react";
 import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
-import type { AppLayoutView, NavItem } from "../../viewmodels/AppLayoutViewModel.ts";
+import type { NavItem } from "../../types/nav.ts";
+import type { AppLayoutView } from "../../viewmodels/AppLayoutViewModel.ts";
 import { BottomNav } from "../BottomNav.tsx";
 
 function item(index: number): NavItem {

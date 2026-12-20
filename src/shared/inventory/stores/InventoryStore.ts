@@ -1,53 +1,22 @@
-import type { ItemChanges } from "../../types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { SERVER_ANSWER_TIMEOUT_MS } from "../../consts/timeouts.ts";
+import type { ItemChanges } from "../../types/itemChanges.ts";
+import type { Member } from "../../types/member.ts";
+import type { RawItems } from "../../types/rawItems.ts";
+import type { Status } from "../../types/status.ts";
 import type {
   InventoryApi,
   InventoryItem,
   InventoryMapper,
+  InventoryState,
   NewInventoryItem,
 } from "../types/inventory.ts";
-import type { RawItems } from "../../types/rawItems.ts";
-import type { Status } from "../../types/status.ts";
-
-/** Скільки чекати першої відповіді, перш ніж замість лоадера показати помилку. */
-const SERVER_ANSWER_TIMEOUT_MS = 10_000;
-
-export interface InventoryState<Item extends InventoryItem> {
-  items: readonly Item[];
-  /** Позиції ще не відомі. Разом із `loadFailed` — сервер не відповів вчасно. */
-  loading: boolean;
-  /** Офлайн-кеш порожній: чи є позиції, знає лише сервер. */
-  awaitingServer: boolean;
-  loadFailed: boolean;
-  /** Назва останньої позиції, яку сервер відмовився зберегти. */
-  rejectedName: string | null;
-  /** Позиція, статус якої сервер відмовився змінити. */
-  rejectedStatusId: string | null;
-  editFailed: boolean;
-}
-
-/** Чиї позиції показуємо і хто їх змінює. */
-interface Member {
-  householdId: string;
-  uid: string;
-}
-
-function createInitialState<Item extends InventoryItem>(): InventoryState<Item> {
-  return {
-    items: [],
-    loading: true,
-    awaitingServer: false,
-    loadFailed: false,
-    rejectedName: null,
-    rejectedStatusId: null,
-    editFailed: false,
-  };
-}
+import { createInitialInventoryState } from "../utils/createInitialInventoryState.ts";
 
 /** Стан списку позицій поточного домогосподарства. */
 export class InventoryStore<Item extends InventoryItem, Category extends string> {
   readonly #store = createStore<InventoryState<Item>>()((): InventoryState<Item> =>
-    createInitialState<Item>(),
+    createInitialInventoryState<Item>(),
   );
   readonly state: Pick<StoreApi<InventoryState<Item>>, "getState" | "subscribe"> = this.#store;
   #member: Member | null = null;
@@ -157,7 +126,7 @@ export class InventoryStore<Item extends InventoryItem, Category extends string>
     clearTimeout(this.#answerTimer);
     this.#run += 1;
     this.#member = null;
-    this.#store.setState(createInitialState<Item>());
+    this.#store.setState(createInitialInventoryState<Item>());
   };
 
   private subscribe(householdId: string, onError: () => void): void {

@@ -5,7 +5,8 @@ import { uk } from "../../../../shared/i18n/uk.ts";
 import { createFakeAppStores } from "../../../composition/__tests__/fakeAppStores.ts";
 import { SETTINGS_PATH, SHOPPING_PATH, START_PATH, TRIP_PATH } from "../../../paths.ts";
 import { pageRouteId } from "../../../registry/pages.ts";
-import { AppLayoutViewModel, type NavItem } from "../AppLayoutViewModel.ts";
+import type { NavItem } from "../../types/nav.ts";
+import { AppLayoutViewModel } from "../AppLayoutViewModel.ts";
 
 function firstNavItem(vm: AppLayoutViewModel): NavItem | undefined {
   return vm.getSnapshot().nav.groups[0]?.items[0];

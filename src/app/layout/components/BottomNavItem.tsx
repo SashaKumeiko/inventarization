@@ -1,5 +1,5 @@
 import { NavLink } from "react-router";
-import type { NavItem } from "../viewmodels/AppLayoutViewModel.ts";
+import type { NavItem } from "../types/nav.ts";
 import styles from "./BottomNav.module.css";
 
 interface BottomNavItemProps {

@@ -1,52 +1,18 @@
-import type { AuthStatus, AuthStore } from "../../../modules/auth/index.ts";
+import type { AuthStore } from "../../../modules/auth/index.ts";
 import { ONBOARDING_PATH, type HouseholdStore } from "../../../modules/household/index.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
 import { ViewModel } from "../../../shared/viewmodel/ViewModel.ts";
 import type { ConnectivityStore } from "../../connectivity/index.ts";
 import { LOGIN_PATH, START_PATH } from "../../paths.ts";
 import type { AccessLevel } from "../../registry/types.ts";
+import { APP_ORIGIN, RETURN_PARAM } from "../consts/returnPath.ts";
+import type { AccessGateTexts, GateDecision, GateInput, GateState } from "../types/gate.ts";
 
-/** Параметр екрана входу з адресою, на яку повернутися після входу. */
-const RETURN_PARAM = "from";
-
-/** Умовне джерело для розбору `from`: адреса цього застосунку має його ж і зберегти. */
-const APP_ORIGIN = "https://app.invalid";
-
-export type GateDecision =
-  | { kind: "splash" }
-  | { kind: "offline" }
-  | { kind: "loadError" }
-  | { kind: "allow" }
-  | { kind: "redirect"; to: string };
-
-export interface AccessGateTexts {
-  splashTitle: string;
-  offlineTitle: string;
-  offlineMessage: string;
-  loadFailedTitle: string;
-  loadFailedMessage: string;
-  retryLabel: string;
-  signOutLabel: string;
-}
-
-export interface AccessGateView {
-  /** Стан входу. */
-  status: AuthStatus;
-  householdLoading: boolean;
-  hasHousehold: boolean;
-  /** Профіль чи домогосподарство не завантажилися. */
-  householdFailed: boolean;
-  /** Мережі немає, а кеш не знає даних, або завантаження впало через мережу. */
-  offline: boolean;
+export interface AccessGateView extends GateState {
   /** Вихід з екрана помилки триває. */
   signingOut: boolean;
   texts: AccessGateTexts;
 }
-
-export type GateInput = Omit<AccessGateView, "signingOut" | "texts"> & {
-  /** Поточна адреса (`useLocation()` у компоненті). */
-  location: { pathname: string; search: string; hash: string };
-};
 
 /**
  * Маршрут рівня `access` бачить лише користувач саме в тому стані, для якого маршрут призначено

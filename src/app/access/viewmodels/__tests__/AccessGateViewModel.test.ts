@@ -4,7 +4,7 @@ import { uk } from "../../../../shared/i18n/uk.ts";
 import { createFakeAppStores } from "../../../composition/__tests__/fakeAppStores.ts";
 import { LOGIN_PATH, START_PATH } from "../../../paths.ts";
 import type { AccessLevel } from "../../../registry/types.ts";
-import type { GateDecision } from "../AccessGateViewModel.ts";
+import type { GateDecision } from "../../types/gate.ts";
 import { AccessGateViewModel } from "../AccessGateViewModel.ts";
 
 const BASE = "https://app.example";

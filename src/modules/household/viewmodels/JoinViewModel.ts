@@ -2,18 +2,13 @@ import { uk } from "../../../shared/i18n/uk.ts";
 import type { RouterNavigation } from "../../../shared/types/router.ts";
 import { ViewModel } from "../../../shared/viewmodel/ViewModel.ts";
 import { INVITE_CODE_INPUT_MAX_LENGTH } from "../consts/inviteCode.ts";
+import { JOIN_MESSAGES } from "../consts/joinMessages.ts";
 import { DISPLAY_NAME_MAX_LENGTH } from "../consts/names.ts";
 import { ONBOARDING_PATH } from "../paths.ts";
 import type { HouseholdStore } from "../stores/HouseholdStore.ts";
-import type { JoinStatus } from "../types/joinStatus.ts";
+import type { JoinMessage } from "../types/joinMessage.ts";
 import { isInviteCode, normalizeInviteCode } from "../utils/inviteCode.ts";
 import { displayNameError } from "../utils/names.ts";
-
-/** Повідомлення під формою: помилка — з `role="alert"`, успіх — з `role="status"`. */
-export interface JoinMessage {
-  text: string;
-  isError: boolean;
-}
 
 export interface JoinView {
   documentTitle: string;
@@ -27,15 +22,6 @@ export interface JoinView {
   checking: boolean;
   message: JoinMessage | null;
 }
-
-const statusMessages: Record<JoinStatus, JoinMessage | null> = {
-  input: null,
-  checking: null,
-  success: { text: uk.household.joinSuccess, isError: false },
-  notFound: { text: uk.household.inviteNotFound, isError: true },
-  offline: { text: uk.household.noConnection, isError: true },
-  failed: { text: uk.household.joinFailed, isError: true },
-};
 
 /**
  * Нормалізує код і виконує приєднання. «Код не знайдено» — лише коли запрошення немає чи доступ
@@ -63,7 +49,7 @@ export class JoinViewModel extends ViewModel<JoinView> {
       joinLabel: uk.household.joinAction,
       backLabel: uk.household.backToOnboarding,
       checking: status === "checking",
-      message: statusMessages[status],
+      message: JOIN_MESSAGES[status],
     };
   }
 

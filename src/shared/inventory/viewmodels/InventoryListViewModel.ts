@@ -10,7 +10,11 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { ITEM_NAME_MAX_LENGTH, NEW_ITEM_QUANTITY } from "../../../shared/consts/item.ts";
 import { PRIORITIES, PRIORITY_NECESSARY } from "../../consts/priority.ts";
 import { nextPriority } from "../../utils/nextPriority.ts";
-import { comparePriority } from "../../utils/comparePriority.ts";
+import { byName, byPriority, byStatus } from "../../utils/compareItems.ts";
+import { ADD_SERVER_TIMEOUT_MS } from "../../consts/timeouts.ts";
+import { INITIAL_ADD_FEEDBACK } from "../consts/addFeedback.ts";
+import type { AddFeedback } from "../types/addFeedback.ts";
+import type { ColumnsSource, FrozenOrder, SettingsSource } from "../types/listInternals.ts";
 import { STATUSES } from "../../../shared/consts/status.ts";
 import type { Status } from "../../../shared/types/status.ts";
 import type { Priority } from "../../types/priority.ts";
@@ -21,55 +25,15 @@ import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
 import type { ListSearchActions } from "../../../shared/types/listSearch.ts";
 import type { InventoryStore } from "../stores/InventoryStore.ts";
 import type {
-  InventoryColumnSettings,
   InventoryListConfig,
   InventoryListItem,
   InventoryListSettings,
   InventoryListView,
-  InventorySortSettings,
 } from "../types/list.ts";
 
 export interface InventoryConnectivity extends ViewSource {
   getState: () => { online: boolean };
 }
-
-interface FrozenOrder {
-  ids: readonly string[];
-}
-
-type AddStatus = "idle" | "adding" | "saved" | "syncing" | "offline";
-
-interface AddFeedback {
-  status: AddStatus;
-  addedName: string | null;
-  requestId: number;
-}
-
-const initialAddFeedback: AddFeedback = {
-  status: "idle",
-  addedName: null,
-  requestId: 0,
-};
-
-interface SettingsSource {
-  state: Omit<ViewSource, "getState"> & { getState: () => InventorySortSettings };
-  update: (changes: Partial<InventorySortSettings>) => void;
-}
-
-interface ColumnsSource {
-  state: Omit<ViewSource, "getState"> & { getState: () => InventoryColumnSettings };
-  update: (changes: Partial<InventoryColumnSettings>) => void;
-}
-
-const collator = new Intl.Collator("uk");
-const ADD_SERVER_TIMEOUT_MS = 5_000;
-
-const byName = (a: InventoryListItem<string>, b: InventoryListItem<string>): number =>
-  collator.compare(a.name, b.name);
-const byStatus = (a: InventoryListItem<string>, b: InventoryListItem<string>): number =>
-  STATUSES.indexOf(b.status) - STATUSES.indexOf(a.status);
-const byPriority = (a: InventoryListItem<string>, b: InventoryListItem<string>): number =>
-  comparePriority(a.priority, b.priority);
 
 /** Спільна логіка екранів запасів. Категорії та підписи передає модуль. */
 export class InventoryListViewModel<
@@ -109,7 +73,7 @@ export class InventoryListViewModel<
         original: null,
       }),
     );
-    const addFeedback = createStore<AddFeedback>()((): AddFeedback => initialAddFeedback);
+    const addFeedback = createStore<AddFeedback>()((): AddFeedback => INITIAL_ADD_FEEDBACK);
     const search = new ListSearch(
       (): InventoryListView<Category>["rows"] => this.getSnapshot().rows,
     );

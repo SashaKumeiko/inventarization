@@ -1,19 +1,13 @@
-import { Luggage, Package, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { uk } from "../../../shared/i18n/uk.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import type { ConnectivityStore } from "../../connectivity/index.ts";
-import { SETTINGS_PATH, SHOPPING_PATH, START_PATH, TRIP_PATH } from "../../paths.ts";
-import { buildNavItems } from "../../registry/navigation.ts";
-import { PAGE_IDS, findPage, hasBottomNav } from "../../registry/pages.ts";
-import type { AppModule, NavEntry, PageId } from "../../registry/types.ts";
-
-/** Пункт бічного меню: сторінка й адреса, на яку він веде. */
-interface MenuItem {
-  page: PageId;
-  path: string;
-  label: string;
-  icon: LucideIcon;
-}
+import { SHOPPING_PATH } from "../../paths.ts";
+import { buildNavItems, groupSections } from "../../registry/navigation.ts";
+import { findPage, hasBottomNav } from "../../registry/pages.ts";
+import type { AppModule, NavEntry, PageId, SectionGroups } from "../../registry/types.ts";
+import { MENU_ITEMS } from "../consts/menu.ts";
+import type { MenuItem } from "../types/menu.ts";
+import type { NavGroup, NavItem } from "../types/nav.ts";
 
 export interface AppLayoutView {
   appTitle: string;
@@ -42,67 +36,9 @@ export interface AppLayoutView {
   };
 }
 
-/** Розділ нижньої панелі з лічильником на іконці (лише «Покупки»). */
-export type NavItem = NavEntry & { count: number | null; ariaLabel: string };
-
-/** Група розділів, яку панель показує одночасно, і чи є групи ліворуч і праворуч. */
-export interface NavGroup {
-  items: readonly NavItem[];
-  hasPrevious: boolean;
-  hasNext: boolean;
-}
-
-/** Найбільше розділів на нижній панелі одночасно, разом із закріпленим (REQ-UX-12). */
-const NAV_SLOTS = 4;
-
-/** Закріплений розділ і групи решти розділів панелі. */
-interface SectionGroups {
-  pinned: NavEntry | null;
-  groups: readonly (readonly NavEntry[])[];
-}
-
-/** Закріплений розділ і групи решти: по `NAV_SLOTS` разом із закріпленим (REQ-UX-12). */
-function groupSections(sections: readonly NavEntry[]): SectionGroups {
-  const [first, ...rest] = sections;
-  const pinned = first?.pinned === true ? first : null;
-  const paged = pinned ? rest : sections;
-  const size = pinned ? NAV_SLOTS - 1 : NAV_SLOTS;
-  return {
-    pinned,
-    groups: Array.from({ length: Math.ceil(paged.length / size) }, (_, index): NavEntry[] =>
-      paged.slice(index * size, (index + 1) * size),
-    ),
-  };
-}
-
-/** Розділ з лічильником кошика: лише на «Покупках» і лише коли кошик не порожній. */
-function toNavItem(section: NavEntry, shoppingCount: number): NavItem {
-  const counted = section.path === SHOPPING_PATH && shoppingCount > 0;
-  return {
-    ...section,
-    count: counted ? shoppingCount : null,
-    ariaLabel: counted ? uk.nav.shoppingCount(shoppingCount) : section.label,
-  };
-}
-
 interface ShoppingCountSource extends ViewSource {
   getState: () => { items: readonly unknown[] };
 }
-
-/**
- * Пункт меню на кожну сторінку: `Record` не компілюється без сторінки чи з зайвою, порядок — з
- * `PAGE_IDS`. «Запаси» відкривають стартовий екран — список покупок (ADR-018).
- */
-const MENU_ENTRIES: Record<PageId, Omit<MenuItem, "page">> = {
-  stocks: { path: START_PATH, label: uk.menu.stocks, icon: Package },
-  trip: { path: TRIP_PATH, label: uk.menu.trip, icon: Luggage },
-  settings: { path: SETTINGS_PATH, label: uk.menu.settings, icon: SlidersHorizontal },
-};
-
-const MENU_ITEMS: readonly MenuItem[] = PAGE_IDS.map((page): MenuItem => ({
-  page,
-  ...MENU_ENTRIES[page],
-}));
 
 /**
  * Макет екранів учасника: шапка з бургером, бічне меню сторінок і нижня панель з розділами
@@ -144,9 +80,9 @@ export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
         ariaLabel: uk.nav.ariaLabel,
         previousLabel: uk.nav.previous,
         nextLabel: uk.nav.next,
-        pinned: pinned === null ? null : toNavItem(pinned, count),
+        pinned: pinned === null ? null : this.toNavItem(pinned, count),
         groups: groups.map((group, index): NavGroup => ({
-          items: group.map((section): NavItem => toNavItem(section, count)),
+          items: group.map((section): NavItem => this.toNavItem(section, count)),
           hasPrevious: index > 0,
           hasNext: index < groups.length - 1,
         })),
@@ -181,5 +117,15 @@ export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
       ),
     );
     return index === -1 ? null : index;
+  }
+
+  /** Розділ з лічильником кошика: лише на «Покупках» і лише коли кошик не порожній. */
+  private toNavItem(section: NavEntry, shoppingCount: number): NavItem {
+    const counted = section.path === SHOPPING_PATH && shoppingCount > 0;
+    return {
+      ...section,
+      count: counted ? shoppingCount : null,
+      ariaLabel: counted ? uk.nav.shoppingCount(shoppingCount) : section.label,
+    };
   }
 }

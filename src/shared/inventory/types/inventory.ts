@@ -40,3 +40,17 @@ export interface InventoryMapper<Item extends InventoryItem, Category extends st
   toEntity: (id: string, raw: unknown) => Item | null;
   toDto: (item: NewInventoryItem<Category>) => NewItemDto;
 }
+
+export interface InventoryState<Item extends InventoryItem> {
+  items: readonly Item[];
+  /** Позиції ще не відомі. Разом із `loadFailed` — сервер не відповів вчасно. */
+  loading: boolean;
+  /** Офлайн-кеш порожній: чи є позиції, знає лише сервер. */
+  awaitingServer: boolean;
+  loadFailed: boolean;
+  /** Назва останньої позиції, яку сервер відмовився зберегти. */
+  rejectedName: string | null;
+  /** Позиція, статус якої сервер відмовився змінити. */
+  rejectedStatusId: string | null;
+  editFailed: boolean;
+}

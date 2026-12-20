@@ -64,7 +64,7 @@
   list-style: none;
 }
 
-/* Кілька груп: чотири однакові місця (NAV_SLOTS в AppLayoutViewModel), неповна група стоїть
+/* Кілька груп: чотири однакові місця (NAV_SLOTS у registry/navigation.ts), неповна група стоїть
    ліворуч, а пункти — там само, де в повній. */
 .paged {
   grid-auto-flow: row;

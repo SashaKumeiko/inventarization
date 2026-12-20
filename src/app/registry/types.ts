@@ -44,6 +44,12 @@ export interface NavEntry {
   pinned?: true;
 }
 
+/** Закріплений розділ і групи решти розділів нижньої панелі (ADR-031). */
+export interface SectionGroups {
+  pinned: NavEntry | null;
+  groups: readonly (readonly NavEntry[])[];
+}
+
 /** Що отримує модуль, коли відоме домогосподарство користувача. */
 export interface ModuleContext {
   householdId: string;

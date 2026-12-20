@@ -1,45 +1,18 @@
 import type { ItemChanges } from "../../../shared/types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { SERVER_ANSWER_TIMEOUT_MS } from "../../../shared/consts/timeouts.ts";
 import type { Item } from "../../../shared/entities/item.ts";
+import type { Member } from "../../../shared/types/member.ts";
 import type { RawItems } from "../../../shared/types/rawItems.ts";
 import type { ShoppingApi } from "../api/ShoppingApi.ts";
+import { INITIAL_SHOPPING_STATE } from "../consts/initialShoppingState.ts";
 import { SHOPPING_STATUSES } from "../consts/shoppingStatuses.ts";
 import type { ShoppingMapper } from "../mappers/ShoppingMapper.ts";
-
-/** Скільки чекати першої відповіді, перш ніж замість лоадера показати помилку. */
-const SERVER_ANSWER_TIMEOUT_MS = 10_000;
-
-export interface ShoppingState {
-  items: readonly Item[];
-  /** Позиції ще не відомі. Разом із `loadFailed` — сервер не відповів вчасно. */
-  loading: boolean;
-  /** Офлайн-кеш порожній: чи є що купувати, знає лише сервер. */
-  awaitingServer: boolean;
-  loadFailed: boolean;
-  /** «Завершити покупки» записано локально, а сервер ще не підтвердив пакет. */
-  finishing: boolean;
-  finishFailed: boolean;
-  editFailed: boolean;
-}
-
-const initialState: ShoppingState = {
-  items: [],
-  loading: true,
-  awaitingServer: false,
-  loadFailed: false,
-  finishing: false,
-  finishFailed: false,
-  editFailed: false,
-};
-
-interface Member {
-  householdId: string;
-  uid: string;
-}
+import type { ShoppingState } from "../types/shoppingState.ts";
 
 /** Позиції всіх модулів, які треба купити, у поточному домогосподарстві. */
 export class ShoppingStore {
-  readonly #store = createStore<ShoppingState>()((): ShoppingState => initialState);
+  readonly #store = createStore<ShoppingState>()((): ShoppingState => INITIAL_SHOPPING_STATE);
   readonly state: Pick<StoreApi<ShoppingState>, "getState" | "subscribe"> = this.#store;
   #member: Member | null = null;
   #unsubscribe: (() => void) | null = null;
@@ -178,7 +151,7 @@ export class ShoppingStore {
     clearTimeout(this.#answerTimer);
     this.#run += 1;
     this.#member = null;
-    this.#store.setState(initialState);
+    this.#store.setState(INITIAL_SHOPPING_STATE);
   };
 
   private subscribe(householdId: string, onError: () => void): void {

@@ -4,7 +4,8 @@ import {
   useHorizontalSwipe,
   type SwipeDirection,
 } from "../../../shared/hooks/useHorizontalSwipe.ts";
-import type { AppLayoutView, NavGroup } from "../viewmodels/AppLayoutViewModel.ts";
+import type { NavGroup } from "../types/nav.ts";
+import type { AppLayoutView } from "../viewmodels/AppLayoutViewModel.ts";
 import { BottomNavArrow } from "./BottomNavArrow.tsx";
 import { BottomNavItem } from "./BottomNavItem.tsx";
 import styles from "./BottomNav.module.css";

@@ -5,18 +5,14 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { validateItemInput } from "../../../shared/utils/itemValidators.ts";
 import { PRIORITY_NECESSARY } from "../../../shared/consts/priority.ts";
 import { nextPriority } from "../../../shared/utils/nextPriority.ts";
-import { comparePriority } from "../../../shared/utils/comparePriority.ts";
+import { byName, byPriority, byStatus } from "../../../shared/utils/compareItems.ts";
 import type { ItemEditorValues } from "../../../shared/types/itemChanges.ts";
 import type { ItemEditorView } from "../../../shared/types/itemEditor.ts";
 import { changedItemFields } from "../../../shared/utils/changedItemFields.ts";
 import { createItemEditorView } from "../../../shared/utils/createItemEditorView.ts";
-import { STATUSES } from "../../../shared/consts/status.ts";
 import type { Item } from "../../../shared/entities/item.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
-import type { TagTone } from "../../../shared/types/badgeTone.ts";
 import type { RouterNavigation } from "../../../shared/types/router.ts";
-import type { Status } from "../../../shared/types/status.ts";
-import type { Priority } from "../../../shared/types/priority.ts";
 import type { SortColumn } from "../../../shared/types/tableSort.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
@@ -24,26 +20,12 @@ import type { ListSearchActions, ListSearchView } from "../../../shared/types/li
 import type { ShoppingListSettingsStore } from "../stores/ShoppingListSettingsStore.ts";
 import type { ShoppingStore } from "../stores/ShoppingStore.ts";
 import type { ShoppingListSettings } from "../types/listSettings.ts";
+import type { ShoppingRow } from "../types/shoppingRow.ts";
+import { byCategory, byModule } from "../utils/compareRows.ts";
 
 /** Стан мережі: його передає корінь композиції, бо модуль не імпортує `app/`. */
 interface ConnectivitySource extends ViewSource {
   getState: () => { online: boolean };
-}
-
-interface ShoppingRow {
-  module: Item["module"];
-  moduleLabel: string;
-  priority: Priority;
-  id: string;
-  name: string;
-  status: Status;
-  quantity: number | null;
-  quantityLabel: string;
-  statusLabel: string;
-  categoryLabel: string;
-  categoryTone: TagTone;
-  inCart: boolean;
-  cartToggleLabel: string;
 }
 
 export interface ShoppingListView {
@@ -65,22 +47,6 @@ export interface ShoppingListView {
   /** Вигляд таблиці, що діє зараз: без стовпця сортування — за статусом. */
   settings: ShoppingListSettings;
 }
-
-const collator = new Intl.Collator("uk");
-
-/** Категорія за підписом: категорії різних модулів не мають спільного порядку. */
-const byCategory = (a: ShoppingRow, b: ShoppingRow): number =>
-  collator.compare(a.categoryLabel, b.categoryLabel);
-
-const byName = (a: ShoppingRow, b: ShoppingRow): number => collator.compare(a.name, b.name);
-const byModule = (a: ShoppingRow, b: ShoppingRow): number =>
-  collator.compare(a.moduleLabel, b.moduleLabel);
-const byPriority = (a: ShoppingRow, b: ShoppingRow): number =>
-  comparePriority(a.priority, b.priority);
-
-/** «Немає» зверху: у `STATUSES` порядок зворотний. */
-const byStatus = (a: ShoppingRow, b: ShoppingRow): number =>
-  STATUSES.indexOf(b.status) - STATUSES.indexOf(a.status);
 
 /** Екран «Список покупок»: позиції всіх модулів зі статусами «мало» і «немає». */
 export class ShoppingListViewModel extends ViewModel<ShoppingListView> {

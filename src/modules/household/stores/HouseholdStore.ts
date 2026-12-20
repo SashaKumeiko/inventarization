@@ -1,45 +1,20 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import type { Household } from "../../../shared/entities/household.ts";
+import { SERVER_ANSWER_TIMEOUT_MS } from "../../../shared/consts/timeouts.ts";
 import type { Public } from "../../../shared/types/public.ts";
 import type { HouseholdApi } from "../api/HouseholdApi.ts";
+import { INITIAL_HOUSEHOLD_STATE } from "../consts/initialHouseholdState.ts";
 import type { HouseholdMapper } from "../mappers/HouseholdMapper.ts";
 import type { HouseholdCreationService } from "../services/HouseholdCreationService.ts";
 import type { HouseholdJoiningService } from "../services/HouseholdJoiningService.ts";
 import type { HouseholdErrorKind } from "../types/householdError.ts";
+import type { HouseholdState } from "../types/householdState.ts";
 import type { JoinStatus } from "../types/joinStatus.ts";
 import type { RawDocument } from "../types/rawDocument.ts";
 import { errorKind } from "../utils/errorKind.ts";
 
-/** Скільки чекати відповіді сервера, перш ніж замість заставки показати помилку завантаження. */
-const SERVER_ANSWER_TIMEOUT_MS = 10_000;
-
-export interface HouseholdState {
-  household: Household | null;
-  /**
-   * Профіль і домогосподарство ще не відомі. Разом із `loadError` — сервер не відповів вчасно.
-   */
-  loading: boolean;
-  /** Офлайн-кеш не знає документа: щоб вирішити, потрібна відповідь сервера. */
-  awaitingServer: boolean;
-  loadError: HouseholdErrorKind | null;
-  creating: boolean;
-  createError: HouseholdErrorKind | null;
-  joinStatus: JoinStatus;
-}
-
-const initialState: HouseholdState = {
-  household: null,
-  loading: true,
-  awaitingServer: false,
-  loadError: null,
-  creating: false,
-  createError: null,
-  joinStatus: "input",
-};
-
 /** Стан профілю й поточного домогосподарства; підписки належать лише store (ADR-028). */
 export class HouseholdStore {
-  readonly #store = createStore<HouseholdState>()((): HouseholdState => initialState);
+  readonly #store = createStore<HouseholdState>()((): HouseholdState => INITIAL_HOUSEHOLD_STATE);
   readonly state: Pick<StoreApi<HouseholdState>, "getState" | "subscribe"> = this.#store;
   #unsubscribeProfile: (() => void) | null = null;
   #unsubscribeHousehold: (() => void) | null = null;
@@ -74,7 +49,7 @@ export class HouseholdStore {
     }
     this.stopSubscriptions();
     this.#uid = uid;
-    this.setLoadState(initialState);
+    this.setLoadState(INITIAL_HOUSEHOLD_STATE);
     this.#unsubscribeProfile = this.api.subscribeProfile(
       uid,
       (snapshot): void => this.receiveProfile(uid, snapshot),
@@ -139,7 +114,7 @@ export class HouseholdStore {
   readonly reset = (): void => {
     this.stopSubscriptions();
     this.#uid = null;
-    this.#store.setState(initialState);
+    this.#store.setState(INITIAL_HOUSEHOLD_STATE);
   };
 
   private receiveProfile(uid: string, snapshot: RawDocument): void {
