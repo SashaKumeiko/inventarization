@@ -85,6 +85,7 @@ src/
     schemas/        # Effect Schema документів Firestore з простими перетвореннями (ItemSchema, TimestampToDate)
     dto/            # типи DTO, похідні від схем, без значень (ItemDto = ItemSchema["Encoded"])
     ui/             # спільні компоненти (Button, Spinner, Badge, ItemTable)
+    hooks/          # спільні хуки інтерфейсу для shared/ui і components/ (useLongPressTooltip)
     viewmodel/      # базовий клас ViewModel, контейнер viewmodels і хук useViewModel (ADR-028)
     utils/          # дати, форматування, decodeOrThrow
   test/             # налаштування тестового середовища Vitest (ADR-014)

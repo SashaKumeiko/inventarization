@@ -2,7 +2,7 @@ import { Apple, HeartPulse, SprayCan } from "lucide-react";
 import { uk } from "../i18n/uk.ts";
 import type { ModuleId } from "../types/module.ts";
 import styles from "./ModuleIcon.module.css";
-import { useLongPressTooltip } from "./useLongPressTooltip.ts";
+import { useLongPressTooltip } from "../hooks/useLongPressTooltip.ts";
 
 const MODULE_ICONS = {
   chemicals: SprayCan,

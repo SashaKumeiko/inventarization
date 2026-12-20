@@ -319,6 +319,7 @@ export class InventoryListViewModel<
           name: item.name,
           category: item.category,
           status: item.status,
+          priority: item.priority,
           quantity: item.quantity,
         },
       });

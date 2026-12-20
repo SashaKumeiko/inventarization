@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { uk } from "../i18n/uk.ts";
 import type { ItemEditorInput } from "../types/itemChanges.ts";
@@ -5,6 +6,7 @@ import type { ItemEditorView } from "../types/itemEditor.ts";
 import { Button } from "./Button.tsx";
 import styles from "./ItemEditorSheet.module.css";
 import { Sheet } from "./Sheet.tsx";
+import { TruncatedSelect } from "./TruncatedSelect.tsx";
 
 interface ItemEditorSheetProps {
   view: ItemEditorView;
@@ -24,6 +26,7 @@ export function ItemEditorSheet({
     name: view.name,
     category: view.category,
     status: view.status,
+    priority: view.priority,
     quantity: view.quantity === null ? "" : String(view.quantity).replace(".", ","),
   });
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +37,12 @@ export function ItemEditorSheet({
   }, []);
 
   return (
-    <Sheet ref={dialog} title={uk.itemEditor.title} onClose={onClose}>
+    <Sheet
+      ref={dialog}
+      title={uk.itemEditor.title}
+      closeLabel={uk.itemEditor.close}
+      onClose={onClose}
+    >
       {confirming ? (
         <div className={styles.form}>
           <p>{uk.itemEditor.deleteQuestion}</p>
@@ -59,63 +67,58 @@ export function ItemEditorSheet({
               onChange={(event): void => setValues({ ...values, name: event.currentTarget.value })}
             />
           </label>
-          <label className={styles.field}>
-            {uk.itemTable.categoryLabel}
-            <select
-              value={values.category}
-              onChange={(event): void =>
-                setValues({ ...values, category: event.currentTarget.value })
-              }
-            >
-              {view.categories.map(({ value, label }): React.JSX.Element => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.field}>
-            {uk.itemTable.quantityLabel}
-            <input
-              inputMode="decimal"
-              value={values.quantity}
-              onChange={(event): void =>
-                setValues({ ...values, quantity: event.currentTarget.value })
-              }
-            />
-          </label>
-          <label className={styles.field}>
-            {uk.itemTable.statusLabel}
-            <select
-              value={values.status}
-              onChange={(event): void => {
-                const status = view.statuses.find(
-                  ({ value }): boolean => value === event.currentTarget.value,
-                );
-                if (status) {
-                  setValues({ ...values, status: status.value });
+          <div className={styles.categoryRow}>
+            <label className={styles.field}>
+              {uk.itemTable.categoryLabel}
+              <TruncatedSelect
+                value={values.category}
+                options={view.categories}
+                onChange={(category): void => setValues({ ...values, category })}
+              />
+            </label>
+            <label className={styles.field}>
+              {uk.itemTable.quantityLabel}
+              <input
+                inputMode="decimal"
+                value={values.quantity}
+                onChange={(event): void =>
+                  setValues({ ...values, quantity: event.currentTarget.value })
                 }
-              }}
-            >
-              {view.statuses.map(({ value, label }): React.JSX.Element => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+              />
+            </label>
+          </div>
+          <div className={styles.statusRow}>
+            <label className={styles.field}>
+              {uk.priority.label}
+              <TruncatedSelect
+                value={values.priority}
+                options={view.priorities}
+                onChange={(priority): void => setValues({ ...values, priority })}
+              />
+            </label>
+            <label className={styles.field}>
+              {uk.itemTable.statusLabel}
+              <TruncatedSelect
+                value={values.status}
+                options={view.statuses}
+                onChange={(status): void => setValues({ ...values, status })}
+              />
+            </label>
+          </div>
           {error && <p role="alert">{error}</p>}
-          <Button type="submit">{uk.itemEditor.save}</Button>
-          <Button variant="secondary" onClick={onClose}>
-            {uk.itemEditor.cancel}
-          </Button>
-          <Button
-            variant="secondary"
-            className={styles.delete}
-            onClick={(): void => setConfirming(true)}
-          >
-            {uk.itemEditor.delete}
-          </Button>
+          <div className={styles.actions}>
+            <Button type="submit" className={styles.save}>
+              {uk.itemEditor.save}
+            </Button>
+            <Button
+              variant="secondary"
+              className={styles.delete}
+              aria-label={uk.itemEditor.delete}
+              onClick={(): void => setConfirming(true)}
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
+          </div>
         </form>
       )}
     </Sheet>

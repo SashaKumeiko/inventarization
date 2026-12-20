@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { uk } from "../../i18n/uk.ts";
 import { validateItemInput } from "../itemValidators.ts";
 
-const input = { name: " Мило ", category: "bathroom", status: "low", quantity: "2,5" } as const;
+const input = {
+  name: " Мило ",
+  category: "bathroom",
+  status: "low",
+  priority: "necessary",
+  quantity: "2,5",
+} as const;
 
 describe("validateItemInput", (): void => {
   it("нормалізує назву й кількість", (): void => {

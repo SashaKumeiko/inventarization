@@ -15,6 +15,7 @@ export interface ItemEditorValues {
   name: string;
   category: string;
   status: Status;
+  priority: Priority;
   quantity: number | null;
 }
 

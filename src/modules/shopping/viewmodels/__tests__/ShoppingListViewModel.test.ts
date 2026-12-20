@@ -139,9 +139,43 @@ describe("ShoppingListViewModel", (): void => {
       value: "kitchen",
       label: "Кухня",
     });
-    vm.saveItem({ name: "Мило", category: "bathroom", status: "ok", quantity: "" });
+    vm.saveItem({
+      name: "Мило",
+      category: "bathroom",
+      status: "ok",
+      priority: "necessary",
+      quantity: "",
+    });
     expect(test.updateItem).toHaveBeenCalledWith("h1", "i1", { status: "ok" }, "u1");
     expect(vm.getSnapshot().editor).toBeNull();
+  });
+
+  it("перемикає потребу з таблиці", (): void => {
+    test.notify({
+      i1: { ...itemDocument, priority: "necessary" },
+      i2: { ...itemDocument, priority: "desirable" },
+    });
+    vm.togglePriority("i1");
+    vm.togglePriority("i2");
+    expect(test.updateItem).toHaveBeenCalledWith("h1", "i1", { priority: "desirable" }, "u1");
+    expect(test.updateItem).toHaveBeenCalledWith("h1", "i2", { priority: "necessary" }, "u1");
+  });
+
+  it("змінює потребу в картці позиції", (): void => {
+    test.notify({ i1: { ...itemDocument, name: "Мило", category: "bathroom", status: "low" } });
+    vm.openItem("i1");
+    expect(vm.getSnapshot().editor?.priorities).toEqual([
+      { value: "necessary", label: "Необхідно" },
+      { value: "desirable", label: "Бажано" },
+    ]);
+    vm.saveItem({
+      name: "Мило",
+      category: "bathroom",
+      status: "low",
+      priority: "desirable",
+      quantity: "",
+    });
+    expect(test.updateItem).toHaveBeenCalledWith("h1", "i1", { priority: "desirable" }, "u1");
   });
 
   describe("порядок і стовпці", (): void => {

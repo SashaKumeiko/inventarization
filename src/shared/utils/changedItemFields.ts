@@ -8,6 +8,7 @@ export function changedItemFields(previous: ItemEditorValues, next: ItemEditorVa
     ...(previous.name !== next.name && { name: next.name }),
     ...(previous.category !== next.category && { category: next.category }),
     ...(previous.status !== next.status && { status: next.status }),
+    ...(previous.priority !== next.priority && { priority: next.priority }),
     ...(resetQuantity
       ? { quantity: 0 }
       : previous.quantity !== next.quantity

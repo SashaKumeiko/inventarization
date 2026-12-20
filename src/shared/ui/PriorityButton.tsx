@@ -3,7 +3,7 @@ import { PRIORITY_NECESSARY } from "../consts/priority.ts";
 import { uk } from "../i18n/uk.ts";
 import type { Priority } from "../types/priority.ts";
 import styles from "./PriorityButton.module.css";
-import { useLongPressTooltip } from "./useLongPressTooltip.ts";
+import { useLongPressTooltip } from "../hooks/useLongPressTooltip.ts";
 
 interface PriorityButtonProps {
   priority: Priority;

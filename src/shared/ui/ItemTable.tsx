@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Column } from "../consts/tableSort.ts";
 import type { TagTone } from "../types/badgeTone.ts";
 import type { Status } from "../types/status.ts";
@@ -80,16 +81,31 @@ export function ItemTable({
   onTogglePriority,
   onSaveQuantity,
 }: ItemTableProps): React.JSX.Element {
+  const frameRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
+  const [hasMoreLeft, setHasMoreLeft] = useState(false);
   const [hasMoreRight, setHasMoreRight] = useState(false);
 
   useEffect((): (() => void) => {
     const scroll = scrollRef.current;
     const table = tableRef.current;
+    const frame = frameRef.current;
     const cartHeader = table?.querySelector<HTMLElement>("th[data-cart-header='true']");
+    const nameHeader = table?.querySelector<HTMLElement>("thead th[data-sticky='true']");
     const measure = (): void => {
-      if (scroll) setHasMoreRight(scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 1);
+      if (scroll) {
+        setHasMoreLeft(scroll.scrollLeft > 1);
+        setHasMoreRight(scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 1);
+      }
+      // Прокручується лише частина праворуч від закріплених стовпців (кошик і назва);
+      // стрілки сідають на лінію під рядком заголовків.
+      if (frame && nameHeader) {
+        const header = nameHeader.getBoundingClientRect();
+        const { left, top } = frame.getBoundingClientRect();
+        frame.style.setProperty("--scroll-start", `${Math.max(header.right - left, 0)}px`);
+        frame.style.setProperty("--header-bottom", `${header.bottom - top}px`);
+      }
       if (table && cartHeader) {
         const width = cartHeader.getBoundingClientRect().width;
         if (width > 0) table.style.setProperty("--cart-offset", `${width}px`);
@@ -100,6 +116,7 @@ export function ItemTable({
     if (scroll) observer?.observe(scroll);
     if (table) observer?.observe(table);
     if (cartHeader) observer?.observe(cartHeader);
+    if (nameHeader) observer?.observe(nameHeader);
     window.addEventListener("resize", measure);
     scroll?.addEventListener("scroll", measure, { passive: true });
     return (): void => {
@@ -110,7 +127,12 @@ export function ItemTable({
   }, []);
 
   return (
-    <div className={styles.frame} data-more-right={hasMoreRight}>
+    <div
+      ref={frameRef}
+      className={styles.frame}
+      data-more-left={hasMoreLeft}
+      data-more-right={hasMoreRight}
+    >
       <div className={styles.scroll} ref={scrollRef}>
         <table
           className={styles.table}
@@ -234,6 +256,8 @@ export function ItemTable({
           </tbody>
         </table>
       </div>
+      {hasMoreLeft && <ChevronLeft className={styles.moreLeft} aria-hidden="true" />}
+      {hasMoreRight && <ChevronRight className={styles.moreRight} aria-hidden="true" />}
     </div>
   );
 }

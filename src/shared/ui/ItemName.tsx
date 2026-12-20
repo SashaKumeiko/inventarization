@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./ItemName.module.css";
-import { useLongPressTooltip } from "./useLongPressTooltip.ts";
+import { useLongPressTooltip } from "../hooks/useLongPressTooltip.ts";
 
 interface ItemNameProps {
   name: string;

@@ -43,12 +43,24 @@ describe("ChemicalsListViewModel", (): void => {
       category: "bathroom",
       status: "low",
     });
-    expect(test.vm.saveItem({ name: " ", category: "bathroom", status: "low", quantity: "" })).toBe(
-      uk.chemicals.nameRequired,
-    );
+    expect(
+      test.vm.saveItem({
+        name: " ",
+        category: "bathroom",
+        status: "low",
+        priority: "necessary",
+        quantity: "",
+      }),
+    ).toBe(uk.chemicals.nameRequired);
     expect(test.vm.getSnapshot().editor).not.toBeNull();
     expect(
-      test.vm.saveItem({ name: "  Нове мило  ", category: "kitchen", status: "low", quantity: "" }),
+      test.vm.saveItem({
+        name: "  Нове мило  ",
+        category: "kitchen",
+        status: "low",
+        priority: "necessary",
+        quantity: "",
+      }),
     ).toBeNull();
     expect(test.updateItem).toHaveBeenCalledWith(
       "h1",
@@ -67,7 +79,13 @@ describe("ChemicalsListViewModel", (): void => {
     expect(test.vm.getSnapshot().rows[0]?.quantityLabel).toBe("2,5");
     test.vm.openItem("i1");
     expect(
-      test.vm.saveItem({ name: "Порошок", category: "laundry", status: "low", quantity: "0,5" }),
+      test.vm.saveItem({
+        name: "Порошок",
+        category: "laundry",
+        status: "low",
+        priority: "necessary",
+        quantity: "0,5",
+      }),
     ).toBeNull();
     expect(test.updateItem).toHaveBeenCalledWith("h1", "i1", { quantity: 0.5 }, "u1");
   });

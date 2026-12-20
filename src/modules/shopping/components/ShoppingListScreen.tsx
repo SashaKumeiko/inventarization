@@ -7,7 +7,7 @@ import { SettingsOption } from "../../../shared/ui/SettingsOption.tsx";
 import { Spinner } from "../../../shared/ui/Spinner.tsx";
 import screen from "../../../shared/ui/standaloneScreen.module.css";
 import { TableSettings } from "../../../shared/ui/TableSettings.tsx";
-import { useLongPressTooltip } from "../../../shared/ui/useLongPressTooltip.ts";
+import { useLongPressTooltip } from "../../../shared/hooks/useLongPressTooltip.ts";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { ShoppingListViewModel } from "../viewmodels/ShoppingListViewModel.ts";
 import styles from "./ShoppingListScreen.module.css";
@@ -151,6 +151,7 @@ export function ShoppingListScreen(): React.JSX.Element {
           rows={view.rows}
           onSort={vm.sortBy}
           onOpenItem={vm.openItem}
+          onTogglePriority={vm.togglePriority}
           onToggleCart={vm.toggleCart}
           onSaveQuantity={vm.saveQuantity}
         />

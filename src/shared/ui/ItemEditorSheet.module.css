@@ -8,10 +8,24 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
 }
 
-.field input,
-.field select {
+/* Кількість — вузьке поле під кілька цифр, решту рядка займає категорія. */
+.categoryRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  gap: var(--space-2);
+}
+
+/* Потреба й статус — порівну. */
+.statusRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.field input {
   width: 100%;
   min-height: var(--touch-target-min);
   padding: var(--space-2);
@@ -22,6 +36,19 @@
   font-size: 16px;
 }
 
+/* «Зберегти» займає весь рядок, поруч — квадратна кнопка видалення з іконкою кошика. */
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.save {
+  flex: 1;
+}
+
 .delete {
+  flex-shrink: 0;
+  min-width: var(--touch-target-min);
+  padding: 0;
   color: var(--color-status-urgent-text);
 }

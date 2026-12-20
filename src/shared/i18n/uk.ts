@@ -96,6 +96,7 @@ export const uk = {
     quantityInvalid: "Введіть невід’ємне число або залиште поле порожнім.",
     save: "Зберегти",
     cancel: "Скасувати",
+    close: "Закрити",
     delete: "Видалити",
     deleteQuestion: "Видалити цю позицію назавжди?",
     confirmDelete: "Так, видалити",

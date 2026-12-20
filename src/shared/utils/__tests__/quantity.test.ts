@@ -15,7 +15,13 @@ describe("Кількість", (): void => {
   });
 
   it("обнуляє задану кількість при переході в «Немає»", (): void => {
-    const item = { name: "Мило", category: "bathroom", status: "low", quantity: 2.5 } as const;
+    const item = {
+      name: "Мило",
+      category: "bathroom",
+      status: "low",
+      priority: "necessary",
+      quantity: 2.5,
+    } as const;
     expect(changedItemFields(item, { ...item, status: "urgent", quantity: 5 })).toEqual({
       status: "urgent",
       quantity: 0,
