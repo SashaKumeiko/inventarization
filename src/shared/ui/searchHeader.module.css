@@ -1,0 +1,12 @@
+/*
+ * Шапка екрана з пошуком (HeaderSearch): екран ставить `data-searching="true"`, поки поле
+ * розгорнуте, і тоді шапка липне під шапкою застосунку — поле й лічильник видно, коли список
+ * прокручується до збігу. z-index 6 — над закріпленими клітинками й стрілками таблиці (до 5),
+ * під шапкою й нижньою панеллю застосунку (10).
+ */
+.header[data-searching="true"] {
+  position: sticky;
+  top: calc(var(--header-height) + env(safe-area-inset-top));
+  z-index: 6;
+  background: var(--color-bg);
+}

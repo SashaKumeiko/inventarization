@@ -198,3 +198,22 @@
 .table tbody th {
   text-align: center;
 }
+
+/*
+ * Збіги пошуку (REQ-UX-09) — не лише кольором: інші збіги обведено пунктиром, поточний —
+ * суцільною товстішою рамкою з фоном на весь рядок і жирною назвою.
+ */
+.table tr[data-match="other"] > th {
+  outline: 1px dashed var(--color-accent);
+  outline-offset: -3px;
+}
+
+.table tr[data-match="current"] > * {
+  background: var(--color-accent-soft);
+}
+
+.table tr[data-match="current"] > th {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  font-weight: var(--font-weight-semibold);
+}

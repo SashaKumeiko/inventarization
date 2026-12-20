@@ -21,36 +21,18 @@
   gap: var(--space-4);
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: var(--touch-target-min);
-}
-
 .title {
   margin: 0;
   font-size: 1.125rem;
 }
 
-/* Хрестик у правому верхньому куті: зона дотику 44×44, сам значок притиснутий до краю. */
-.close {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  min-width: var(--touch-target-min);
-  min-height: var(--touch-target-min);
-  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.close:active {
-  background: var(--color-pressed);
+/* Невидимий заголовок: назва діалогу для читача екрана. */
+.hiddenTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

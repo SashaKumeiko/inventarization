@@ -17,6 +17,8 @@ import type { Priority } from "../../types/priority.ts";
 import type { SortColumn } from "../../../shared/types/tableSort.ts";
 import { nextStatus } from "../../../shared/utils/nextStatus.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
+import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
+import type { ListSearchActions } from "../../../shared/types/listSearch.ts";
 import type { InventoryStore } from "../stores/InventoryStore.ts";
 import type {
   InventoryColumnSettings,
@@ -85,6 +87,10 @@ export class InventoryListViewModel<
   private readonly frozenOrder: StoreApi<FrozenOrder>;
   private readonly selection: StoreApi<{ id: string | null; original: ItemEditorValues | null }>;
   private readonly addFeedback: StoreApi<AddFeedback>;
+  /** Пошук за назвою в шапці: прокручує до збігу серед рядків у порядку таблиці. */
+  private readonly listSearch: ListSearch;
+  /** Дії пошуку для компонента. */
+  readonly search: ListSearchActions;
 
   constructor(
     store: Pick<
@@ -104,6 +110,9 @@ export class InventoryListViewModel<
       }),
     );
     const addFeedback = createStore<AddFeedback>()((): AddFeedback => initialAddFeedback);
+    const search = new ListSearch(
+      (): InventoryListView<Category>["rows"] => this.getSnapshot().rows,
+    );
     super([
       store.state,
       settingsStore.state,
@@ -112,7 +121,10 @@ export class InventoryListViewModel<
       frozenOrder,
       selection,
       addFeedback,
+      search.state,
     ]);
+    this.listSearch = search;
+    this.search = search.actions;
     this.selection = selection;
     this.addFeedback = addFeedback;
     this.store = store;
@@ -142,6 +154,8 @@ export class InventoryListViewModel<
     const offline = !online && (awaitingServer || loadFailed);
     const addFeedback = this.addFeedback.getState();
     const selected = items.find((item): boolean => item.id === this.selection.getState().id);
+    const rows = ordered.map((item): InventoryListView<Category>["rows"][number] => this.row(item));
+    const content = this.content(items.length > 0, failed, offline, loading);
     return {
       texts: this.config.texts,
       editor: selected ? createItemEditorView(selected, this.categoryOptions()) : null,
@@ -157,8 +171,9 @@ export class InventoryListViewModel<
         value,
         label: uk.priority[value],
       })),
-      rows: ordered.map((item): InventoryListView<Category>["rows"][number] => this.row(item)),
-      content: this.content(items.length > 0, failed, offline, loading),
+      rows,
+      content,
+      search: content === "table" ? this.listSearch.view(rows) : null,
       loadError: failed ? this.config.texts.loadFailed : null,
       adding: addFeedback.status === "adding",
       addSuccess: this.addSuccess(addFeedback),

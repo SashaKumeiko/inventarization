@@ -4,6 +4,7 @@ import type { TagTone } from "../../types/badgeTone.ts";
 import type { Status } from "../../types/status.ts";
 import type { Priority } from "../../types/priority.ts";
 import type { SortColumn, SortDirection } from "../../types/tableSort.ts";
+import type { ListSearchView } from "../../types/listSearch.ts";
 
 export interface InventoryListItem<Category extends string> {
   priority: Priority;
@@ -90,6 +91,8 @@ export interface InventoryListView<Category extends string> {
   priorities: readonly { value: Priority; label: string }[];
   rows: readonly InventoryRow[];
   content: "table" | "loading" | "offline" | "empty" | null;
+  /** Пошук у шапці; `null` — таблиці немає, шукати нема де. */
+  search: ListSearchView | null;
   loadError: string | null;
   adding: boolean;
   addSuccess: string | null;

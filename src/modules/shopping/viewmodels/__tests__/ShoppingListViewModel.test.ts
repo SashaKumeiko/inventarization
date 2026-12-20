@@ -5,7 +5,7 @@ import { Column } from "../../../../shared/consts/tableSort.ts";
 import type { RouterNavigation } from "../../../../shared/types/router.ts";
 import { createTestShoppingStore, itemDocument } from "../../stores/__tests__/fakeShoppingApi.ts";
 import { ShoppingListSettingsStore } from "../../stores/ShoppingListSettingsStore.ts";
-import { ShoppingListViewModel } from "../ShoppingListViewModel.ts";
+import { ShoppingListViewModel, type ShoppingListView } from "../ShoppingListViewModel.ts";
 
 describe("ShoppingListViewModel", (): void => {
   let test: ReturnType<typeof createTestShoppingStore>;
@@ -13,6 +13,7 @@ describe("ShoppingListViewModel", (): void => {
   let navigate: Mock<RouterNavigation["navigate"]>;
   let vm: ShoppingListViewModel;
   const names = (): string[] => vm.getSnapshot().rows.map((row): string => row.name);
+  const search = (): ShoppingListView["search"] => vm.getSnapshot().search;
 
   beforeEach((): void => {
     vi.useFakeTimers();
@@ -293,6 +294,14 @@ describe("ShoppingListViewModel", (): void => {
       test.notify({});
       expect(vm.getSnapshot().cartCount).toBe(0);
     });
+    it("лоадер «Завершити покупки» — поки сервер не підтвердив і лише з мережею", (): void => {
+      test.notify({ i1: { ...itemDocument, inCart: true } });
+      test.finishShopping.mockReturnValueOnce(new Promise<void>((): void => {}));
+      vm.finishShopping();
+      expect(vm.getSnapshot().finishing).toBe(true);
+      connectivity.setState({ online: false });
+      expect(vm.getSnapshot().finishing).toBe(false);
+    });
     it("лоадер, поки сервер не відповів; без мережі — пояснення", (): void => {
       test.notify({}, true);
       expect(vm.getSnapshot().content).toBe("loading");
@@ -321,6 +330,44 @@ describe("ShoppingListViewModel", (): void => {
       test.notify({ i1: itemDocument });
 
       expect(vm.getSnapshot().content).toBe("table");
+    });
+  });
+
+  describe("пошук за назвою", (): void => {
+    beforeEach((): void => {
+      test.notify({
+        i1: { ...itemDocument, name: "Порошок", priority: "necessary" },
+        i2: { ...itemDocument, name: "Хліб", module: "groceries", category: "bread" },
+        i3: { ...itemDocument, name: "Порошок дитячий", priority: "desirable" },
+        i4: { ...itemDocument, name: "Гель-порошок", priority: "necessary" },
+      });
+    });
+
+    it("рахує збіги лише серед видимих рядків у порядку таблиці", (): void => {
+      vm.search.open();
+      vm.search.change("порошок");
+      // За статусом, далі за назвою: «Гель-порошок», «Порошок», «Порошок дитячий».
+      expect(search()).toMatchObject({
+        expanded: true,
+        matchIds: ["i4", "i1", "i3"],
+        currentId: "i4",
+        counter: "1 з 3",
+      });
+      vm.toggleOnlyNecessary();
+      expect(search()).toMatchObject({ matchIds: ["i4", "i1"], counter: "1 з 2" });
+    });
+
+    it("без таблиці пошуку немає", (): void => {
+      test.notify({});
+      expect(search()).toBeNull();
+    });
+
+    it("поточний збіг лишається тим самим рядком, поки видимий", (): void => {
+      vm.search.change("порошок");
+      vm.search.next();
+      expect(search()?.currentId).toBe("i1");
+      vm.toggleOnlyNecessary();
+      expect(search()).toMatchObject({ currentId: "i1", counter: "2 з 2" });
     });
   });
 });

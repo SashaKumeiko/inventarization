@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { uk } from "../i18n/uk.ts";
 import type { ItemEditorInput } from "../types/itemChanges.ts";
 import type { ItemEditorView } from "../types/itemEditor.ts";
+import { hasInputChanges } from "../utils/hasInputChanges.ts";
 import { Button } from "./Button.tsx";
+import { CloseButton } from "./CloseButton.tsx";
 import { FormFeedback } from "./FormFeedback.tsx";
 import { ItemFields } from "./ItemFields.tsx";
 import field from "./field.module.css";
@@ -24,13 +26,14 @@ export function ItemEditorSheet({
   onClose,
 }: ItemEditorSheetProps): React.JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [values, setValues] = useState<ItemEditorInput>({
+  const [initial] = useState<ItemEditorInput>({
     name: view.name,
     category: view.category,
     status: view.status,
     priority: view.priority,
     quantity: view.quantity === null ? "" : String(view.quantity).replace(".", ","),
   });
+  const [values, setValues] = useState<ItemEditorInput>(initial);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -39,7 +42,7 @@ export function ItemEditorSheet({
   }, []);
 
   return (
-    <Sheet ref={dialog} title={uk.itemEditor.title} closeLabel={uk.sheet.close} onClose={onClose}>
+    <Sheet ref={dialog} title={uk.itemEditor.title} hideTitle onClose={onClose}>
       {confirming ? (
         <div className={styles.form}>
           <p>{uk.itemEditor.deleteQuestion}</p>
@@ -56,6 +59,25 @@ export function ItemEditorSheet({
             setError(onSave(values));
           }}
         >
+          <div className={styles.actions}>
+            <Button
+              type="submit"
+              className={styles.save}
+              disabled={!hasInputChanges(initial, values)}
+            >
+              {uk.itemEditor.save}
+            </Button>
+            <Button
+              variant="secondary"
+              className={styles.delete}
+              aria-label={uk.itemEditor.delete}
+              onClick={(): void => setConfirming(true)}
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
+            <CloseButton label={uk.sheet.close} onClick={onClose} />
+          </div>
+          <FormFeedback error={error} />
           <label className={field.label}>
             {uk.itemTable.nameLabel}
             <input
@@ -72,20 +94,6 @@ export function ItemEditorSheet({
             statuses={view.statuses}
             onChange={(changes): void => setValues({ ...values, ...changes })}
           />
-          <FormFeedback error={error} />
-          <div className={styles.actions}>
-            <Button type="submit" className={styles.save}>
-              {uk.itemEditor.save}
-            </Button>
-            <Button
-              variant="secondary"
-              className={styles.delete}
-              aria-label={uk.itemEditor.delete}
-              onClick={(): void => setConfirming(true)}
-            >
-              <Trash2 aria-hidden="true" />
-            </Button>
-          </div>
         </form>
       )}
     </Sheet>

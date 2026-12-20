@@ -19,6 +19,8 @@ import type { Status } from "../../../shared/types/status.ts";
 import type { Priority } from "../../../shared/types/priority.ts";
 import type { SortColumn } from "../../../shared/types/tableSort.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
+import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
+import type { ListSearchActions, ListSearchView } from "../../../shared/types/listSearch.ts";
 import type { ShoppingListSettingsStore } from "../stores/ShoppingListSettingsStore.ts";
 import type { ShoppingStore } from "../stores/ShoppingStore.ts";
 import type { ShoppingListSettings } from "../types/listSettings.ts";
@@ -49,7 +51,11 @@ export interface ShoppingListView {
   rows: readonly ShoppingRow[];
   /** Що стоїть на місці таблиці; `null` — нічого, бо є лише помилка завантаження. */
   content: "table" | "loading" | "offline" | "empty" | "filtered" | null;
+  /** Пошук у шапці серед видимих рядків; `null` — таблиці немає. */
+  search: ListSearchView | null;
   loadError: string | null;
+  /** Лоадер у кнопці «Завершити покупки»: лише з мережею — офлайн відповіді сервера не буде. */
+  finishing: boolean;
   finishError: string | null;
   editError: string | null;
   editor: ItemEditorView | null;
@@ -85,6 +91,10 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   /** Адреса екрана хімії: модуль не імпортує `app/` і модуль `chemicals`. */
   private readonly chemicalsPath: string;
   private readonly selection: StoreApi<{ id: string | null; original: ItemEditorValues | null }>;
+  /** Пошук за назвою в шапці: прокручує до збігу серед видимих рядків у порядку таблиці. */
+  private readonly listSearch: ListSearch;
+  /** Дії пошуку для компонента. */
+  readonly search: ListSearchActions;
 
   constructor(
     store: ShoppingStore,
@@ -99,7 +109,10 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
         original: null,
       }),
     );
-    super([store.state, settingsStore.state, connectivity, selection]);
+    const search = new ListSearch((): readonly ShoppingRow[] => this.getSnapshot().rows);
+    super([store.state, settingsStore.state, connectivity, selection, search.state]);
+    this.listSearch = search;
+    this.search = search.actions;
     this.selection = selection;
     this.store = store;
     this.settingsStore = settingsStore;
@@ -109,7 +122,7 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   }
 
   protected createView(): ShoppingListView {
-    const { items, loading, awaitingServer, loadFailed, finishFailed, editFailed } =
+    const { items, loading, awaitingServer, loadFailed, finishing, finishFailed, editFailed } =
       this.store.state.getState();
     const settings = this.activeSettings();
     const visibleItems = this.visibleItems(items, settings.onlyNecessary);
@@ -120,13 +133,17 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     const { online } = this.connectivity.getState();
     const failed = loadFailed && online;
     const offline = !online && (awaitingServer || loadFailed);
+    const rows = this.rows(visibleItems, settings);
+    const content = this.content(items.length, visibleItems.length, failed, offline, loading);
     return {
       texts: { ...uk.shopping, ...uk.itemTable },
       editor: selected ? createItemEditorView(selected, this.categoryOptions(selected)) : null,
       editError: editFailed ? uk.itemEditor.failed : null,
-      rows: this.rows(visibleItems, settings),
-      content: this.content(items.length, visibleItems.length, failed, offline, loading),
+      rows,
+      content,
+      search: content === "table" ? this.listSearch.view(rows) : null,
       loadError: failed ? uk.shopping.loadFailed : null,
+      finishing: finishing && online,
       finishError: finishFailed ? uk.shopping.finishFailed : null,
       cartCount,
       allMarked,

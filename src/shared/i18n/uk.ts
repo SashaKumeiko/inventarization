@@ -115,6 +115,16 @@ export const uk = {
     settingsColumns: "Стовпці",
     settingsDone: "Готово",
   },
+  search: {
+    open: "Пошук",
+    field: "Пошук за назвою",
+    placeholder: "Назва позиції",
+    clear: "Закрити пошук",
+    previous: "Попередній збіг",
+    next: "Наступний збіг",
+    noMatches: "Нічого не знайдено",
+    counter: (current: number, total: number): string => `${current} з ${total}`,
+  },
   chemicals: {
     title: "Побутова хімія",
     documentTitle: "Побутова хімія · Домашні запаси",

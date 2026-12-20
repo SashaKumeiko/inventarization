@@ -1,40 +1,11 @@
 .screen {
+  /* Висота шапки (InventoryListHeader): під нею липнуть відмови, поки шапка липне з пошуком. */
+  --list-header-height: 3.125rem;
+
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-4);
-}
-
-/* Висота — на два рядки назви: навіть якщо вона перенесеться через кнопку «Сортувати»,
-   таблиця не зсунеться. */
-.header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 3.125rem;
-}
-
-/* Менша за звичайну: на 360px поруч стоять «Сортувати», «+» і шестерня. */
-.title {
-  flex: 1;
-  font-size: 1.25rem;
-}
-
-.sort {
-  flex-shrink: 0;
-  gap: var(--space-1);
-  padding: var(--space-2);
-  font-size: var(--font-size-small);
-}
-
-.iconButton {
-  flex-shrink: 0;
-  padding: var(--space-2);
-}
-
-.sortIcon {
-  width: 16px;
-  height: 16px;
 }
 
 /* Лоадер, порожній стан, пояснення без мережі чи помилка на місці таблиці. */
@@ -52,7 +23,8 @@
   margin: 0;
 }
 
-/* Липне під шапкою: відмову видно й тоді, коли список прокручено. */
+/* Липне під шапкою: відмову видно й тоді, коли список прокручено. Поки розгорнуто пошук,
+   липне й шапка екрана — тоді відмова стає під нею, а не під неї. */
 .alert {
   position: sticky;
   top: calc(var(--header-height) + env(safe-area-inset-top));
@@ -61,4 +33,8 @@
   border-radius: var(--radius-sm);
   background: var(--color-status-urgent-bg);
   color: var(--color-status-urgent-text);
+}
+
+.screen:has(> [data-searching="true"]) .alert {
+  top: calc(var(--header-height) + env(safe-area-inset-top) + var(--list-header-height));
 }

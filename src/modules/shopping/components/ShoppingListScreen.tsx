@@ -1,95 +1,37 @@
-import { CheckCheck } from "lucide-react";
 import { uk } from "../../../shared/i18n/uk.ts";
 import { ItemEditorSheet } from "../../../shared/ui/ItemEditorSheet.tsx";
 import { Button } from "../../../shared/ui/Button.tsx";
 import { ItemTable } from "../../../shared/ui/ItemTable.tsx";
-import { SettingsOption } from "../../../shared/ui/SettingsOption.tsx";
 import { Spinner } from "../../../shared/ui/Spinner.tsx";
-import screen from "../../../shared/ui/standaloneScreen.module.css";
-import { TableSettings } from "../../../shared/ui/TableSettings.tsx";
-import { useLongPressTooltip } from "../../../shared/hooks/useLongPressTooltip.ts";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { ShoppingListViewModel } from "../viewmodels/ShoppingListViewModel.ts";
+import { ShoppingListHeader } from "./ShoppingListHeader.tsx";
 import styles from "./ShoppingListScreen.module.css";
 
 /** Екран «Список покупок»: що треба купити з усіх модулів. Стартовий екран у MVP. */
 export function ShoppingListScreen(): React.JSX.Element {
   const [view, vm] = useViewModel(ShoppingListViewModel);
   const { texts } = view;
-  const { tooltipId, open, hide, consumeLongPress, triggerProps } = useLongPressTooltip();
 
   return (
     <section className={styles.screen}>
       <title>{texts.documentTitle}</title>
-      <header className={styles.header}>
-        <h1 className={`${screen.title} ${styles.title}`}>{texts.title}</h1>
-        {view.content === "table" && (
-          <span className={styles.markAllWrapper}>
-            <Button
-              variant="secondary"
-              className={styles.markAll}
-              data-active={view.allMarked}
-              aria-label={view.markAllLabel}
-              aria-pressed={view.allMarked}
-              aria-describedby={tooltipId}
-              {...triggerProps}
-              onClick={(event): void => {
-                if (consumeLongPress()) {
-                  event.preventDefault();
-                  return;
-                }
-                hide();
-                vm.markAll();
-              }}
-            >
-              <CheckCheck aria-hidden="true" />
-            </Button>
-            <span id={tooltipId} role="tooltip" className={styles.tooltip} data-open={open}>
-              {view.markAllLabel}
-            </span>
-          </span>
-        )}
-        <TableSettings
-          openLabel={texts.settingsOpen}
-          title={texts.settingsTitle}
-          columnsLabel={texts.settingsColumns}
-          doneLabel={texts.settingsDone}
-          filters={
-            <SettingsOption
-              label={uk.priority.onlyNecessary}
-              checked={view.settings.onlyNecessary}
-              onChange={vm.toggleOnlyNecessary}
-            />
-          }
-        >
-          <SettingsOption label={texts.nameLabel} checked disabled />
-          <SettingsOption
-            label={texts.moduleLabel}
-            checked={view.settings.showModule}
-            onChange={vm.toggleModuleColumn}
-          />
-          <SettingsOption
-            label={uk.priority.label}
-            checked={view.settings.showPriority}
-            onChange={vm.togglePriorityColumn}
-          />
-          <SettingsOption
-            label={uk.itemTable.quantityLabel}
-            checked={view.settings.showQuantity}
-            onChange={vm.toggleQuantityColumn}
-          />
-          <SettingsOption
-            label={texts.statusLabel}
-            checked={view.settings.showStatus}
-            onChange={vm.toggleStatusColumn}
-          />
-          <SettingsOption
-            label={texts.categoryLabel}
-            checked={view.settings.showCategory}
-            onChange={vm.toggleCategoryColumn}
-          />
-        </TableSettings>
-      </header>
+      <ShoppingListHeader
+        texts={texts}
+        search={view.search}
+        showMarkAll={view.content === "table"}
+        allMarked={view.allMarked}
+        markAllLabel={view.markAllLabel}
+        settings={view.settings}
+        searchActions={vm.search}
+        onMarkAll={vm.markAll}
+        onToggleOnlyNecessary={vm.toggleOnlyNecessary}
+        onToggleModule={vm.toggleModuleColumn}
+        onTogglePriority={vm.togglePriorityColumn}
+        onToggleQuantity={vm.toggleQuantityColumn}
+        onToggleStatus={vm.toggleStatusColumn}
+        onToggleCategory={vm.toggleCategoryColumn}
+      />
       {view.loadError && (
         <div className={styles.message} role="alert">
           <p>{view.loadError}</p>
@@ -149,6 +91,7 @@ export function ShoppingListScreen(): React.JSX.Element {
           sortBy={view.settings.sortBy}
           sortDirection={view.settings.sortDirection}
           rows={view.rows}
+          search={view.search}
           onSort={vm.sortBy}
           onOpenItem={vm.openItem}
           onTogglePriority={vm.togglePriority}
@@ -156,7 +99,7 @@ export function ShoppingListScreen(): React.JSX.Element {
           onSaveQuantity={vm.saveQuantity}
         />
       )}
-      <Button disabled={view.cartCount === 0} onClick={vm.finishShopping}>
+      <Button disabled={view.cartCount === 0} loading={view.finishing} onClick={vm.finishShopping}>
         {texts.finish(view.cartCount)}
       </Button>
     </section>

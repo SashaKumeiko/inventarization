@@ -6,6 +6,7 @@ import type { Priority } from "../types/priority.ts";
 import type { ModuleId } from "../types/module.ts";
 import { uk } from "../i18n/uk.ts";
 import type { SortColumn, SortDirection } from "../types/tableSort.ts";
+import type { ListSearchView } from "../types/listSearch.ts";
 import { Badge } from "./Badge.tsx";
 import { StatusBadge } from "./StatusBadge.tsx";
 import styles from "./ItemTable.module.css";
@@ -48,6 +49,8 @@ interface ItemTableProps {
     inCart?: boolean;
     cartToggleLabel?: string;
   }[];
+  /** Збіги пошуку (REQ-UX-09): рядки підсвічено, поточний — сильніше. */
+  search?: Pick<ListSearchView, "matchIds" | "currentId"> | null;
   onSort: (column: SortColumn) => void;
   onOpenItem?: (id: string) => void;
   /** Без обробника плашка статусу — лише показ. */
@@ -57,7 +60,10 @@ interface ItemTableProps {
   onSaveQuantity?: (id: string, value: string) => string | null;
 }
 
-/** Таблиця позицій у порядку `rows`: назва і, за потреби, статус і категорія (REQ-CHEM-07). */
+/**
+ * Таблиця позицій у порядку `rows`: назва і, за потреби, статус і категорія (REQ-CHEM-07).
+ * Рядок має `data-row-id`: за ним пошук у шапці прокручує список до збігу (useScrollToRow).
+ */
 export function ItemTable({
   label,
   nameLabel,
@@ -74,6 +80,7 @@ export function ItemTable({
   sortBy,
   sortDirection,
   rows,
+  search = null,
   onSort,
   onOpenItem,
   onToggleStatus,
@@ -195,7 +202,18 @@ export function ItemTable({
                 />
               );
               return (
-                <tr key={row.id}>
+                <tr
+                  key={row.id}
+                  data-row-id={row.id}
+                  data-match={
+                    row.id === search?.currentId
+                      ? "current"
+                      : search?.matchIds.includes(row.id) === true
+                        ? "other"
+                        : undefined
+                  }
+                  aria-current={row.id === search?.currentId ? "true" : undefined}
+                >
                   {onToggleCart && (
                     <td className={styles.cartCell}>
                       <label className={styles.cartTarget}>

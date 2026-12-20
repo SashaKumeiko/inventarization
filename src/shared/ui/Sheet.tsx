@@ -1,4 +1,3 @@
-import { X } from "lucide-react";
 import { useId, type ReactNode, type RefObject } from "react";
 import styles from "./Sheet.module.css";
 
@@ -8,8 +7,11 @@ interface SheetProps {
   title: string;
   children: ReactNode;
   onClose?: () => void;
-  /** Підпис хрестика в правому верхньому куті; без нього хрестика немає. */
-  closeLabel?: string;
+  /**
+   * Заголовок лише для читача екрана: панель зрозуміла з вмісту, а верхній рядок із кнопками
+   * й хрестиком (`CloseButton`) малює сама форма.
+   */
+  hideTitle?: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ export function Sheet({
   title,
   children,
   onClose,
-  closeLabel,
+  hideTitle = false,
 }: SheetProps): React.JSX.Element {
   const titleId = useId();
 
@@ -34,21 +36,9 @@ export function Sheet({
       closedby="any"
     >
       <div className={styles.content}>
-        <div className={styles.header}>
-          <h2 id={titleId} className={styles.title}>
-            {title}
-          </h2>
-          {closeLabel && (
-            <button
-              type="button"
-              className={styles.close}
-              aria-label={closeLabel}
-              onClick={(): void => ref.current?.close()}
-            >
-              <X aria-hidden="true" />
-            </button>
-          )}
-        </div>
+        <h2 id={titleId} className={hideTitle ? styles.hiddenTitle : styles.title}>
+          {title}
+        </h2>
         {children}
       </div>
     </dialog>

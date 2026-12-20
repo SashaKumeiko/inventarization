@@ -1,0 +1,32 @@
+/* Висота — на два рядки назви (`--list-header-height` задає екран): навіть якщо назва
+   перенесеться через кнопку «Сортувати», таблиця не зсунеться. */
+.header {
+  composes: header from "../../ui/searchHeader.module.css";
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--list-header-height);
+}
+
+/* Менша за звичайну: на 360px поруч стоять «Сортувати», «+», шестерня й пошук. */
+.title {
+  flex: 1;
+  font-size: 1.25rem;
+}
+
+.sort {
+  flex-shrink: 0;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  font-size: var(--font-size-small);
+}
+
+.iconButton {
+  flex-shrink: 0;
+  padding: var(--space-2);
+}
+
+.sortIcon {
+  width: 16px;
+  height: 16px;
+}

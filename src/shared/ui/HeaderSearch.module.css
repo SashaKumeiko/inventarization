@@ -1,0 +1,70 @@
+.search {
+  --icon-size: 20px;
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.field {
+  --field-padding-start: calc(var(--space-2) + var(--icon-size) + var(--space-2));
+
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-2);
+  width: var(--icon-size);
+  height: var(--icon-size);
+  color: var(--color-text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Рамка — як у полів форм; зліва місце під іконку (`--field-padding-start` на `.field`). */
+.input {
+  composes: control from "./field.module.css";
+  width: 100%;
+  appearance: none;
+}
+
+/* Власний хрестик справа замість вбудованого в type="search". */
+.input::-webkit-search-cancel-button,
+.input::-webkit-search-decoration {
+  appearance: none;
+}
+
+.counter {
+  flex-shrink: 0;
+  padding-inline: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+/* Кнопка-іконка: розгорнути пошук, ↑↓, хрестик. */
+.button {
+  flex-shrink: 0;
+  padding: var(--space-2);
+}
+
+/* Під полем, поверх таблиці: список не зсувається. */
+.noMatches {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}

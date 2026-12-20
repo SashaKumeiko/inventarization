@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { ViewModelContainerContext } from "../../../../shared/viewmodel/ViewModelContainer.ts";
 import {
@@ -17,11 +17,16 @@ function close(this: HTMLDialogElement): void {
   this.open = false;
 }
 
-/** «Закрити» внизу форми додавання: хрестик у шапці панелі має той самий підпис. */
+/** «Закрити» внизу форми додавання: хрестик у верхньому рядку має той самий підпис і йде першим. */
 function closeButton(panel: HTMLElement): HTMLElement {
-  const form = within(panel).getByRole("button", { name: uk.chemicals.add }).closest("form");
-  if (!form) throw new Error("Форму додавання не знайдено");
-  return within(form).getByRole("button", { name: uk.sheet.close });
+  const button = within(panel).getAllByRole("button", { name: uk.sheet.close }).at(-1);
+  if (!button) throw new Error("Кнопку «Закрити» не знайдено");
+  return button;
+}
+
+/** Рядок таблиці за назвою позиції. */
+function row(name: string): HTMLElement | null {
+  return screen.getByRole("rowheader", { name }).closest("tr");
 }
 
 function renderScreen(): ReturnType<typeof createTestChemicalsList> {
@@ -42,6 +47,7 @@ describe("ChemicalsListScreen", (): void => {
 
   afterEach((): void => {
     localStorage.clear();
+    vi.restoreAllMocks();
   });
 
   it("редагує кількість у таблиці та показує помилку для некоректного значення", (): void => {
@@ -102,9 +108,10 @@ describe("ChemicalsListScreen", (): void => {
     });
 
     await waitFor((): void => {
-      expect(submit.disabled).toBe(false);
+      expect(submit.getAttribute("aria-busy")).toBe("false");
       expect(name.value).toBe("");
     });
+    expect(submit.disabled).toBe(true);
     screen.getByText(uk.chemicals.addSucceeded("Мило"));
     expect(document.activeElement).toBe(name);
 
@@ -113,12 +120,21 @@ describe("ChemicalsListScreen", (): void => {
     expect(screen.queryByText(uk.chemicals.addSucceeded("Мило"))).toBeNull();
   });
 
-  it("хрестик у шапці закриває панель додавання", (): void => {
+  it("«Додати» неактивна без назви; хрестик у верхньому рядку закриває панель", (): void => {
     renderScreen();
     fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addOpen }));
     const panel = screen.getByRole("dialog", { name: uk.chemicals.addOpen });
+    const add = within(panel).getByRole<HTMLButtonElement>("button", { name: uk.chemicals.add });
+    expect(add.disabled).toBe(true);
+    fireEvent.change(within(panel).getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "  " },
+    });
+    expect(add.disabled).toBe(true);
+    fireEvent.change(within(panel).getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "Мило" },
+    });
+    expect(add.disabled).toBe(false);
     const [cross] = within(panel).getAllByRole("button", { name: uk.sheet.close });
-    expect(cross?.closest("form")).toBeNull();
 
     if (cross) fireEvent.click(cross);
     expect(panel).toHaveProperty("open", false);
@@ -170,9 +186,11 @@ describe("ChemicalsListScreen", (): void => {
       name: uk.itemTable.nameLabel,
     });
     expect(nextInput.value).toBe("");
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: uk.chemicals.add }).disabled).toBe(
-      false,
-    );
+    expect(
+      screen
+        .getByRole<HTMLButtonElement>("button", { name: uk.chemicals.add })
+        .getAttribute("aria-busy"),
+    ).toBe("false");
     expect(screen.queryByText(uk.chemicals.addSucceeded("Яблука"))).toBeNull();
   });
 
@@ -304,5 +322,34 @@ describe("ChemicalsListScreen", (): void => {
     const names = screen.getAllByRole("rowheader").map((cell): string | null => cell.textContent);
     expect(names).toEqual(["Порошок", "Мило"]);
     expect(screen.queryByRole("button", { name: uk.chemicals.sort })).toBeNull();
+  });
+
+  it("пошук: розгортається замість шапки, підсвічує збіг, хрестик згортає", (): void => {
+    vi.spyOn(window, "scrollBy").mockImplementation((): void => {});
+    const { notify } = renderScreen();
+    act((): void =>
+      notify({
+        i1: { ...itemDocument, name: "Порошок" },
+        i2: { ...itemDocument, name: "Мило" },
+      }),
+    );
+    const header = screen.getByRole("heading", { name: uk.chemicals.title }).closest("header");
+    expect(header?.dataset.searching).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: uk.search.open }));
+    const field = screen.getByRole("searchbox", { name: uk.search.field });
+    expect(document.activeElement).toBe(field);
+    expect(screen.queryByRole("heading", { name: uk.chemicals.title })).toBeNull();
+    expect(screen.queryByRole("button", { name: uk.chemicals.addOpen })).toBeNull();
+    expect(field.closest("header")?.dataset.searching).toBe("true");
+
+    fireEvent.change(field, { target: { value: "мил" } });
+    expect(row("Мило")?.dataset.match).toBe("current");
+    expect(row("Порошок")?.dataset.match).toBeUndefined();
+
+    fireEvent.click(screen.getByRole("button", { name: uk.search.clear }));
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.getByRole("heading", { name: uk.chemicals.title })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: uk.search.open }));
+    expect(document.querySelector("[data-match]")).toBeNull();
   });
 });

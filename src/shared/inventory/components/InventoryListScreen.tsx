@@ -1,18 +1,16 @@
 import type { ItemEditorInput } from "../../types/itemChanges.ts";
 import { uk } from "../../i18n/uk.ts";
 import { ItemEditorSheet } from "../../ui/ItemEditorSheet.tsx";
-import { ArrowUpDown, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "../../ui/Button.tsx";
+import type { ListSearchActions } from "../../types/listSearch.ts";
 import { ItemTable } from "../../ui/ItemTable.tsx";
-import { SettingsOption } from "../../ui/SettingsOption.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 import { Spinner } from "../../ui/Spinner.tsx";
-import screen from "../../ui/standaloneScreen.module.css";
-import { TableSettings } from "../../ui/TableSettings.tsx";
 import type { SortColumn } from "../../types/tableSort.ts";
 import type { InventoryListView } from "../types/list.ts";
 import { AddItemForm } from "./AddItemForm.tsx";
+import { InventoryListHeader } from "./InventoryListHeader.tsx";
 import styles from "./InventoryListScreen.module.css";
 
 interface InventoryListScreenProps<Category extends string> {
@@ -33,6 +31,7 @@ interface InventoryListScreenProps<Category extends string> {
     closeItem: () => void;
     saveItem: (values: ItemEditorInput) => string | null;
     deleteItem: () => void;
+    search: ListSearchActions;
   };
 }
 
@@ -57,54 +56,19 @@ export function InventoryListScreen<Category extends string>({
   return (
     <section className={styles.screen}>
       <title>{texts.documentTitle}</title>
-      <header className={styles.header}>
-        <h1 className={`${screen.title} ${styles.title}`}>{texts.title}</h1>
-        {view.canSort && (
-          <Button variant="secondary" className={styles.sort} onClick={actions.applySort}>
-            <ArrowUpDown className={styles.sortIcon} aria-hidden="true" />
-            {texts.sort}
-          </Button>
-        )}
-        <Button
-          variant="secondary"
-          className={styles.iconButton}
-          aria-label={texts.addOpen}
-          aria-haspopup="dialog"
-          onClick={openAdd}
-        >
-          <Plus aria-hidden="true" />
-        </Button>
-        <TableSettings
-          openLabel={texts.settingsOpen}
-          title={texts.settingsTitle}
-          columnsLabel={texts.settingsColumns}
-          doneLabel={texts.settingsDone}
-        >
-          <SettingsOption label={texts.nameLabel} checked disabled />
-          <SettingsOption label={texts.statusLabel} checked disabled />
-          <SettingsOption
-            label={uk.priority.label}
-            checked={view.settings.showPriority}
-            onChange={actions.togglePriorityColumn}
-          />
-          <SettingsOption
-            label={uk.itemTable.quantityLabel}
-            checked={view.settings.showQuantity}
-            onChange={actions.toggleQuantity}
-          />
-          <SettingsOption
-            label={texts.categoryLabel}
-            checked={view.settings.showCategory}
-            onChange={actions.toggleCategory}
-          />
-        </TableSettings>
-      </header>
-      <Sheet
-        ref={addRef}
-        title={texts.addOpen}
-        closeLabel={uk.sheet.close}
-        onClose={actions.clearAddFeedback}
-      >
+      <InventoryListHeader
+        texts={texts}
+        search={view.search}
+        canSort={view.canSort}
+        settings={view.settings}
+        searchActions={actions.search}
+        onSort={actions.applySort}
+        onOpenAdd={openAdd}
+        onTogglePriority={actions.togglePriorityColumn}
+        onToggleQuantity={actions.toggleQuantity}
+        onToggleCategory={actions.toggleCategory}
+      />
+      <Sheet ref={addRef} title={texts.addOpen} hideTitle onClose={actions.clearAddFeedback}>
         <AddItemForm
           key={addSession}
           texts={texts}
@@ -182,6 +146,7 @@ export function InventoryListScreen<Category extends string>({
           sortBy={view.settings.sortBy}
           sortDirection={view.settings.sortDirection}
           rows={view.rows}
+          search={view.search}
           onSort={actions.sortBy}
           onOpenItem={actions.openItem}
           onToggleStatus={actions.toggleStatus}

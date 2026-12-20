@@ -5,39 +5,6 @@
   padding: var(--space-4);
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.title {
-  flex: 1;
-  font-size: 1.25rem;
-}
-
-.markAllWrapper {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-.markAll {
-  padding: var(--space-2);
-  -webkit-touch-callout: none;
-}
-
-.markAll[data-active="true"] {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-
-.tooltip {
-  composes: label from "../../../shared/ui/tooltip.module.css";
-  top: calc(100% + var(--space-1));
-  right: 0;
-}
-
 /* Лоадер, порожній стан, пояснення без мережі чи помилка на місці таблиці. */
 .message {
   display: flex;

@@ -11,11 +11,15 @@
   min-width: 0;
 }
 
-/* Рамка поля. Місце під іконку праворуч задає змінна `--field-padding-end` на обгортці. */
+/*
+ * Рамка поля. Місце під іконку ліворуч чи праворуч задають змінні `--field-padding-start` і
+ * `--field-padding-end` на обгортці.
+ */
 .control {
   min-height: var(--touch-target-min);
   padding: var(--space-2);
   padding-right: var(--field-padding-end, var(--space-2));
+  padding-left: var(--field-padding-start, var(--space-2));
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);

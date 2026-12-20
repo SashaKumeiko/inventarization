@@ -56,7 +56,22 @@ describe("ShoppingStore", (): void => {
     test.finishShopping.mockRejectedValueOnce(new Error("rejected"));
     test.store.finishShopping();
     await vi.advanceTimersByTimeAsync(0);
-    expect(test.store.state.getState().finishFailed).toBe(true);
+    expect(test.store.state.getState()).toMatchObject({ finishing: false, finishFailed: true });
+  });
+
+  it("finishing — поки сервер не підтвердив пакет", async (): Promise<void> => {
+    test.notify({ i1: { ...itemDocument, inCart: true } });
+    let confirm: (() => void) | undefined;
+    test.finishShopping.mockReturnValueOnce(
+      new Promise<void>((resolve): void => {
+        confirm = resolve;
+      }),
+    );
+    test.store.finishShopping();
+    expect(test.store.state.getState().finishing).toBe(true);
+    confirm?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(test.store.state.getState()).toMatchObject({ finishing: false, finishFailed: false });
   });
 
   it("підписується на домогосподарство й показує позиції без пошкоджених", (): void => {

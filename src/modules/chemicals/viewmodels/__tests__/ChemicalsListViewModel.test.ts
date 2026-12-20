@@ -4,6 +4,7 @@ import { Column } from "../../../../shared/consts/tableSort.ts";
 import { PRIORITY_DESIRABLE, PRIORITY_NECESSARY } from "../../../../shared/consts/priority.ts";
 import type { ItemEditorInput } from "../../../../shared/types/itemChanges.ts";
 import type { ChemicalCategory } from "../../types/categories.ts";
+import type { ChemicalsListView } from "../ChemicalsListViewModel.ts";
 import { createTestChemicalsList, itemDocument } from "./testChemicalsList.ts";
 
 /** Поля форми додавання: статус «є», «необхідно», кількість порожня. */
@@ -14,6 +15,7 @@ function newItem(name: string, category: ChemicalCategory): ItemEditorInput<Chem
 describe("ChemicalsListViewModel", (): void => {
   let test: ReturnType<typeof createTestChemicalsList>;
   const names = (): string[] => test.vm.getSnapshot().rows.map((row): string => row.name);
+  const search = (): ChemicalsListView["search"] => test.vm.getSnapshot().search;
 
   beforeEach((): void => {
     vi.useFakeTimers();
@@ -582,6 +584,67 @@ describe("ChemicalsListViewModel", (): void => {
         adding: false,
         addSuccess: null,
         addError: uk.chemicals.addFailed("Мило"),
+      });
+    });
+  });
+
+  describe("пошук за назвою", (): void => {
+    beforeEach((): void => {
+      test.notify({
+        i1: { ...itemDocument, name: "Порошок для посуду" },
+        i2: { ...itemDocument, name: "Мило" },
+        i3: { ...itemDocument, name: "Пральний порошок" },
+        i4: { ...itemDocument, name: "Об’єднаний порошок" },
+      });
+    });
+
+    it("без таблиці пошуку немає, з таблицею — згорнутий і порожній", (): void => {
+      expect(search()).toEqual({
+        expanded: false,
+        query: "",
+        matchIds: [],
+        currentId: null,
+        counter: null,
+        noMatches: false,
+      });
+      test.notify({});
+      expect(search()).toBeNull();
+    });
+
+    it("збіги — серед рядків таблиці в її порядку", (): void => {
+      test.vm.search.open();
+      test.vm.search.change(" ПОРОШ ");
+      // За назвою: «Об’єднаний…», «Порошок для посуду», «Пральний…».
+      expect(search()).toMatchObject({
+        expanded: true,
+        matchIds: ["i4", "i1", "i3"],
+        currentId: "i4",
+        counter: "1 з 3",
+        noMatches: false,
+      });
+    });
+
+    it("поточний збіг лишається тим самим рядком, поки підходить", (): void => {
+      test.vm.search.change("порошок");
+      test.vm.search.next();
+      expect(search()?.currentId).toBe("i1");
+      test.notify({
+        i1: { ...itemDocument, name: "Порошок для посуду" },
+        i3: { ...itemDocument, name: "Пральний порошок" },
+        i4: { ...itemDocument, name: "Об’єднаний порошок" },
+        i5: { ...itemDocument, name: "Ароматний порошок" },
+      });
+      expect(search()).toMatchObject({ currentId: "i1", counter: "3 з 4" });
+      test.notify({ i3: { ...itemDocument, name: "Пральний порошок" } });
+      expect(search()).toMatchObject({ currentId: "i3", counter: null });
+    });
+
+    it("новий екран — порожній пошук", (): void => {
+      test.vm.search.open();
+      test.vm.search.change("мило");
+      expect(test.createViewModel().getSnapshot().search).toMatchObject({
+        expanded: false,
+        query: "",
       });
     });
   });

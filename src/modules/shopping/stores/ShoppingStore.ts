@@ -16,6 +16,8 @@ export interface ShoppingState {
   /** Офлайн-кеш порожній: чи є що купувати, знає лише сервер. */
   awaitingServer: boolean;
   loadFailed: boolean;
+  /** «Завершити покупки» записано локально, а сервер ще не підтвердив пакет. */
+  finishing: boolean;
   finishFailed: boolean;
   editFailed: boolean;
 }
@@ -25,6 +27,7 @@ const initialState: ShoppingState = {
   loading: true,
   awaitingServer: false,
   loadFailed: false,
+  finishing: false,
   finishFailed: false,
   editFailed: false,
 };
@@ -131,12 +134,16 @@ export class ShoppingStore {
     if (!member || purchases.length === 0) {
       return;
     }
-    this.#store.setState({ finishFailed: false });
-    this.api.finishShopping(member.householdId, purchases, member.uid).catch((): void => {
+    this.#store.setState({ finishing: true, finishFailed: false });
+    const done = (failed: boolean): void => {
       if (this.#member === member) {
-        this.#store.setState({ finishFailed: true });
+        this.#store.setState({ finishing: false, finishFailed: failed });
       }
-    });
+    };
+    this.api.finishShopping(member.householdId, purchases, member.uid).then(
+      (): void => done(false),
+      (): void => done(true),
+    );
   };
 
   readonly updateItem = (id: string, changes: ItemChanges): void => {
