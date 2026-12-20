@@ -1,91 +1,14 @@
 .form {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-.name,
-.select {
+.name {
   min-width: 0;
   min-height: var(--touch-target-min);
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
-}
-
-.selectField {
-  display: grid;
-}
-
-/* Власна стрілка замість браузерної: ту не можна ні посунути, ні повернути. */
-.select {
-  grid-area: 1 / 1;
-  appearance: none;
-  padding-right: calc(var(--space-4) + 20px + var(--space-2));
-}
-
-.chevron {
-  grid-area: 1 / 1;
-  place-self: center end;
-  width: 20px;
-  height: 20px;
-  margin-right: var(--space-4);
-  pointer-events: none;
-}
-
-/* Старіші браузери не знають :open — у них стрілка просто не повертається. */
-.select:open + .chevron {
-  rotate: 180deg;
-}
-
-.name,
-.submit,
-.feedback,
-.done {
-  grid-column: 1 / -1;
-}
-
-.feedback {
-  display: flex;
-  align-items: center;
-  height: calc(var(--font-size-small) * 1.25 + var(--space-2) * 2);
-}
-
-.feedbackEmpty,
-.success,
-.error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-small);
-  line-height: 1.25;
-}
-
-.feedbackText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.success {
-  background: var(--color-status-ok-bg);
-  color: var(--color-status-ok-text);
-}
-
-.successIcon {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-}
-
-.error {
-  background: var(--color-status-urgent-bg);
-  color: var(--color-status-urgent-text);
 }

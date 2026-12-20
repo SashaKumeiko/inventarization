@@ -10,6 +10,8 @@ describe("Кількість", (): void => {
     expect(parseQuantity("2.75")).toBe(2.75);
     expect(parseQuantity("-1")).toBeUndefined();
     expect(parseQuantity("abc")).toBeUndefined();
+    expect(parseQuantity("1000000000")).toBe(1_000_000_000);
+    expect(parseQuantity("1000000001")).toBeUndefined();
     expect(formatQuantity(0.5)).toBe("0,5");
     expect(formatQuantity(null)).toBe("—");
   });

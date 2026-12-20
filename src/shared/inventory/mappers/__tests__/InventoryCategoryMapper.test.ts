@@ -35,7 +35,14 @@ describe("InventoryCategoryMapper", (): void => {
 
   it("готує нову позицію з модулем і початковим статусом", (): void => {
     expect(
-      mapper.toDto({ name: "Вітамін D", category: "vitamins", status: "ok", updatedBy: "u1" }),
+      mapper.toDto({
+        name: "Вітамін D",
+        category: "vitamins",
+        status: "ok",
+        priority: "necessary",
+        quantity: null,
+        updatedBy: "u1",
+      }),
     ).toEqual({
       name: "Вітамін D",
       module: "pharmacy",

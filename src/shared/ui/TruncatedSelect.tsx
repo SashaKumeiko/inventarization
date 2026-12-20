@@ -6,6 +6,7 @@ import styles from "./TruncatedSelect.module.css";
 interface TruncatedSelectProps<Value extends string> {
   value: Value;
   options: readonly { value: Value; label: string }[];
+  disabled?: boolean;
   onChange: (value: Value) => void;
 }
 
@@ -16,6 +17,7 @@ interface TruncatedSelectProps<Value extends string> {
 export function TruncatedSelect<Value extends string>({
   value,
   options,
+  disabled = false,
   onChange,
 }: TruncatedSelectProps<Value>): React.JSX.Element {
   const measureRef = useRef<HTMLSpanElement>(null);
@@ -41,6 +43,7 @@ export function TruncatedSelect<Value extends string>({
       <select
         className={styles.select}
         value={value}
+        disabled={disabled}
         aria-describedby={truncated ? tooltipId : undefined}
         {...triggerProps}
         onChange={(event): void => {

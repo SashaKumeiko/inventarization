@@ -8,10 +8,11 @@ import { createItemEditorView } from "../../utils/createItemEditorView.ts";
 import { uk } from "../../i18n/uk.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
-import { PRIORITY_DESIRABLE, PRIORITY_NECESSARY } from "../../consts/priority.ts";
+import { PRIORITIES, PRIORITY_DESIRABLE, PRIORITY_NECESSARY } from "../../consts/priority.ts";
 import { comparePriority } from "../../utils/comparePriority.ts";
 import { STATUSES } from "../../../shared/consts/status.ts";
 import type { Status } from "../../../shared/types/status.ts";
+import type { Priority } from "../../types/priority.ts";
 import type { SortColumn } from "../../../shared/types/tableSort.ts";
 import { nextStatus } from "../../../shared/utils/nextStatus.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
@@ -150,6 +151,10 @@ export class InventoryListViewModel<
         value,
         label: this.statusLabel(value),
       })),
+      priorities: PRIORITIES.map((value): { value: Priority; label: string } => ({
+        value,
+        label: uk.priority[value],
+      })),
       rows: ordered.map((item): InventoryListView<Category>["rows"][number] => this.row(item)),
       content: this.content(items.length > 0, failed, offline, loading),
       loadError: failed ? this.config.texts.loadFailed : null,
@@ -230,8 +235,14 @@ export class InventoryListViewModel<
     name: string,
     category: Category,
     status: Status = "ok",
+    priority: Priority = PRIORITY_NECESSARY,
+    quantityInput = "",
   ): Promise<string | null> => {
     const trimmed = name.trim();
+    const quantity = parseQuantity(quantityInput);
+    if (quantity === undefined) {
+      return uk.itemEditor.quantityInvalid;
+    }
     if (trimmed === "") {
       return this.config.texts.nameRequired;
     }
@@ -239,7 +250,7 @@ export class InventoryListViewModel<
       return this.config.texts.nameTooLong;
     }
     const requestId = this.addFeedback.getState().requestId + 1;
-    const saved = this.store.add(trimmed, category, status);
+    const saved = this.store.add(trimmed, category, status, priority, quantity);
     if (!this.connectivity.getState().online) {
       this.addFeedback.setState({
         status: "offline",

@@ -1,3 +1,4 @@
+import type { Priority } from "../../types/priority.ts";
 import type { ItemEditorInput } from "../../types/itemChanges.ts";
 import { uk } from "../../i18n/uk.ts";
 import { ItemEditorSheet } from "../../ui/ItemEditorSheet.tsx";
@@ -25,7 +26,13 @@ interface InventoryListScreenProps<Category extends string> {
     toggleQuantity: () => void;
     togglePriorityColumn: () => void;
     saveQuantity: (id: string, value: string) => string | null;
-    add: (name: string, category: Category, status: Status) => Promise<string | null>;
+    add: (
+      name: string,
+      category: Category,
+      status: Status,
+      priority: Priority,
+      quantity: string,
+    ) => Promise<string | null>;
     clearAddFeedback: () => void;
     retry: () => void;
     sortBy: (column: SortColumn) => void;
@@ -102,7 +109,12 @@ export function InventoryListScreen<Category extends string>({
           />
         </TableSettings>
       </header>
-      <Sheet ref={addRef} title={texts.addOpen} onClose={actions.clearAddFeedback}>
+      <Sheet
+        ref={addRef}
+        title={texts.addOpen}
+        closeLabel={texts.addDone}
+        onClose={actions.clearAddFeedback}
+      >
         <AddItemForm
           key={addSession}
           defaultCategory={defaultCategory}
@@ -110,6 +122,7 @@ export function InventoryListScreen<Category extends string>({
           nameMaxLength={view.nameMaxLength}
           categories={view.categories}
           statuses={view.statuses}
+          priorities={view.priorities}
           adding={view.adding}
           addSuccess={view.addSuccess}
           nameRef={nameRef}

@@ -433,6 +433,23 @@ describe("ChemicalsListViewModel", (): void => {
       expect(test.vm.getSnapshot().addSuccess).toBe(uk.chemicals.addSucceeded("Мило"));
     });
 
+    it("передає потребу й кількість, неправильну кількість не зберігає", async (): Promise<void> => {
+      await expect(test.vm.add("Мило", "bathroom", "low", "desirable", "-1")).resolves.toBe(
+        uk.itemEditor.quantityInvalid,
+      );
+      await expect(test.vm.add("Мило", "bathroom", "low", "desirable", "1000000001")).resolves.toBe(
+        uk.itemEditor.quantityInvalid,
+      );
+      expect(test.add).not.toHaveBeenCalled();
+
+      await expect(test.vm.add("Мило", "bathroom", "low", "desirable", "2,5")).resolves.toBeNull();
+      expect(test.add.mock.calls[0]?.[1]).toMatchObject({ priority: "desirable", quantity: 2.5 });
+      expect(test.vm.getSnapshot().priorities.map(({ value }): string => value)).toEqual([
+        "necessary",
+        "desirable",
+      ]);
+    });
+
     it("показує adding під час запису й скидає повідомлення після clearAddFeedback", async (): Promise<void> => {
       let resolveAdd: (() => void) | undefined;
       test.add.mockReturnValueOnce(

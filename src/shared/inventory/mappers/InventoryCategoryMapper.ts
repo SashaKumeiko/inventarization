@@ -1,7 +1,6 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type { NewItemDto } from "../../dto/item.ts";
-import { PRIORITY_NECESSARY } from "../../consts/priority.ts";
 import type { Item } from "../../entities/item.ts";
 import { ItemSchema } from "../../schemas/item.ts";
 import type { ModuleId } from "../../types/module.ts";
@@ -45,8 +44,8 @@ export class InventoryCategoryMapper<Category extends string> {
       module: this.module,
       category: item.category,
       status: item.status,
-      priority: PRIORITY_NECESSARY,
-      quantity: null,
+      priority: item.priority,
+      quantity: item.quantity,
       shoppingQuantity: 0,
       inCart: false,
       updatedBy: item.updatedBy,

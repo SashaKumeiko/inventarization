@@ -10,6 +10,8 @@ const newItem = {
   name: "Пральний порошок",
   category: "laundry",
   status: "low",
+  priority: "desirable",
+  quantity: 2,
   updatedBy: "alice",
 } as const;
 
@@ -18,8 +20,6 @@ describe("ChemicalMapper.toEntity", (): void => {
     expect(mapper.toEntity("i1", { ...itemDocument, ...newItem, inCart: true })).toEqual({
       id: "i1",
       ...newItem,
-      priority: "necessary",
-      quantity: null,
       shoppingQuantity: 0,
       inCart: true,
       updatedAt: itemDocument.updatedAt.toDate(),
@@ -43,10 +43,8 @@ describe("ChemicalMapper.toDto", (): void => {
   it("пише поля нової позиції з module «chemicals», не в кошику, без updatedAt (його ставить api)", (): void => {
     expect(mapper.toDto(newItem)).toEqual({
       ...newItem,
-      priority: "necessary",
       module: "chemicals",
       inCart: false,
-      quantity: null,
       shoppingQuantity: 0,
     });
   });

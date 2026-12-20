@@ -4,9 +4,10 @@ import { uk } from "../i18n/uk.ts";
 import type { ItemEditorInput } from "../types/itemChanges.ts";
 import type { ItemEditorView } from "../types/itemEditor.ts";
 import { Button } from "./Button.tsx";
+import { FormFeedback } from "./FormFeedback.tsx";
+import { ItemFields } from "./ItemFields.tsx";
 import styles from "./ItemEditorSheet.module.css";
 import { Sheet } from "./Sheet.tsx";
-import { TruncatedSelect } from "./TruncatedSelect.tsx";
 
 interface ItemEditorSheetProps {
   view: ItemEditorView;
@@ -67,45 +68,14 @@ export function ItemEditorSheet({
               onChange={(event): void => setValues({ ...values, name: event.currentTarget.value })}
             />
           </label>
-          <div className={styles.categoryRow}>
-            <label className={styles.field}>
-              {uk.itemTable.categoryLabel}
-              <TruncatedSelect
-                value={values.category}
-                options={view.categories}
-                onChange={(category): void => setValues({ ...values, category })}
-              />
-            </label>
-            <label className={styles.field}>
-              {uk.itemTable.quantityLabel}
-              <input
-                inputMode="decimal"
-                value={values.quantity}
-                onChange={(event): void =>
-                  setValues({ ...values, quantity: event.currentTarget.value })
-                }
-              />
-            </label>
-          </div>
-          <div className={styles.statusRow}>
-            <label className={styles.field}>
-              {uk.priority.label}
-              <TruncatedSelect
-                value={values.priority}
-                options={view.priorities}
-                onChange={(priority): void => setValues({ ...values, priority })}
-              />
-            </label>
-            <label className={styles.field}>
-              {uk.itemTable.statusLabel}
-              <TruncatedSelect
-                value={values.status}
-                options={view.statuses}
-                onChange={(status): void => setValues({ ...values, status })}
-              />
-            </label>
-          </div>
-          {error && <p role="alert">{error}</p>}
+          <ItemFields
+            values={values}
+            categories={view.categories}
+            priorities={view.priorities}
+            statuses={view.statuses}
+            onChange={(changes): void => setValues({ ...values, ...changes })}
+          />
+          <FormFeedback error={error} />
           <div className={styles.actions}>
             <Button type="submit" className={styles.save}>
               {uk.itemEditor.save}

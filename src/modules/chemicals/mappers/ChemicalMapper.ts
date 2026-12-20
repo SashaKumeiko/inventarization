@@ -1,7 +1,6 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type { NewItemDto } from "../../../shared/dto/item.ts";
-import { PRIORITY_NECESSARY } from "../../../shared/consts/priority.ts";
 import { ItemSchema } from "../../../shared/schemas/item.ts";
 import { CHEMICAL_CATEGORIES } from "../consts/categories.ts";
 import type { ChemicalItem } from "../entities/chemicalItem.ts";
@@ -45,8 +44,8 @@ export class ChemicalMapper {
       module: "chemicals",
       category: item.category,
       status: item.status,
-      priority: PRIORITY_NECESSARY,
-      quantity: null,
+      priority: item.priority,
+      quantity: item.quantity,
       shoppingQuantity: 0,
       inCart: false,
       updatedBy: item.updatedBy,

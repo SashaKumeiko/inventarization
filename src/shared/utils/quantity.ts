@@ -1,3 +1,5 @@
+import { ITEM_QUANTITY_MAX } from "../consts/item.ts";
+
 /** Порожнє поле означає відсутність кількості. */
 export function parseQuantity(input: string): number | null | undefined {
   const value = input.trim();
@@ -8,7 +10,7 @@ export function parseQuantity(input: string): number | null | undefined {
     return undefined;
   }
   const quantity = Number(value.replace(",", "."));
-  return Number.isFinite(quantity) ? quantity : undefined;
+  return Number.isFinite(quantity) && quantity <= ITEM_QUANTITY_MAX ? quantity : undefined;
 }
 
 const formatter = new Intl.NumberFormat("uk", { maximumFractionDigits: 20 });

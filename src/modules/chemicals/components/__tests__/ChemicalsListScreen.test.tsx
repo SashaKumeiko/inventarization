@@ -101,7 +101,7 @@ describe("ChemicalsListScreen", (): void => {
     screen.getByText(uk.chemicals.addSucceeded("Мило"));
     expect(document.activeElement).toBe(name);
 
-    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addDone }));
+    fireEvent.click(screen.getByText(uk.chemicals.addDone));
     expect(panel).toHaveProperty("open", false);
     expect(screen.queryByText(uk.chemicals.addSucceeded("Мило"))).toBeNull();
   });
@@ -120,7 +120,7 @@ describe("ChemicalsListScreen", (): void => {
       true,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addDone }));
+    fireEvent.click(screen.getByText(uk.chemicals.addDone));
     fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addOpen }));
 
     const nextInput = screen.getByRole<HTMLInputElement>("textbox", {

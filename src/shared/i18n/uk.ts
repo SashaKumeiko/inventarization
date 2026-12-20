@@ -118,7 +118,7 @@ export const uk = {
     namePlaceholder: "Нова позиція",
     add: "Додати",
     addOpen: "Додати позицію",
-    addDone: "Готово",
+    addDone: "Закрити",
     nameRequired: "Введіть назву.",
     nameTooLong: "Назва має містити не більше 80 символів.",
     addSucceeded: (name: string): string => `Додано «${name}».`,

@@ -84,6 +84,7 @@ export interface InventoryListView<Category extends string> {
   nameMaxLength: number;
   categories: readonly { value: Category; label: string }[];
   statuses: readonly { value: Status; label: string }[];
+  priorities: readonly { value: Priority; label: string }[];
   rows: readonly InventoryRow[];
   content: "table" | "loading" | "offline" | "empty" | null;
   loadError: string | null;

@@ -2,6 +2,8 @@ import type { ItemChanges } from "../../types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { InventoryApi, InventoryItem, InventoryMapper } from "../types/inventory.ts";
 import type { RawItems } from "../../types/rawItems.ts";
+import { PRIORITY_NECESSARY } from "../../consts/priority.ts";
+import type { Priority } from "../../types/priority.ts";
 import type { Status } from "../../types/status.ts";
 
 /** Скільки чекати першої відповіді, перш ніж замість лоадера показати помилку. */
@@ -81,13 +83,22 @@ export class InventoryStore<Item extends InventoryItem, Category extends string>
     name: string,
     category: Category,
     status: Status = "ok",
+    priority: Priority = PRIORITY_NECESSARY,
+    quantity: number | null = null,
   ): Promise<boolean> => {
     const member = this.#member;
     if (!member) {
       return false;
     }
     this.#store.setState({ rejectedName: null });
-    const item = this.mapper.toDto({ name, category, status, updatedBy: member.uid });
+    const item = this.mapper.toDto({
+      name,
+      category,
+      status,
+      priority,
+      quantity,
+      updatedBy: member.uid,
+    });
     try {
       await this.api.add(member.householdId, item);
       return true;
