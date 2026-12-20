@@ -21,18 +21,15 @@
   gap: var(--space-4);
 }
 
+/* Заголовок і хрестик в одному рядку; без хрестика рядок не нижчий за зону дотику. */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .title {
   margin: 0;
   font-size: 1.125rem;
-}
-
-/* Невидимий заголовок: назва діалогу для читача екрана. */
-.hiddenTitle {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

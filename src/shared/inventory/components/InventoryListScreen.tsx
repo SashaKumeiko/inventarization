@@ -47,10 +47,6 @@ export function InventoryListScreen<Category extends string>({
     setAddSession((session): number => session + 1);
     addRef.current?.showModal();
   };
-  const closeAdd = (): void => {
-    actions.clearAddFeedback();
-    addRef.current?.close();
-  };
   const { texts } = view;
 
   return (
@@ -68,7 +64,7 @@ export function InventoryListScreen<Category extends string>({
         onToggleQuantity={actions.toggleQuantity}
         onToggleCategory={actions.toggleCategory}
       />
-      <Sheet ref={addRef} title={texts.addOpen} hideTitle onClose={actions.clearAddFeedback}>
+      <Sheet ref={addRef} title={texts.addOpen} closable onClose={actions.clearAddFeedback}>
         <AddItemForm
           key={addSession}
           texts={texts}
@@ -82,7 +78,6 @@ export function InventoryListScreen<Category extends string>({
           nameRef={nameRef}
           onAdd={actions.add}
           onClearFeedback={actions.clearAddFeedback}
-          onClose={closeAdd}
         />
       </Sheet>
       {view.loadError && (

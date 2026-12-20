@@ -13,8 +13,10 @@ function showModal(this: HTMLDialogElement): void {
   this.open = true;
 }
 
+/** Як у браузері: закриття діалогу шле подію close (на неї Sheet викликає onClose). */
 function close(this: HTMLDialogElement): void {
   this.open = false;
+  this.dispatchEvent(new Event("close"));
 }
 
 /** Хрестик «Закрити» у верхньому рядку панелі. */

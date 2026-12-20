@@ -2,7 +2,14 @@
 <html lang="uk">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!--
+      interactive-widget=resizes-content: на Android клавіатура зменшує сторінку, як на iOS, тож
+      панель по центру піднімається над клавіатурою, а не ховається під нею. iOS атрибут ігнорує.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <meta name="color-scheme" content="light dark" />
     <!-- Опис, назва під іконкою і <title> повторюють uk.app у src/shared/i18n/uk.ts. -->
     <meta name="description" content="Спільний облік домашніх запасів і список покупок." />

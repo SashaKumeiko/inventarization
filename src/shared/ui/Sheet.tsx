@@ -1,4 +1,6 @@
 import { useId, type ReactNode, type RefObject } from "react";
+import { uk } from "../i18n/uk.ts";
+import { CloseButton } from "./CloseButton.tsx";
 import styles from "./Sheet.module.css";
 
 interface SheetProps {
@@ -6,12 +8,10 @@ interface SheetProps {
   ref: RefObject<HTMLDialogElement | null>;
   title: string;
   children: ReactNode;
+  /** Викликається, хоч би як панель закрили: хрестиком, Escape чи дотиком поза нею. */
   onClose?: () => void;
-  /**
-   * Заголовок лише для читача екрана: панель зрозуміла з вмісту, а верхній рядок із кнопками
-   * й хрестиком (`CloseButton`) малює сама форма.
-   */
-  hideTitle?: boolean;
+  /** Хрестик праворуч від заголовка. */
+  closable?: boolean;
 }
 
 /**
@@ -23,7 +23,7 @@ export function Sheet({
   title,
   children,
   onClose,
-  hideTitle = false,
+  closable = false,
 }: SheetProps): React.JSX.Element {
   const titleId = useId();
 
@@ -36,9 +36,14 @@ export function Sheet({
       closedby="any"
     >
       <div className={styles.content}>
-        <h2 id={titleId} className={hideTitle ? styles.hiddenTitle : styles.title}>
-          {title}
-        </h2>
+        <div className={styles.header}>
+          <h2 id={titleId} className={styles.title}>
+            {title}
+          </h2>
+          {closable && (
+            <CloseButton label={uk.sheet.close} onClick={(): void => ref.current?.close()} />
+          )}
+        </div>
         {children}
       </div>
     </dialog>

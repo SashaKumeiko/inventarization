@@ -1,9 +1,9 @@
-/* Рядок трохи заходить у проміжки форми, щоб кнопки не відсувалися далеко від полів. */
+/* Рядок забирає більшу частину проміжків форми: від полів і кнопок його відділяє лише кілька пікселів. */
 .feedback {
   display: flex;
   align-items: center;
   height: calc(var(--font-size-small) * 1.25 + var(--space-1) * 2);
-  margin-block: calc(-1 * var(--space-1));
+  margin-block: calc(-1 * var(--space-2));
 }
 
 .empty,

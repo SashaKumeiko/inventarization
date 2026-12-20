@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { uk } from "../../i18n/uk.ts";
 import type { ItemEditorInput, ItemFieldsValues } from "../../types/itemChanges.ts";
 import { Button } from "../../ui/Button.tsx";
-import { CloseButton } from "../../ui/CloseButton.tsx";
 import field from "../../ui/field.module.css";
 import { FormFeedback } from "../../ui/FormFeedback.tsx";
 import { ItemFields } from "../../ui/ItemFields.tsx";
@@ -24,13 +22,12 @@ interface AddItemFormProps<Category extends string> extends Pick<
   /** Повертає текст помилки (валідація чи відмова сервера) або `null`, якщо позицію додано. */
   onAdd: (input: ItemEditorInput<Category>) => Promise<string | null>;
   onClearFeedback: () => void;
-  onClose: () => void;
 }
 
 /**
  * Швидке додавання в панелі: під час збереження кнопка показує лоадер; після успішного збереження
  * назва порожня й у фокусі, кількість знову початкова, категорія, потреба й статус лишаються
- * вибраними, а поруч видно підтвердження. «Додати» — угорі, як «Зберегти» в картці позиції, і
+ * вибраними, а поруч видно підтвердження. «Додати» — внизу, як «Зберегти» в картці позиції, і
  * неактивна, поки назва порожня. Поля розкладені, як у картці.
  */
 export function AddItemForm<Category extends string>({
@@ -45,7 +42,6 @@ export function AddItemForm<Category extends string>({
   nameRef,
   onAdd,
   onClearFeedback,
-  onClose,
 }: AddItemFormProps<Category>): React.JSX.Element {
   const [name, setName] = useState("");
   const [fields, setFields] = useState<ItemFieldsValues<Category>>(addDefaults);
@@ -72,13 +68,6 @@ export function AddItemForm<Category extends string>({
         void handleSubmit();
       }}
     >
-      <div className={styles.actions}>
-        <Button type="submit" className={styles.add} loading={adding} disabled={name.trim() === ""}>
-          {texts.add}
-        </Button>
-        <CloseButton label={uk.sheet.close} onClick={onClose} />
-      </div>
-      <FormFeedback error={validationError} success={addSuccess} />
       <input
         ref={nameRef}
         className={field.text}
@@ -105,6 +94,10 @@ export function AddItemForm<Category extends string>({
           setValidationError(null);
         }}
       />
+      <FormFeedback error={validationError} success={addSuccess} />
+      <Button type="submit" loading={adding} disabled={name.trim() === ""}>
+        {texts.add}
+      </Button>
     </form>
   );
 }
