@@ -28,6 +28,14 @@ export const uk = {
     chemicals: "Хімія",
     pharmacy: "Аптечка",
     groceries: "Продукти",
+  },
+  /** Бічне меню сторінок (NAV-02). */
+  menu: {
+    ariaLabel: "Сторінки",
+    open: "Відкрити меню",
+    close: "Закрити меню",
+    stocks: "Запаси",
+    trip: "Валіза",
     settings: "Налаштування",
   },
   auth: {
@@ -221,6 +229,11 @@ export const uk = {
     retry: "Спробувати ще",
     emptyMessage: "Усе є — купувати нічого",
     openChemicals: "Перейти до хімії",
+  },
+  trip: {
+    title: "Валіза",
+    documentTitle: "Валіза · Домашні запаси",
+    placeholder: "Тут буде список речей, які треба зібрати в дорогу.",
   },
   settings: {
     title: "Налаштування",

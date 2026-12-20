@@ -13,8 +13,9 @@ import {
   OnboardingScreen,
 } from "../../modules/household/index.ts";
 import { ShoppingListScreen } from "../../modules/shopping/index.ts";
+import { TripScreen } from "../../modules/trip/index.ts";
 import { uk } from "../../shared/i18n/uk.ts";
-import { CHEMICALS_PATH, LOGIN_PATH, SHOPPING_PATH } from "../paths.ts";
+import { CHEMICALS_PATH, LOGIN_PATH, SHOPPING_PATH, TRIP_PATH } from "../paths.ts";
 import type { AppModule } from "../registry/types.ts";
 import type { AppStores } from "./appStores.ts";
 
@@ -40,31 +41,53 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
     },
     {
       id: "shopping",
-      routes: [{ path: SHOPPING_PATH, access: "member", Component: ShoppingListScreen }],
+      routes: [
+        { path: SHOPPING_PATH, access: "member", page: "stocks", Component: ShoppingListScreen },
+      ],
       nav: { path: SHOPPING_PATH, label: uk.nav.shopping, icon: ShoppingCart, order: 10 },
       start: stores.shopping.start,
       reset: stores.shopping.reset,
     },
     {
       id: "pharmacy",
-      routes: [{ path: PHARMACY_PATH, access: "member", Component: PharmacyListScreen }],
+      routes: [
+        { path: PHARMACY_PATH, access: "member", page: "stocks", Component: PharmacyListScreen },
+      ],
       nav: { path: PHARMACY_PATH, label: uk.nav.pharmacy, icon: HeartPulse, order: 40 },
       start: stores.pharmacy.start,
       reset: stores.pharmacy.reset,
     },
     {
       id: "groceries",
-      routes: [{ path: GROCERIES_PATH, access: "member", Component: GroceriesListScreen }],
+      routes: [
+        {
+          path: GROCERIES_PATH,
+          access: "member",
+          page: "stocks",
+          Component: GroceriesListScreen,
+        },
+      ],
       nav: { path: GROCERIES_PATH, label: uk.nav.groceries, icon: Apple, order: 20 },
       start: stores.groceries.start,
       reset: stores.groceries.reset,
     },
     {
       id: "chemicals",
-      routes: [{ path: CHEMICALS_PATH, access: "member", Component: ChemicalsListScreen }],
+      routes: [
+        {
+          path: CHEMICALS_PATH,
+          access: "member",
+          page: "stocks",
+          Component: ChemicalsListScreen,
+        },
+      ],
       nav: { path: CHEMICALS_PATH, label: uk.nav.chemicals, icon: SprayCan, order: 30 },
       start: stores.chemicals.start,
       reset: stores.chemicals.reset,
+    },
+    {
+      id: "trip",
+      routes: [{ path: TRIP_PATH, access: "member", page: "trip", Component: TripScreen }],
     },
   ];
 }

@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { createStore } from "zustand/vanilla";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { createFakeAppStores } from "../../../composition/__tests__/fakeAppStores.ts";
-import { SETTINGS_PATH, SHOPPING_PATH } from "../../../paths.ts";
+import { SETTINGS_PATH, SHOPPING_PATH, START_PATH, TRIP_PATH } from "../../../paths.ts";
+import { pageRouteId } from "../../../registry/pages.ts";
 import { AppLayoutViewModel } from "../AppLayoutViewModel.ts";
 
 describe("AppLayoutViewModel", (): void => {
-  it("показує налаштування в шапці окремо від нижньої навігації", (): void => {
+  it("меню сторінок: «Запаси» ведуть на стартовий екран, налаштування — пункт меню, а не панелі", (): void => {
     const { stores } = createFakeAppStores();
     const vm = new AppLayoutViewModel(
       stores.connectivity,
@@ -20,8 +21,39 @@ describe("AppLayoutViewModel", (): void => {
       ],
       stores.shopping.state,
     );
-    expect(vm.getSnapshot().settingsLink).toEqual({ path: SETTINGS_PATH, label: uk.nav.settings });
-    expect(vm.getSnapshot().navItems.map((item): string => item.path)).toEqual([SHOPPING_PATH]);
+    const { menu, navItems } = vm.getSnapshot();
+
+    expect(menu.items.map(({ page, path, label }): unknown => ({ page, path, label }))).toEqual([
+      { page: "stocks", path: START_PATH, label: uk.menu.stocks },
+      { page: "trip", path: TRIP_PATH, label: uk.menu.trip },
+      { page: "settings", path: SETTINGS_PATH, label: uk.menu.settings },
+    ]);
+    expect(navItems.map((item): string => item.path)).toEqual([SHOPPING_PATH]);
+  });
+
+  it.each([
+    { page: "stocks", bottomNav: true },
+    { page: "trip", bottomNav: false },
+    { page: "settings", bottomNav: false },
+  ] as const)(
+    "сторінка $page активна за маршрутом-сторінкою; нижня панель: $bottomNav",
+    ({ page, bottomNav }): void => {
+      const { stores } = createFakeAppStores();
+      const vm = new AppLayoutViewModel(stores.connectivity, [], stores.shopping.state);
+      // Як `useMatches()` на будь-якому екрані сторінки: корінь, макет, сторінка, екран.
+      const matches = [{ id: "0" }, { id: "0-3" }, { id: pageRouteId(page) }, { id: "0-3-0-0" }];
+
+      expect(vm.activePage(matches)).toBe(page);
+      expect(vm.hasBottomNav(matches)).toBe(bottomNav);
+    },
+  );
+
+  it("поза сторінками меню активного пункту й нижньої панелі немає", (): void => {
+    const { stores } = createFakeAppStores();
+    const vm = new AppLayoutViewModel(stores.connectivity, [], stores.shopping.state);
+
+    expect(vm.activePage([{ id: "0" }])).toBeNull();
+    expect(vm.hasBottomNav([{ id: "0" }])).toBe(false);
   });
 
   it("показує текст офлайну, лише поки немає мережі", (): void => {

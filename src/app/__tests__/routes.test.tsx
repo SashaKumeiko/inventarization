@@ -13,12 +13,13 @@ import {
 import { createAppContainer } from "../composition/appContainer.ts";
 import { createAppRoutes } from "../composition/appRoutes.tsx";
 import { createFakeAppStores, type FakeAppStores } from "../composition/__tests__/fakeAppStores.ts";
-import { LOGIN_PATH, START_PATH } from "../paths.ts";
+import menuStyles from "../layout/components/SideMenu.module.css";
+import { LOGIN_PATH, SETTINGS_PATH, START_PATH, TRIP_PATH } from "../paths.ts";
 import promptStyles from "../pwa/components/UpdatePrompt.module.css";
 import type { AppModule } from "../registry/types.ts";
 
-// Оболонку перевіряємо на тестових модулях: екран входу без нижньої панелі, екран учасника
-// з пунктом на панелі й екран, що падає. `calls` записує скидання модулів і вихід.
+// Оболонку перевіряємо на тестових модулях: екран входу без нижньої панелі, екрани учасника
+// сторінки «Запаси» з пунктом на панелі, екран сторінки «Валіза» й екран, що падає. `calls` записує скидання модулів і вихід.
 const calls: string[] = [];
 const modules: AppModule[] = [
   {
@@ -36,8 +37,18 @@ const modules: AppModule[] = [
   {
     id: "items",
     routes: [
-      { path: "/items", access: "member", Component: (): string => "Екран позицій" },
-      { path: START_PATH, access: "member", Component: (): string => "Стартовий екран" },
+      {
+        path: "/items",
+        access: "member",
+        page: "stocks",
+        Component: (): string => "Екран позицій",
+      },
+      {
+        path: START_PATH,
+        access: "member",
+        page: "stocks",
+        Component: (): string => "Стартовий екран",
+      },
     ],
     nav: { path: "/items", label: "Позиції", icon: List, order: 10 },
     settingsSection: (): string => "Секція коду",
@@ -51,9 +62,21 @@ const modules: AppModule[] = [
       {
         path: "/broken",
         access: "member",
+        page: "stocks",
         Component: (): never => {
           throw new Error("Технічна деталь");
         },
+      },
+    ],
+  },
+  {
+    id: "trip",
+    routes: [
+      {
+        path: TRIP_PATH,
+        access: "member",
+        page: "trip",
+        Component: (): string => "Екран речей",
       },
     ],
   },
@@ -73,6 +96,15 @@ function renderAt(path: string | string[]): ReturnType<typeof createMemoryRouter
 
 function updatePromptRegion(): Element | null {
   return screen.getByText(uk.update.available).closest("[aria-live]");
+}
+
+/** Затемнення під відкритим меню: у нього немає ролі, бо меню закриває ще й Esc. */
+function menuBackdrop(): Element {
+  const backdrop = document.querySelector(`.${menuStyles.backdrop}`);
+  if (backdrop === null) {
+    throw new Error("Затемнення меню немає");
+  }
+  return backdrop;
 }
 
 // Стан входу без Firebase: його повідомляє підмінений api.
@@ -98,9 +130,94 @@ describe("оболонка застосунку", (): void => {
     screen.getByText("Екран позицій");
     screen.getByRole("navigation", { name: uk.nav.ariaLabel });
     expect(screen.getByRole("link", { name: "Позиції" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("link", { name: uk.menu.settings })).toBeNull();
+  });
+
+  it("бургер відкриває меню й стає хрестиком; «Запаси» активні на будь-якому екрані запасів", (): void => {
+    renderAt("/items");
+    const burger = screen.getByRole("button", { name: uk.menu.open });
+    expect(burger.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("navigation", { name: uk.menu.ariaLabel })).toBeNull();
+
+    fireEvent.click(burger);
+
+    const menu = screen.getByRole("navigation", { name: uk.menu.ariaLabel });
+    expect(burger.getAttribute("aria-controls")).toBe(menu.id);
+    expect(burger.getAttribute("aria-expanded")).toBe("true");
+    expect(burger.getAttribute("aria-label")).toBe(uk.menu.close);
+    const stocks = screen.getByRole("link", { name: uk.menu.stocks });
+    expect(stocks.getAttribute("aria-current")).toBe("page");
+    expect(document.activeElement).toBe(stocks);
     expect(
-      screen.getByRole("link", { name: uk.nav.settings }).getAttribute("aria-current"),
+      screen.getByRole("link", { name: uk.menu.settings }).getAttribute("aria-current"),
     ).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: uk.menu.close }));
+
+    expect(screen.queryByRole("navigation", { name: uk.menu.ariaLabel })).toBeNull();
+    expect(burger.getAttribute("aria-label")).toBe(uk.menu.open);
+    expect(document.activeElement).toBe(burger);
+  });
+
+  it("вибір пункту закриває меню й відкриває сторінку без нижньої панелі", (): void => {
+    const router = renderAt("/items");
+    fireEvent.click(screen.getByRole("button", { name: uk.menu.open }));
+
+    fireEvent.click(screen.getByRole("link", { name: uk.menu.trip }));
+
+    expect(router.state.location.pathname).toBe(TRIP_PATH);
+    screen.getByText("Екран речей");
+    expect(screen.queryByRole("navigation", { name: uk.menu.ariaLabel })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: uk.nav.ariaLabel })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: uk.menu.open }));
+    expect(screen.getByRole("link", { name: uk.menu.trip }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+  });
+
+  it("меню закривають Esc і тап по затемненню", (): void => {
+    renderAt("/items");
+    const burger = screen.getByRole("button", { name: uk.menu.open });
+
+    fireEvent.click(burger);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(burger.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(burger);
+    fireEvent.click(menuBackdrop());
+    expect(burger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelector(`.${menuStyles.backdrop}`)).toBeNull();
+  });
+
+  // jsdom не знає властивості `inert`, тож перевіряємо атрибут.
+  it("поки меню відкрите, вміст і нижня панель недоступні", (): void => {
+    renderAt("/items");
+    const main = screen.getByRole("main");
+    const bottomNav = screen.getByRole("navigation", { name: uk.nav.ariaLabel });
+
+    fireEvent.click(screen.getByRole("button", { name: uk.menu.open }));
+    expect(main.hasAttribute("inert")).toBe(true);
+    expect(bottomNav.hasAttribute("inert")).toBe(true);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(main.hasAttribute("inert")).toBe(false);
+    expect(bottomNav.hasAttribute("inert")).toBe(false);
+  });
+
+  it("перехід назад без пункту меню закриває меню", async (): Promise<void> => {
+    const router = renderAt([TRIP_PATH, "/items"]);
+    fireEvent.click(screen.getByRole("button", { name: uk.menu.open }));
+
+    await act(async (): Promise<void> => {
+      await router.navigate(-1);
+    });
+
+    screen.getByText("Екран речей");
+    expect(screen.queryByRole("navigation", { name: uk.menu.ariaLabel })).toBeNull();
+    expect(screen.getByRole("button", { name: uk.menu.open }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
   });
 
   it("індикатор офлайну з'являється і зникає в постійній області aria-live", (): void => {
@@ -187,7 +304,7 @@ describe("оболонка застосунку", (): void => {
   });
 
   it("«Налаштування» складаються із секцій модулів у порядку реєстрації", (): void => {
-    renderAt("/settings");
+    renderAt(SETTINGS_PATH);
 
     screen.getByRole("heading", { level: 1, name: uk.settings.title });
     expect(document.body.textContent).toMatch(/Секція профілю.*Секція коду/);
@@ -267,4 +384,16 @@ describe("оболонка застосунку", (): void => {
 
     expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(true);
   });
+
+  it.each([TRIP_PATH, SETTINGS_PATH])(
+    "%s — з шапкою, але без нижньої панелі й відступу підказки",
+    (path): void => {
+      fake.announceUpdate();
+      renderAt(path);
+
+      screen.getByRole("button", { name: uk.menu.open });
+      expect(screen.queryByRole("navigation", { name: uk.nav.ariaLabel })).toBeNull();
+      expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
+    },
+  );
 });

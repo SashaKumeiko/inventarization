@@ -7,6 +7,9 @@ export const CHEMICALS_PATH = "/chemicals";
 export const PHARMACY_PATH = "/pharmacy";
 export const GROCERIES_PATH = "/groceries";
 
+/** Заглушка сторінки «Валіза» модуля `trip` (NAV-02; наповнення — TRIP-01, TRIP-02). */
+export const TRIP_PATH = "/trip";
+
 /** Список покупок модуля `shopping`. */
 export const SHOPPING_PATH = "/shopping";
 
@@ -15,6 +18,3 @@ export const START_PATH = SHOPPING_PATH;
 
 /** Екран входу модуля `auth`: сюди захист маршрутів веде гостя (AUTH-01). */
 export const LOGIN_PATH = "/login";
-
-/** `id` маршруту-макета з нижньою панеллю (`AppLayout`) у дереві `composition/appRoutes.tsx`. */
-export const BOTTOM_NAV_ROUTE_ID = "bottom-nav-layout";

@@ -1,20 +1,55 @@
-import { SlidersHorizontal, WifiOff } from "lucide-react";
-import { NavLink, Outlet } from "react-router";
+import { Menu, WifiOff, X } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { Outlet, useLocation, useMatches } from "react-router";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { BottomNav } from "./BottomNav.tsx";
+import { SideMenu } from "./SideMenu.tsx";
 import styles from "./AppLayout.module.css";
 import { AppLayoutViewModel } from "../viewmodels/AppLayoutViewModel.ts";
 
 /**
- * Макет екранів учасника домогосподарства: шапка, вміст поточного екрана і нижня навігація.
- * Область `aria-live` існує завжди, щоб читач екрана оголосив офлайн, коли зникне мережа.
+ * Макет екранів учасника домогосподарства: шапка з бургером і бічне меню сторінок, вміст
+ * поточного екрана і нижня навігація — лише на сторінці «Запаси» (ADR-030). Відкрите меню — стан
+ * інтерфейсу компонента; будь-яка зміна адреси закриває його, зокрема без пункту меню (кнопка
+ * «Назад» Android, жест назад). Поки меню відкрите, вміст і нижня панель під ним недоступні
+ * (`inert`). Область `aria-live` існує завжди, щоб читач екрана оголосив офлайн, коли зникне
+ * мережа.
  */
 export function AppLayout(): React.JSX.Element {
-  const [view] = useViewModel(AppLayoutViewModel);
+  const [view, vm] = useViewModel(AppLayoutViewModel);
+  const matches = useMatches();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuLocationKey, setMenuLocationKey] = useState(location.key);
+  // Зміна стану під час рендеру при зміні адреси — без зайвого рендеру з відкритим меню.
+  if (menuLocationKey !== location.key) {
+    setMenuLocationKey(location.key);
+    setMenuOpen(false);
+  }
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const hasBottomNav = vm.hasBottomNav(matches);
+
+  const closeMenu = (): void => {
+    setMenuOpen(false);
+    burgerRef.current?.focus();
+  };
 
   return (
     <div className={styles.layout}>
       <header className={styles.header}>
+        <button
+          ref={burgerRef}
+          type="button"
+          className={styles.burger}
+          aria-expanded={menuOpen}
+          aria-controls={menuId}
+          aria-label={menuOpen ? view.menu.closeLabel : view.menu.openLabel}
+          onClick={menuOpen ? closeMenu : (): void => setMenuOpen(true)}
+        >
+          <Menu className={styles.burgerIcon} data-icon="open" aria-hidden="true" />
+          <X className={styles.burgerIcon} data-icon="close" aria-hidden="true" />
+        </button>
         <span className={styles.appTitle}>{view.appTitle}</span>
         <div className={styles.offline} aria-live="polite">
           {view.offlineMessage !== null && (
@@ -24,18 +59,24 @@ export function AppLayout(): React.JSX.Element {
             </>
           )}
         </div>
-        <NavLink
-          to={view.settingsLink.path}
-          className={styles.settingsLink}
-          aria-label={view.settingsLink.label}
-        >
-          <SlidersHorizontal aria-hidden="true" />
-        </NavLink>
       </header>
-      <main className={styles.main}>
+      <SideMenu
+        id={menuId}
+        open={menuOpen}
+        ariaLabel={view.menu.ariaLabel}
+        items={view.menu.items}
+        activePage={vm.activePage(matches)}
+        onClose={closeMenu}
+      />
+      <main
+        className={hasBottomNav ? `${styles.main} ${styles.aboveBottomNav}` : styles.main}
+        inert={menuOpen}
+      >
         <Outlet />
       </main>
-      <BottomNav ariaLabel={view.navAriaLabel} items={view.navItems} />
+      {hasBottomNav && (
+        <BottomNav ariaLabel={view.navAriaLabel} items={view.navItems} inert={menuOpen} />
+      )}
     </div>
   );
 }

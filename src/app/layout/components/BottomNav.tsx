@@ -5,15 +5,17 @@ import styles from "./BottomNav.module.css";
 interface BottomNavProps {
   ariaLabel: string;
   items: AppLayoutView["navItems"];
+  /** Панель недоступна, поки над нею відкрите бічне меню. */
+  inert: boolean;
 }
 
 /**
  * Нижня панель. Активний пункт позначає `NavLink` атрибутом `aria-current="page"`,
  * а стилі виділяють його формою й жирним підписом, не лише кольором.
  */
-export function BottomNav({ ariaLabel, items }: BottomNavProps): React.JSX.Element {
+export function BottomNav({ ariaLabel, items, inert }: BottomNavProps): React.JSX.Element {
   return (
-    <nav className={styles.nav} aria-label={ariaLabel}>
+    <nav className={styles.nav} aria-label={ariaLabel} inert={inert}>
       <ul className={styles.list}>
         {items.map(
           ({ path, label, icon: Icon, count, ariaLabel: itemAriaLabel }): React.JSX.Element => (

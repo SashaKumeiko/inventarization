@@ -1,24 +1,36 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
+import type { MODULE_PAGE_IDS } from "./pages.ts";
 
 /**
  * Стан користувача, якому показується маршрут: `public` — гість, що не увійшов (вхід);
  * `signedIn` — увійшов, але не має домогосподарства (онбординг); `member` — учасник
  * домогосподарства. Маршрут бачить лише користувач саме в цьому стані. Маршрути `member`
- * показуються з нижньою панеллю, решта — без неї.
+ * показуються в макеті з шапкою й меню сторінок, решта — без макета.
  */
 export type AccessLevel = "public" | "signedIn" | "member";
 
-/** Екран модуля за абсолютною адресою `path` (наприклад, `/chemicals/:itemId`). */
-export interface ModuleRoute {
-  path: string;
-  access: AccessLevel;
-  Component: ComponentType;
-}
+/** Сторінка, на яку модуль додає екрани учасника (`MODULE_PAGE_IDS`, ADR-030). */
+export type ModulePageId = (typeof MODULE_PAGE_IDS)[number];
 
-/** Пункт нижньої навігації. */
+/**
+ * Сторінка меню екранів учасника (ADR-030): сторінки модулів — «Запаси» (з нижньою панеллю) і
+ * «Валіза» — та «Налаштування», що належать оболонці.
+ */
+export type PageId = ModulePageId | "settings";
+
+/**
+ * Екран модуля за абсолютною адресою `path` (наприклад, `/chemicals/:itemId`). Екран учасника
+ * належить сторінці меню `page`.
+ */
+export type ModuleRoute = {
+  path: string;
+  Component: ComponentType;
+} & ({ access: Exclude<AccessLevel, "member"> } | { access: "member"; page: ModulePageId });
+
+/** Пункт нижньої навігації сторінки «Запаси». */
 export interface NavEntry {
-  /** Адреса маршруту рівня `member`. */
+  /** Адреса маршруту рівня `member` сторінки `stocks`. */
   path: string;
   /** Підпис з `shared/i18n/uk.ts`. */
   label: string;
