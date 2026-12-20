@@ -6,10 +6,10 @@ interface IsTruncated {
 }
 
 /**
- * Чи не влазить текст `text` в елемент `ref`: по ширині (один рядок із трьома крапками) чи по
- * висоті (обрізані рядки). Перемірює, коли змінюється розмір елемента.
+ * Чи не влазить текст `text` в елемент `ref`: зайві рядки сховані (по висоті) або слово чи рядок
+ * обрізано трьома крапками (по ширині). Перемірює, коли змінюється розмір елемента.
  */
-export function useIsTruncated(text: string, axis: "width" | "height"): IsTruncated {
+export function useIsTruncated(text: string): IsTruncated {
   const ref = useRef<HTMLSpanElement>(null);
   const [truncated, setTruncated] = useState(false);
 
@@ -18,9 +18,7 @@ export function useIsTruncated(text: string, axis: "width" | "height"): IsTrunca
     const measure = (): void => {
       if (element?.textContent !== text) return;
       setTruncated(
-        axis === "width"
-          ? element.scrollWidth > element.clientWidth
-          : element.scrollHeight > element.clientHeight,
+        element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight,
       );
     };
     measure();
@@ -29,7 +27,7 @@ export function useIsTruncated(text: string, axis: "width" | "height"): IsTrunca
     return (): void => {
       observer?.disconnect();
     };
-  }, [text, axis]);
+  }, [text]);
 
   return { ref, truncated };
 }

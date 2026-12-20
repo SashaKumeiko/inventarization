@@ -138,6 +138,20 @@
   z-index: 2;
 }
 
+/*
+ * Закріплена клітинка назви — окремий шар (z-index 1), тож її тултіп не вийде вище за неї. Поки
+ * тултіп видно, клітинка піднімається над шапкою таблиці, затемненнями й стрілками (до 5).
+ */
+.table tbody th:has(:focus-visible, [role="tooltip"][data-open="true"]) {
+  z-index: 6;
+}
+
+@media (hover: hover) {
+  .table tbody th:hover {
+    z-index: 6;
+  }
+}
+
 @media (max-width: 480px) {
   .table th,
   .table td {

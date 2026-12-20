@@ -22,7 +22,7 @@ export function TruncatedSelect<Value extends string>({
   onChange,
 }: TruncatedSelectProps<Value>): React.JSX.Element {
   const label = options.find((option): boolean => option.value === value)?.label ?? "";
-  const { ref: measureRef, truncated } = useIsTruncated(label, "width");
+  const { ref: measureRef, truncated } = useIsTruncated(label);
   const { tooltipId, open, triggerProps } = useLongPressTooltip(truncated);
 
   return (

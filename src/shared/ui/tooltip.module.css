@@ -1,7 +1,8 @@
 /*
  * Тултіп на довгий дотик, наведення чи фокус (хук useLongPressTooltip). Компонент доповнює
  * `.label` або `.text` через `composes` і сам задає лише розташування. z-index 3 — над закріпленими
- * клітинками таблиці (до 3) і сусідніми рядками.
+ * клітинками таблиці (до 3) і сусідніми рядками; закріплену клітинку назви з видимим тултіпом
+ * піднімає ItemTable.
  * Тултіп — сусід після кнопки-тригера в обгортці з `position: relative`; між ними можуть бути
  * лише елементи без фокусу й з `pointer-events: none` (стрілка й копія тексту в TruncatedSelect).
  */
@@ -29,7 +30,7 @@
   width: max-content;
   max-width: min(70vw, 24rem);
   padding: var(--space-2);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 :focus-visible ~ .tooltip,

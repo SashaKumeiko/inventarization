@@ -28,14 +28,25 @@ button.name:active {
   color: var(--color-accent);
 }
 
+/*
+ * До двох рядків, переноси лише між словами. Якщо перше слово ширше за стовпець (singleLine у
+ * useNameFit) — один рядок із трьома крапками. width 0 + min-width 100% не дають довгому слову
+ * розширювати стовпець таблиці.
+ */
 .text {
   display: -webkit-box;
-  min-width: 0;
-  width: 100%;
+  width: 0;
+  min-width: 100%;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.text[data-single-line="true"] {
+  display: block;
+  white-space: nowrap;
 }
 
 .tooltip {

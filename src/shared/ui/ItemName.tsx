@@ -1,5 +1,5 @@
 import styles from "./ItemName.module.css";
-import { useIsTruncated } from "../hooks/useIsTruncated.ts";
+import { useNameFit } from "../hooks/useNameFit.ts";
 import { useLongPressTooltip } from "../hooks/useLongPressTooltip.ts";
 
 interface ItemNameProps {
@@ -8,12 +8,12 @@ interface ItemNameProps {
 }
 
 export function ItemName({ name, onOpen }: ItemNameProps): React.JSX.Element {
-  const { ref: textRef, truncated } = useIsTruncated(name, "height");
+  const { ref: textRef, singleLine, truncated } = useNameFit(name);
   const { tooltipId, open, consumeLongPress, triggerProps } = useLongPressTooltip(truncated);
   const { onKeyDown, ...pointerProps } = triggerProps;
 
   const text = (
-    <span ref={textRef} className={styles.text}>
+    <span ref={textRef} className={styles.text} data-single-line={singleLine}>
       {name}
     </span>
   );
