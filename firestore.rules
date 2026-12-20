@@ -49,6 +49,20 @@ rules_version = '2';
 //   - updatedAt: timestamp (required, == request.time) - server write timestamp
 //   - updatedBy: string (required, == request.auth.uid) - author UID
 //
+// Belongings share households/{householdId}/items (ADR-032) with exactly these fields:
+//   - name: string (required, trimmed non-empty, <= 80 chars) - item name
+//   - module: string (required, enum: clothes | hygiene | electronics | documents | toys | otherBelongings, immutable)
+//   - category: string (required, enum scoped to module)
+//       clothes: outerwear | everyday | underwear | sport | shoes | other
+//       hygiene: care | cosmetics | appliances | other
+//       electronics: chargers | gadgets | other
+//       documents: identity | insurance | tickets | cards | other
+//       toys: plush | construction | boardGames | outdoor | other
+//       otherBelongings: bags | accessories | leisure | other
+//   - updatedAt: timestamp (required, == request.time) - server write timestamp
+//   - updatedBy: string (required, == request.auth.uid) - author UID
+//   No status, priority, quantity, shoppingQuantity, or inCart (REQ-DATA-09).
+//
 // ===============================================================
 
 // Default deny: all paths and operations not explicitly allowed below are rejected.
@@ -201,6 +215,40 @@ service cloud.firestore {
         && data.updatedBy is string;
     }
 
+    // Matches BELONGING_CATEGORIES (src/modules/belongings/consts/categories.ts).
+    function isValidBelongingCategory(data) {
+      return (data.module == 'clothes'
+          && data.category in ['outerwear', 'everyday', 'underwear', 'sport', 'shoes', 'other'])
+        || (data.module == 'hygiene'
+          && data.category in ['care', 'cosmetics', 'appliances', 'other'])
+        || (data.module == 'electronics'
+          && data.category in ['chargers', 'gadgets', 'other'])
+        || (data.module == 'documents'
+          && data.category in ['identity', 'insurance', 'tickets', 'cards', 'other'])
+        || (data.module == 'toys'
+          && data.category in ['plush', 'construction', 'boardGames', 'outdoor', 'other'])
+        || (data.module == 'otherBelongings'
+          && data.category in ['bags', 'accessories', 'leisure', 'other']);
+    }
+
+    // Belonging (REQ-DATA-09): exactly these fields, so stock fields (status, priority, quantity,
+    // shoppingQuantity, inCart) are rejected. Module is one of BELONGING_SECTIONS via the category check.
+    // 80 — ITEM_NAME_MAX_LENGTH (src/shared/consts/item.ts).
+    function isValidBelonging(data) {
+      let fields = ['name', 'module', 'category', 'updatedAt', 'updatedBy'];
+      return data.keys().hasAll(fields)
+        && data.keys().hasOnly(fields)
+        && isValidNonEmptyString(data.name, 80)
+        && isValidBelongingCategory(data)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string;
+    }
+
+    // Stock item or belonging; module is immutable, so an update never turns one into the other.
+    function isValidItemDocument(data) {
+      return isValidItem(data) || isValidBelonging(data);
+    }
+
     // ===============================================================
     // Collections
     // ===============================================================
@@ -303,14 +351,14 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Shared items subcollection for chemicals, pharmacy, groceries, and shopping (REQ-DATA-02).
+    // Shared items subcollection for chemicals, pharmacy, groceries, shopping, and belongings (REQ-DATA-02, ADR-032).
     match /households/{householdId}/items/{itemId} {
       allow read: if isMember(householdId);
       allow create: if isMember(householdId)
-        && isValidItem(request.resource.data)
+        && isValidItemDocument(request.resource.data)
         && isStamped();
       allow update: if isMember(householdId)
-        && isValidItem(request.resource.data)
+        && isValidItemDocument(request.resource.data)
         && isStamped()
         && areImmutableFieldsUnchanged(['module']);
       allow delete: if isMember(householdId);

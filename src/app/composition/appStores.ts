@@ -12,6 +12,11 @@ import {
 } from "../../modules/pharmacy/composition.ts";
 import { AuthApi, AuthMapper, AuthStore } from "../../modules/auth/composition.ts";
 import {
+  BelongingMapper,
+  BelongingsApi,
+  BelongingsStore,
+} from "../../modules/belongings/composition.ts";
+import {
   ChemicalMapper,
   ChemicalsApi,
   ChemicalsStore,
@@ -50,6 +55,7 @@ export interface AppStores {
   chemicalsListSettings: ListSettingsStore;
   inventoryColumns: InventoryColumnsStore;
   shopping: ShoppingStore;
+  belongings: BelongingsStore;
   shoppingListSettings: ShoppingListSettingsStore;
   connectivity: ConnectivityStore;
   update: UpdateStore;
@@ -81,6 +87,7 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
     inventoryColumns,
     shopping: new ShoppingStore(new ShoppingApi(firebase.db), new ShoppingMapper()),
     shoppingListSettings: new ShoppingListSettingsStore(),
+    belongings: new BelongingsStore(new BelongingsApi(firebase.db), new BelongingMapper()),
     connectivity: new ConnectivityStore(new ConnectivityApi()),
     update: new UpdateStore(new ServiceWorkerApi()),
   };

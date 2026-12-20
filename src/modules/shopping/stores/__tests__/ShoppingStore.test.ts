@@ -86,6 +86,17 @@ describe("ShoppingStore", (): void => {
     });
   });
 
+  it("речі (BEL-01) у список покупок не потрапляють, навіть зі статусом", (): void => {
+    const { status: _, inCart: _inCart, ...stock } = itemDocument;
+    test.notify({
+      low: itemDocument,
+      clothes: { ...stock, module: "clothes", category: "shoes" },
+      withStatus: { ...itemDocument, module: "documents", category: "identity" },
+    });
+
+    expect(test.store.state.getState().items.map(({ id }): string => id)).toEqual(["low"]);
+  });
+
   it("із загальної колекції показує всі «Мало» й «Немає», приховуючи «Є»", (): void => {
     test.notify({
       low1: itemDocument,

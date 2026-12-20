@@ -85,6 +85,13 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       start: stores.chemicals.start,
       reset: stores.chemicals.reset,
     },
+    // Речі: поки лише дані; сторінка й розділи — BEL-02.
+    {
+      id: "belongings",
+      routes: [],
+      start: stores.belongings.start,
+      reset: stores.belongings.reset,
+    },
     {
       id: "trip",
       routes: [{ path: TRIP_PATH, access: "member", page: "trip", Component: TripScreen }],

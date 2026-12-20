@@ -37,4 +37,10 @@ describe("ShoppingMapper", (): void => {
       status: "urgent",
     });
   });
+
+  it("річ (BEL-01) — не позиція списку покупок, навіть зі статусом", (): void => {
+    expect(
+      mapper.toEntity("b1", { ...itemDocument, module: "toys", category: "plush" }),
+    ).toBeNull();
+  });
 });

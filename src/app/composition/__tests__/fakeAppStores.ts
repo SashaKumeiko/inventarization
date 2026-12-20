@@ -9,6 +9,7 @@ import {
   GroceriesListSettingsStore,
 } from "../../../modules/groceries/composition.ts";
 import { type AuthApi, AuthMapper, AuthStore } from "../../../modules/auth/composition.ts";
+import { BelongingMapper, BelongingsStore } from "../../../modules/belongings/composition.ts";
 import {
   ChemicalMapper,
   ChemicalsStore,
@@ -187,6 +188,16 @@ export function createFakeAppStores(
       new ShoppingMapper(),
     ),
     shoppingListSettings: new ShoppingListSettingsStore(),
+    belongings: new BelongingsStore(
+      {
+        subscribe: (): (() => void) => (): void => {},
+        waitForPendingWrites: async (): Promise<void> => {},
+        add: async (): Promise<void> => {},
+        updateItem: async (): Promise<void> => {},
+        deleteItem: async (): Promise<void> => {},
+      },
+      new BelongingMapper(),
+    ),
     connectivity: new ConnectivityStore({
       isOnline: (): boolean => true,
       subscribe: (onChange): (() => void) => {

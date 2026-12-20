@@ -76,6 +76,7 @@ src/
     pharmacy/       # аптечка (та сама структура)
     maintenance/    # регулярне обслуговування (та сама структура)
     shopping/       # список покупок (та сама структура)
+    belongings/     # речі сторінки «Речі»: позиції items з розділами BELONGING_SECTIONS у module, без статусів і покупок (ADR-032)
     trip/           # речі в дорогу (поки заглушка екрана «Валіза», NAV-02)
   shared/
     firebase/       # лише ініціалізація Firebase (getFirebase() → db, auth) і snapshotOptions

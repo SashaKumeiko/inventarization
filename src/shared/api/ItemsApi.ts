@@ -8,6 +8,8 @@ import {
   updateDoc,
   waitForPendingWrites,
   type CollectionReference,
+  type DocumentData,
+  type FieldValue,
   type Firestore,
   type Query,
   type WithFieldValue,
@@ -20,9 +22,13 @@ import type { Status } from "../types/status.ts";
 
 /**
  * Спільний доступ до `households/{householdId}/items`: там лежать позиції всіх модулів. Спадкоємець
- * додає лише свій запит.
+ * додає лише свій запит. `NewDto` — документ нової позиції, `Changes` — дозволені зміни: позиції
+ * запасів (`NewItemDto`, `ItemChanges`) чи речі (ADR-032).
  */
-export abstract class ItemsApi {
+export abstract class ItemsApi<
+  NewDto extends DocumentData = NewItemDto,
+  Changes extends ItemChanges = ItemChanges,
+> {
   private readonly db: Firestore;
 
   constructor(db: Firestore) {
@@ -33,8 +39,11 @@ export abstract class ItemsApi {
    * Позиція одразу з'являється в підписці з локального кешу, а проміс завершується лише після
    * відповіді сервера (офлайн — аж коли з'явиться мережа), тож чекати на нього не можна.
    */
-  async add(householdId: string, item: NewItemDto): Promise<void> {
-    const document: WithFieldValue<ItemDto> = { ...item, updatedAt: serverTimestamp() };
+  async add(householdId: string, item: NewDto): Promise<void> {
+    const document: WithFieldValue<NewDto> & { updatedAt: FieldValue } = {
+      ...item,
+      updatedAt: serverTimestamp(),
+    };
     await addDoc(this.items(householdId), document);
   }
 
@@ -62,7 +71,7 @@ export abstract class ItemsApi {
   async updateItem(
     householdId: string,
     itemId: string,
-    changes: ItemChanges,
+    changes: Changes,
     updatedBy: string,
   ): Promise<void> {
     const fields: WithFieldValue<Partial<ItemDto>> = {
