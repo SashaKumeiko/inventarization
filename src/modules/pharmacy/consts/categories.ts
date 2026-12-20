@@ -7,5 +7,6 @@ export const PHARMACY_CATEGORIES = [
   "stomach",
   "skin",
   "vitamins",
+  "child",
   "other",
 ] as const;

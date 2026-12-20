@@ -9,5 +9,7 @@ export const GROCERY_CATEGORIES = [
   "sweets",
   "saucesSpices",
   "vegan",
+  "babyFood",
+  "babyDrinks",
   "other",
 ] as const;

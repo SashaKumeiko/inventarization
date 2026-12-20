@@ -8,5 +8,6 @@ export const CATEGORY_TONES: Record<ChemicalCategory, TagTone> = {
   bathroom: "cyan",
   cleaning: "pink",
   childCare: "blue",
+  babyLaundry: "blue",
   other: "neutral",
 };

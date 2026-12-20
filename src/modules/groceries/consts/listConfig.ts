@@ -20,6 +20,8 @@ export const GROCERY_LIST_CONFIG: InventoryListConfig<GroceryCategory> = {
     sweets: "pink",
     saucesSpices: "violet",
     vegan: "cyan",
+    babyFood: "blue",
+    babyDrinks: "blue",
     other: "neutral",
   },
 };

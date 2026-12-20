@@ -38,9 +38,9 @@ rules_version = '2';
 //   - name: string (required, trimmed non-empty, <= 80 chars) - item name
 //   - module: string (required, enum: 'chemicals' | 'pharmacy' | 'groceries', immutable)
 //   - category: string (required, enum scoped to module)
-//       chemicals: 'laundry' | 'kitchen' | 'bathroom' | 'cleaning' | 'childCare' | 'other'
-//       pharmacy: 'pain' | 'fever' | 'antiseptics' | 'dressings' | 'allergy' | 'stomach' | 'skin' | 'vitamins' | 'other'
-//       groceries: 'produce' | 'meatFish' | 'dairy' | 'bread' | 'grains' | 'preserves' | 'drinks' | 'sweets' | 'saucesSpices' | 'vegan' | 'other'
+//       chemicals: 'laundry' | 'kitchen' | 'bathroom' | 'cleaning' | 'childCare' | 'babyLaundry' | 'other'
+//       pharmacy: 'pain' | 'fever' | 'antiseptics' | 'dressings' | 'allergy' | 'stomach' | 'skin' | 'vitamins' | 'child' | 'other'
+//       groceries: 'produce' | 'meatFish' | 'dairy' | 'bread' | 'grains' | 'preserves' | 'drinks' | 'sweets' | 'saucesSpices' | 'vegan' | 'babyFood' | 'babyDrinks' | 'other'
 //   - status: string (required, enum: 'ok' | 'low' | 'urgent')
 //   - priority: string (optional, enum: 'necessary' | 'desirable', default 'necessary')
 //   - quantity: number | null (optional, 0..1000000000 if number) - current stock quantity
@@ -165,11 +165,11 @@ service cloud.firestore {
     // Matches CHEMICAL_CATEGORIES, PHARMACY_CATEGORIES, and GROCERY_CATEGORIES.
     function isValidCategory(data) {
       return (data.module == 'chemicals'
-          && data.category in ['laundry', 'kitchen', 'bathroom', 'cleaning', 'childCare', 'other'])
+          && data.category in ['laundry', 'kitchen', 'bathroom', 'cleaning', 'childCare', 'babyLaundry', 'other'])
         || (data.module == 'pharmacy'
-          && data.category in ['pain', 'fever', 'antiseptics', 'dressings', 'allergy', 'stomach', 'skin', 'vitamins', 'other'])
+          && data.category in ['pain', 'fever', 'antiseptics', 'dressings', 'allergy', 'stomach', 'skin', 'vitamins', 'child', 'other'])
         || (data.module == 'groceries'
-          && data.category in ['produce', 'meatFish', 'dairy', 'bread', 'grains', 'preserves', 'drinks', 'sweets', 'saucesSpices', 'vegan', 'other']);
+          && data.category in ['produce', 'meatFish', 'dairy', 'bread', 'grains', 'preserves', 'drinks', 'sweets', 'saucesSpices', 'vegan', 'babyFood', 'babyDrinks', 'other']);
     }
 
     // Matches PRIORITIES (src/shared/consts/priority.ts); optional for older docs.

@@ -8,5 +8,6 @@ export const CHEMICAL_CATEGORIES = [
   "bathroom",
   "cleaning",
   "childCare",
+  "babyLaundry",
   "other",
 ] as const;

@@ -172,6 +172,7 @@ export const uk = {
       stomach: "Шлунок",
       skin: "Для шкіри",
       vitamins: "Вітаміни",
+      child: "Для дитини",
       other: "Інше",
     },
     groceries: {
@@ -185,6 +186,8 @@ export const uk = {
       sweets: "Солодощі",
       saucesSpices: "Соуси та спеції",
       vegan: "Веган",
+      babyFood: "Дитяча їжа",
+      babyDrinks: "Дитячі напої",
       other: "Інше",
     },
     /** Id з `CHEMICAL_CATEGORIES` (modules/chemicals/consts/categories.ts). */
@@ -193,7 +196,8 @@ export const uk = {
       kitchen: "Кухня",
       bathroom: "Ванна",
       cleaning: "Прибирання",
-      childCare: "Догляд дитини",
+      childCare: "Дитяча гігієна",
+      babyLaundry: "Дитяче прання",
       other: "Інше",
     },
   },
