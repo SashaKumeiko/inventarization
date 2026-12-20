@@ -105,9 +105,6 @@ export function AddItemForm<Category extends string>({
           setValidationError(null);
         }}
       />
-      <Button variant="secondary" onClick={onClose}>
-        {uk.sheet.close}
-      </Button>
     </form>
   );
 }

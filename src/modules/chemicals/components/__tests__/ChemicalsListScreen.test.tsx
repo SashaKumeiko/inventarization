@@ -17,11 +17,9 @@ function close(this: HTMLDialogElement): void {
   this.open = false;
 }
 
-/** «Закрити» внизу форми додавання: хрестик у верхньому рядку має той самий підпис і йде першим. */
+/** Хрестик «Закрити» у верхньому рядку панелі. */
 function closeButton(panel: HTMLElement): HTMLElement {
-  const button = within(panel).getAllByRole("button", { name: uk.sheet.close }).at(-1);
-  if (!button) throw new Error("Кнопку «Закрити» не знайдено");
-  return button;
+  return within(panel).getByRole("button", { name: uk.sheet.close });
 }
 
 /** Рядок таблиці за назвою позиції. */
@@ -134,9 +132,7 @@ describe("ChemicalsListScreen", (): void => {
       target: { value: "Мило" },
     });
     expect(add.disabled).toBe(false);
-    const [cross] = within(panel).getAllByRole("button", { name: uk.sheet.close });
-
-    if (cross) fireEvent.click(cross);
+    fireEvent.click(closeButton(panel));
     expect(panel).toHaveProperty("open", false);
   });
 
