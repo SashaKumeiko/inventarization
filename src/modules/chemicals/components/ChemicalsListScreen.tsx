@@ -4,5 +4,5 @@ import { ChemicalsListViewModel } from "../viewmodels/ChemicalsListViewModel.ts"
 
 export function ChemicalsListScreen(): React.JSX.Element {
   const [view, vm] = useViewModel(ChemicalsListViewModel);
-  return <InventoryListScreen view={view} actions={vm} defaultCategory="laundry" />;
+  return <InventoryListScreen view={view} actions={vm} />;
 }

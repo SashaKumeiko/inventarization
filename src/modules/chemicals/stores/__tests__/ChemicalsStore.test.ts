@@ -1,8 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ItemEditorValues } from "../../../../shared/types/itemChanges.ts";
+import type { ChemicalCategory } from "../../types/categories.ts";
 import { createTestChemicalsStore, itemDocument } from "./fakeChemicalsApi.ts";
 
 const member = { householdId: "h1", uid: "u1" };
 const noop = (): void => {};
+
+/** Нова позиція: статус «є», «необхідно», без кількості. */
+function newItem(name: string, category: ChemicalCategory): ItemEditorValues<ChemicalCategory> {
+  return { name, category, status: "ok", priority: "necessary", quantity: null };
+}
 
 describe("ChemicalsStore", (): void => {
   let test: ReturnType<typeof createTestChemicalsStore>;
@@ -128,8 +135,8 @@ describe("ChemicalsStore", (): void => {
     expect(test.store.state.getState().loadFailed).toBe(false);
   });
 
-  it("додає позицію зі статусом «є» за замовчуванням або з вибраним статусом", async (): Promise<void> => {
-    await expect(test.store.add("Мило", "bathroom")).resolves.toBe(true);
+  it("передає в api вибрані поля нової позиції", async (): Promise<void> => {
+    await expect(test.store.add(newItem("Мило", "bathroom"))).resolves.toBe(true);
 
     expect(test.add).toHaveBeenCalledExactlyOnceWith("h1", {
       name: "Мило",
@@ -143,7 +150,9 @@ describe("ChemicalsStore", (): void => {
       updatedBy: "u1",
     });
 
-    await expect(test.store.add("Губки", "kitchen", "urgent")).resolves.toBe(true);
+    await expect(
+      test.store.add({ ...newItem("Губки", "kitchen"), status: "urgent" }),
+    ).resolves.toBe(true);
     expect(test.add.mock.calls[1]?.[1]).toMatchObject({
       name: "Губки",
       category: "kitchen",
@@ -151,12 +160,20 @@ describe("ChemicalsStore", (): void => {
     });
   });
 
+  it("передає в api потребу й кількість нової позиції", async (): Promise<void> => {
+    await expect(
+      test.store.add({ ...newItem("Мило", "bathroom"), priority: "desirable", quantity: 2.5 }),
+    ).resolves.toBe(true);
+
+    expect(test.add.mock.calls[0]?.[1]).toMatchObject({ priority: "desirable", quantity: 2.5 });
+  });
+
   it("відхилений запис лишає назву для повідомлення до наступного додавання", async (): Promise<void> => {
     test.add.mockRejectedValueOnce({ code: "permission-denied" });
-    await expect(test.store.add("Мило", "bathroom")).resolves.toBe(false);
+    await expect(test.store.add(newItem("Мило", "bathroom"))).resolves.toBe(false);
     expect(test.store.state.getState().rejectedName).toBe("Мило");
 
-    await expect(test.store.add("Губки", "kitchen")).resolves.toBe(true);
+    await expect(test.store.add(newItem("Губки", "kitchen"))).resolves.toBe(true);
     expect(test.store.state.getState().rejectedName).toBeNull();
   });
 
@@ -176,7 +193,7 @@ describe("ChemicalsStore", (): void => {
   it("reset відписується, очищає стан і не чекає старого запису", async (): Promise<void> => {
     test.add.mockRejectedValueOnce({ code: "permission-denied" });
     test.notify({ i1: itemDocument });
-    void test.store.add("Мило", "bathroom");
+    void test.store.add(newItem("Мило", "bathroom"));
     test.setStatus.mockRejectedValueOnce({ code: "permission-denied" });
     test.store.setStatus("i1", "low");
     test.store.reset();

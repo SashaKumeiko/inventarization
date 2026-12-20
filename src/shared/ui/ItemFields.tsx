@@ -1,15 +1,10 @@
 import { uk } from "../i18n/uk.ts";
+import type { ItemFieldsValues } from "../types/itemChanges.ts";
 import type { Priority } from "../types/priority.ts";
 import type { Status } from "../types/status.ts";
+import field from "./field.module.css";
 import styles from "./ItemFields.module.css";
 import { TruncatedSelect } from "./TruncatedSelect.tsx";
-
-export interface ItemFieldsValues<Category extends string> {
-  category: Category;
-  quantity: string;
-  priority: Priority;
-  status: Status;
-}
 
 interface ItemFieldsProps<Category extends string> {
   values: ItemFieldsValues<Category>;
@@ -35,7 +30,7 @@ export function ItemFields<Category extends string>({
   return (
     <>
       <div className={styles.categoryRow}>
-        <label className={styles.field}>
+        <label className={field.label}>
           {uk.itemTable.categoryLabel}
           <TruncatedSelect
             value={values.category}
@@ -44,10 +39,10 @@ export function ItemFields<Category extends string>({
             onChange={(category): void => onChange({ category })}
           />
         </label>
-        <label className={styles.field}>
+        <label className={field.label}>
           {uk.itemTable.quantityLabel}
           <input
-            className={styles.input}
+            className={`${field.control} ${styles.quantity}`}
             inputMode="decimal"
             readOnly={disabled}
             value={values.quantity}
@@ -56,7 +51,7 @@ export function ItemFields<Category extends string>({
         </label>
       </div>
       <div className={styles.statusRow}>
-        <label className={styles.field}>
+        <label className={field.label}>
           {uk.priority.label}
           <TruncatedSelect
             value={values.priority}
@@ -65,7 +60,7 @@ export function ItemFields<Category extends string>({
             onChange={(priority): void => onChange({ priority })}
           />
         </label>
-        <label className={styles.field}>
+        <label className={field.label}>
           {uk.itemTable.statusLabel}
           <TruncatedSelect
             value={values.status}

@@ -6,6 +6,7 @@ import type { ItemEditorView } from "../types/itemEditor.ts";
 import { Button } from "./Button.tsx";
 import { FormFeedback } from "./FormFeedback.tsx";
 import { ItemFields } from "./ItemFields.tsx";
+import field from "./field.module.css";
 import styles from "./ItemEditorSheet.module.css";
 import { Sheet } from "./Sheet.tsx";
 
@@ -38,12 +39,7 @@ export function ItemEditorSheet({
   }, []);
 
   return (
-    <Sheet
-      ref={dialog}
-      title={uk.itemEditor.title}
-      closeLabel={uk.itemEditor.close}
-      onClose={onClose}
-    >
+    <Sheet ref={dialog} title={uk.itemEditor.title} closeLabel={uk.sheet.close} onClose={onClose}>
       {confirming ? (
         <div className={styles.form}>
           <p>{uk.itemEditor.deleteQuestion}</p>
@@ -60,9 +56,10 @@ export function ItemEditorSheet({
             setError(onSave(values));
           }}
         >
-          <label className={styles.field}>
+          <label className={field.label}>
             {uk.itemTable.nameLabel}
             <input
+              className={field.text}
               value={values.name}
               maxLength={view.nameMaxLength}
               onChange={(event): void => setValues({ ...values, name: event.currentTarget.value })}

@@ -39,29 +39,7 @@ button.name:active {
 }
 
 .tooltip {
-  position: absolute;
-  z-index: 2;
+  composes: text from "./tooltip.module.css";
   bottom: 100%;
   left: 0;
-  visibility: hidden;
-  width: max-content;
-  max-width: min(70vw, 24rem);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-text);
-  color: var(--color-surface);
-  font-size: var(--font-size-small);
-  overflow-wrap: anywhere;
-  pointer-events: none;
-}
-
-.name:focus-visible + .tooltip,
-.tooltip[data-open="true"] {
-  visibility: visible;
-}
-
-@media (hover: hover) {
-  .name:hover + .tooltip {
-    visibility: visible;
-  }
 }

@@ -1,0 +1,29 @@
+/*
+ * Поля форм позиції (картка, додавання). Розмір шрифту — глобальний для input і select
+ * (styles/base.css, REQ-IOS-04), тож тут його немає.
+ */
+
+/* Підпис над полем. */
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Рамка поля. Місце під іконку праворуч задає змінна `--field-padding-end` на обгортці. */
+.control {
+  min-height: var(--touch-target-min);
+  padding: var(--space-2);
+  padding-right: var(--field-padding-end, var(--space-2));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* Текстове поле на всю ширину: назва. */
+.text {
+  composes: control;
+  width: 100%;
+}

@@ -35,28 +35,8 @@
 }
 
 .tooltip {
-  position: absolute;
-  z-index: 3;
+  composes: label from "./tooltip.module.css";
   bottom: 100%;
   left: 50%;
   transform: translateX(-50%);
-  visibility: hidden;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-text);
-  color: var(--color-surface);
-  font-size: var(--font-size-small);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.icon:focus-visible + .tooltip,
-.tooltip[data-open="true"] {
-  visibility: visible;
-}
-
-@media (hover: hover) {
-  .icon:hover + .tooltip {
-    visibility: visible;
-  }
 }

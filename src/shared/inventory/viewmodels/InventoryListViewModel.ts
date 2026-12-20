@@ -1,14 +1,15 @@
 import { Column, SortDirection } from "../../consts/tableSort.ts";
 import { formatQuantity, parseQuantity } from "../../utils/quantity.ts";
-import type { ItemEditorInput } from "../../types/itemChanges.ts";
+import type { ItemEditorInput, ItemFieldsValues } from "../../types/itemChanges.ts";
 import type { ItemEditorValues } from "../../types/itemChanges.ts";
 import { changedItemFields } from "../../utils/changedItemFields.ts";
-import { validateItemInput } from "../../utils/itemValidators.ts";
+import { validateItemFields, validateItemInput } from "../../utils/itemValidators.ts";
 import { createItemEditorView } from "../../utils/createItemEditorView.ts";
 import { uk } from "../../i18n/uk.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
-import { PRIORITIES, PRIORITY_DESIRABLE, PRIORITY_NECESSARY } from "../../consts/priority.ts";
+import { ITEM_NAME_MAX_LENGTH, NEW_ITEM_QUANTITY } from "../../../shared/consts/item.ts";
+import { PRIORITIES, PRIORITY_NECESSARY } from "../../consts/priority.ts";
+import { nextPriority } from "../../utils/nextPriority.ts";
 import { comparePriority } from "../../utils/comparePriority.ts";
 import { STATUSES } from "../../../shared/consts/status.ts";
 import type { Status } from "../../../shared/types/status.ts";
@@ -146,6 +147,7 @@ export class InventoryListViewModel<
       editor: selected ? createItemEditorView(selected, this.categoryOptions()) : null,
       editError: editFailed ? uk.itemEditor.failed : null,
       nameMaxLength: ITEM_NAME_MAX_LENGTH,
+      addDefaults: this.addDefaults(),
       categories: this.categoryOptions(),
       statuses: STATUSES.map((value): { value: Status; label: string } => ({
         value,
@@ -164,6 +166,16 @@ export class InventoryListViewModel<
       statusError: rejectedItem ? this.config.texts.statusFailed(rejectedItem.name) : null,
       settings,
       canSort: this.canSort(ordered, compare),
+    };
+  }
+
+  /** Початкові значення форми додавання: статус «є» (Q-22), кількість 1, «необхідно». */
+  private addDefaults(): ItemFieldsValues<Category> {
+    return {
+      category: this.config.defaultCategory,
+      quantity: String(NEW_ITEM_QUANTITY),
+      priority: PRIORITY_NECESSARY,
+      status: "ok",
     };
   }
 
@@ -231,26 +243,14 @@ export class InventoryListViewModel<
     return this.config.statuses[status];
   }
 
-  readonly add = async (
-    name: string,
-    category: Category,
-    status: Status = "ok",
-    priority: Priority = PRIORITY_NECESSARY,
-    quantityInput = "",
-  ): Promise<string | null> => {
-    const trimmed = name.trim();
-    const quantity = parseQuantity(quantityInput);
-    if (quantity === undefined) {
-      return uk.itemEditor.quantityInvalid;
+  readonly add = async (input: ItemEditorInput<Category>): Promise<string | null> => {
+    const item = validateItemFields(input, this.config.texts);
+    if (typeof item === "string") {
+      return item;
     }
-    if (trimmed === "") {
-      return this.config.texts.nameRequired;
-    }
-    if (Array.from(trimmed).length > ITEM_NAME_MAX_LENGTH) {
-      return this.config.texts.nameTooLong;
-    }
+    const trimmed = item.name;
     const requestId = this.addFeedback.getState().requestId + 1;
-    const saved = this.store.add(trimmed, category, status, priority, quantity);
+    const saved = this.store.add(item);
     if (!this.connectivity.getState().online) {
       this.addFeedback.setState({
         status: "offline",
@@ -315,9 +315,7 @@ export class InventoryListViewModel<
   readonly togglePriority = (id: string): void => {
     const item = this.store.state.getState().items.find((known): boolean => known.id === id);
     if (item) {
-      this.store.updateItem(id, {
-        priority: item.priority === PRIORITY_NECESSARY ? PRIORITY_DESIRABLE : PRIORITY_NECESSARY,
-      });
+      this.store.updateItem(id, { priority: nextPriority(item.priority) });
     }
   };
 

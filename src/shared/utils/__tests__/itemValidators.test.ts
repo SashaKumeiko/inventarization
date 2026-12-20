@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { uk } from "../../i18n/uk.ts";
-import { validateItemInput } from "../itemValidators.ts";
+import { validateItemFields, validateItemInput } from "../itemValidators.ts";
 
 const input = {
   name: " Мило ",
@@ -27,5 +27,14 @@ describe("validateItemInput", (): void => {
       uk.chemicals.nameRequired,
     );
     expect(validateItemInput(input, ["kitchen"], uk.chemicals)).toBeNull();
+  });
+
+  it("спершу перевіряє назву, потім кількість", (): void => {
+    expect(validateItemFields({ ...input, name: " ", quantity: "-1" }, uk.chemicals)).toBe(
+      uk.chemicals.nameRequired,
+    );
+    expect(
+      validateItemFields({ ...input, name: "а".repeat(81), quantity: "-1" }, uk.chemicals),
+    ).toBe(uk.chemicals.nameTooLong);
   });
 });

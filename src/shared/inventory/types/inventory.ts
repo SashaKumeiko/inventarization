@@ -1,7 +1,6 @@
-import type { ItemChanges } from "../../types/itemChanges.ts";
+import type { ItemChanges, ItemEditorValues } from "../../types/itemChanges.ts";
 import type { NewItemDto } from "../../dto/item.ts";
 import type { RawItems } from "../../types/rawItems.ts";
-import type { Priority } from "../../types/priority.ts";
 import type { Status } from "../../types/status.ts";
 
 export interface InventoryItem {
@@ -9,12 +8,7 @@ export interface InventoryItem {
   quantity: number | null;
 }
 
-export interface NewInventoryItem<Category extends string> {
-  name: string;
-  category: Category;
-  status: Status;
-  priority: Priority;
-  quantity: number | null;
+export interface NewInventoryItem<Category extends string> extends ItemEditorValues<Category> {
   updatedBy: string;
 }
 

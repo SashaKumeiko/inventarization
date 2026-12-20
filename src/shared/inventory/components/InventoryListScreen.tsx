@@ -1,4 +1,3 @@
-import type { Priority } from "../../types/priority.ts";
 import type { ItemEditorInput } from "../../types/itemChanges.ts";
 import { uk } from "../../i18n/uk.ts";
 import { ItemEditorSheet } from "../../ui/ItemEditorSheet.tsx";
@@ -11,7 +10,6 @@ import { Sheet } from "../../ui/Sheet.tsx";
 import { Spinner } from "../../ui/Spinner.tsx";
 import screen from "../../ui/standaloneScreen.module.css";
 import { TableSettings } from "../../ui/TableSettings.tsx";
-import type { Status } from "../../types/status.ts";
 import type { SortColumn } from "../../types/tableSort.ts";
 import type { InventoryListView } from "../types/list.ts";
 import { AddItemForm } from "./AddItemForm.tsx";
@@ -19,20 +17,13 @@ import styles from "./InventoryListScreen.module.css";
 
 interface InventoryListScreenProps<Category extends string> {
   view: InventoryListView<Category>;
-  defaultCategory: Category;
   actions: {
     applySort: () => void;
     toggleCategory: () => void;
     toggleQuantity: () => void;
     togglePriorityColumn: () => void;
     saveQuantity: (id: string, value: string) => string | null;
-    add: (
-      name: string,
-      category: Category,
-      status: Status,
-      priority: Priority,
-      quantity: string,
-    ) => Promise<string | null>;
+    add: (input: ItemEditorInput<Category>) => Promise<string | null>;
     clearAddFeedback: () => void;
     retry: () => void;
     sortBy: (column: SortColumn) => void;
@@ -47,7 +38,6 @@ interface InventoryListScreenProps<Category extends string> {
 
 export function InventoryListScreen<Category extends string>({
   view,
-  defaultCategory,
   actions,
 }: InventoryListScreenProps<Category>): React.JSX.Element {
   const nameRef = useRef<HTMLInputElement>(null);
@@ -112,14 +102,14 @@ export function InventoryListScreen<Category extends string>({
       <Sheet
         ref={addRef}
         title={texts.addOpen}
-        closeLabel={texts.addDone}
+        closeLabel={uk.sheet.close}
         onClose={actions.clearAddFeedback}
       >
         <AddItemForm
           key={addSession}
-          defaultCategory={defaultCategory}
           texts={texts}
           nameMaxLength={view.nameMaxLength}
+          addDefaults={view.addDefaults}
           categories={view.categories}
           statuses={view.statuses}
           priorities={view.priorities}

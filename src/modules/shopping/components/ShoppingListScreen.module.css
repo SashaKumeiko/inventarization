@@ -33,29 +33,9 @@
 }
 
 .tooltip {
-  position: absolute;
-  z-index: 3;
+  composes: label from "../../../shared/ui/tooltip.module.css";
   top: calc(100% + var(--space-1));
   right: 0;
-  visibility: hidden;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-text);
-  color: var(--color-surface);
-  font-size: var(--font-size-small);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.markAll:focus-visible + .tooltip,
-.tooltip[data-open="true"] {
-  visibility: visible;
-}
-
-@media (hover: hover) {
-  .markAll:hover + .tooltip {
-    visibility: visible;
-  }
 }
 
 /* Лоадер, порожній стан, пояснення без мережі чи помилка на місці таблиці. */

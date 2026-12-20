@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { Column } from "../../../../shared/consts/tableSort.ts";
 import { PRIORITY_DESIRABLE, PRIORITY_NECESSARY } from "../../../../shared/consts/priority.ts";
+import type { ItemEditorInput } from "../../../../shared/types/itemChanges.ts";
+import type { ChemicalCategory } from "../../types/categories.ts";
 import { createTestChemicalsList, itemDocument } from "./testChemicalsList.ts";
+
+/** Поля форми додавання: статус «є», «необхідно», кількість порожня. */
+function newItem(name: string, category: ChemicalCategory): ItemEditorInput<ChemicalCategory> {
+  return { name, category, status: "ok", priority: "necessary", quantity: "" };
+}
 
 describe("ChemicalsListViewModel", (): void => {
   let test: ReturnType<typeof createTestChemicalsList>;
@@ -421,10 +428,12 @@ describe("ChemicalsListViewModel", (): void => {
 
   describe("додавання", (): void => {
     it("обрізає пробіли, передає вибраний статус, порожню назву не зберігає", async (): Promise<void> => {
-      await expect(test.vm.add("  ", "laundry")).resolves.toBe(uk.chemicals.nameRequired);
+      await expect(test.vm.add(newItem("  ", "laundry"))).resolves.toBe(uk.chemicals.nameRequired);
       expect(test.add).not.toHaveBeenCalled();
 
-      await expect(test.vm.add(" Мило ", "bathroom", "low")).resolves.toBeNull();
+      await expect(
+        test.vm.add({ ...newItem(" Мило ", "bathroom"), status: "low" }),
+      ).resolves.toBeNull();
       expect(test.add.mock.calls[0]?.[1]).toMatchObject({
         name: "Мило",
         category: "bathroom",
@@ -434,20 +443,48 @@ describe("ChemicalsListViewModel", (): void => {
     });
 
     it("передає потребу й кількість, неправильну кількість не зберігає", async (): Promise<void> => {
-      await expect(test.vm.add("Мило", "bathroom", "low", "desirable", "-1")).resolves.toBe(
-        uk.itemEditor.quantityInvalid,
-      );
-      await expect(test.vm.add("Мило", "bathroom", "low", "desirable", "1000000001")).resolves.toBe(
-        uk.itemEditor.quantityInvalid,
-      );
+      await expect(
+        test.vm.add({ ...newItem("Мило", "bathroom"), priority: "desirable", quantity: "-1" }),
+      ).resolves.toBe(uk.itemEditor.quantityInvalid);
+      await expect(
+        test.vm.add({
+          ...newItem("Мило", "bathroom"),
+          priority: "desirable",
+          quantity: "1000000001",
+        }),
+      ).resolves.toBe(uk.itemEditor.quantityInvalid);
       expect(test.add).not.toHaveBeenCalled();
 
-      await expect(test.vm.add("Мило", "bathroom", "low", "desirable", "2,5")).resolves.toBeNull();
+      await expect(
+        test.vm.add({ ...newItem("Мило", "bathroom"), priority: "desirable", quantity: "2,5" }),
+      ).resolves.toBeNull();
       expect(test.add.mock.calls[0]?.[1]).toMatchObject({ priority: "desirable", quantity: 2.5 });
+    });
+
+    it("спершу перевіряє назву, потім кількість", async (): Promise<void> => {
+      await expect(test.vm.add({ ...newItem(" ", "bathroom"), quantity: "-1" })).resolves.toBe(
+        uk.chemicals.nameRequired,
+      );
+      await expect(
+        test.vm.add({ ...newItem("а".repeat(81), "bathroom"), quantity: "-1" }),
+      ).resolves.toBe(uk.chemicals.nameTooLong);
+      expect(test.add).not.toHaveBeenCalled();
+    });
+
+    it("пропонує варіанти потреби: необхідно, бажано", (): void => {
       expect(test.vm.getSnapshot().priorities.map(({ value }): string => value)).toEqual([
         "necessary",
         "desirable",
       ]);
+    });
+
+    it("початкові значення форми: категорія модуля, кількість 1, «необхідно», статус «є»", (): void => {
+      expect(test.vm.getSnapshot().addDefaults).toEqual({
+        category: "laundry",
+        quantity: "1",
+        priority: "necessary",
+        status: "ok",
+      });
     });
 
     it("показує adding під час запису й скидає повідомлення після clearAddFeedback", async (): Promise<void> => {
@@ -458,7 +495,7 @@ describe("ChemicalsListViewModel", (): void => {
         }),
       );
 
-      const pending = test.vm.add("Молоко", "other");
+      const pending = test.vm.add(newItem("Молоко", "other"));
       expect(test.vm.getSnapshot()).toMatchObject({ adding: true, addSuccess: null });
 
       resolveAdd?.();
@@ -480,7 +517,7 @@ describe("ChemicalsListViewModel", (): void => {
         }),
       );
 
-      const pending = test.vm.add("Сир", "other");
+      const pending = test.vm.add(newItem("Сир", "other"));
       expect(test.vm.getSnapshot().adding).toBe(true);
 
       test.vm.clearAddFeedback();
@@ -499,7 +536,7 @@ describe("ChemicalsListViewModel", (): void => {
         }),
       );
 
-      const pending = test.vm.add("Йогурт", "other");
+      const pending = test.vm.add(newItem("Йогурт", "other"));
       expect(test.vm.getSnapshot().adding).toBe(true);
 
       await vi.advanceTimersByTimeAsync(5_000);
@@ -521,7 +558,7 @@ describe("ChemicalsListViewModel", (): void => {
       test.connectivity.setState({ online: false });
       test.add.mockReturnValueOnce(new Promise<void>((): void => {}));
 
-      await expect(test.vm.add("Хліб", "kitchen")).resolves.toBeNull();
+      await expect(test.vm.add(newItem("Хліб", "kitchen"))).resolves.toBeNull();
       expect(test.vm.getSnapshot()).toMatchObject({
         adding: false,
         addSuccess: uk.chemicals.addQueued("Хліб"),
@@ -529,13 +566,17 @@ describe("ChemicalsListViewModel", (): void => {
     });
 
     it("довжину рахує в символах, як правила: 80 емодзі — можна, 81 літера — ні", async (): Promise<void> => {
-      await expect(test.vm.add("🧼".repeat(80), "bathroom")).resolves.toBeNull();
-      await expect(test.vm.add("а".repeat(81), "bathroom")).resolves.toBe(uk.chemicals.nameTooLong);
+      await expect(test.vm.add(newItem("🧼".repeat(80), "bathroom"))).resolves.toBeNull();
+      await expect(test.vm.add(newItem("а".repeat(81), "bathroom"))).resolves.toBe(
+        uk.chemicals.nameTooLong,
+      );
     });
 
     it("відмова сервера — помилка з назвою позиції", async (): Promise<void> => {
       test.add.mockRejectedValueOnce({ code: "permission-denied" });
-      await expect(test.vm.add("Мило", "bathroom")).resolves.toBe(uk.chemicals.addFailed("Мило"));
+      await expect(test.vm.add(newItem("Мило", "bathroom"))).resolves.toBe(
+        uk.chemicals.addFailed("Мило"),
+      );
 
       expect(test.vm.getSnapshot()).toMatchObject({
         adding: false,

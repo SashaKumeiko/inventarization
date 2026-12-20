@@ -5,6 +5,7 @@ import { GROCERY_CATEGORIES } from "./categories.ts";
 
 export const GROCERY_LIST_CONFIG: InventoryListConfig<GroceryCategory> = {
   categories: GROCERY_CATEGORIES,
+  defaultCategory: "produce",
   labels: uk.categories.groceries,
   statuses: uk.statuses,
   texts: { ...uk.chemicals, ...uk.itemTable, ...uk.groceries },

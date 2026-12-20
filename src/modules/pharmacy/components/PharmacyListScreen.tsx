@@ -4,5 +4,5 @@ import { PharmacyListViewModel } from "../viewmodels/PharmacyListViewModel.ts";
 
 export function PharmacyListScreen(): React.JSX.Element {
   const [view, vm] = useViewModel(PharmacyListViewModel);
-  return <InventoryListScreen view={view} actions={vm} defaultCategory="pain" />;
+  return <InventoryListScreen view={view} actions={vm} />;
 }

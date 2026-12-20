@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { ViewModelContainerContext } from "../../../../shared/viewmodel/ViewModelContainer.ts";
@@ -15,6 +15,13 @@ function showModal(this: HTMLDialogElement): void {
 
 function close(this: HTMLDialogElement): void {
   this.open = false;
+}
+
+/** «Закрити» внизу форми додавання: хрестик у шапці панелі має той самий підпис. */
+function closeButton(panel: HTMLElement): HTMLElement {
+  const form = within(panel).getByRole("button", { name: uk.chemicals.add }).closest("form");
+  if (!form) throw new Error("Форму додавання не знайдено");
+  return within(form).getByRole("button", { name: uk.sheet.close });
 }
 
 function renderScreen(): ReturnType<typeof createTestChemicalsList> {
@@ -101,9 +108,45 @@ describe("ChemicalsListScreen", (): void => {
     screen.getByText(uk.chemicals.addSucceeded("Мило"));
     expect(document.activeElement).toBe(name);
 
-    fireEvent.click(screen.getByText(uk.chemicals.addDone));
+    fireEvent.click(closeButton(panel));
     expect(panel).toHaveProperty("open", false);
     expect(screen.queryByText(uk.chemicals.addSucceeded("Мило"))).toBeNull();
+  });
+
+  it("хрестик у шапці закриває панель додавання", (): void => {
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addOpen }));
+    const panel = screen.getByRole("dialog", { name: uk.chemicals.addOpen });
+    const [cross] = within(panel).getAllByRole("button", { name: uk.sheet.close });
+    expect(cross?.closest("form")).toBeNull();
+
+    if (cross) fireEvent.click(cross);
+    expect(panel).toHaveProperty("open", false);
+  });
+
+  it("після успішного додавання кількість знову 1, решта полів лишається", async (): Promise<void> => {
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addOpen }));
+    const panel = within(screen.getByRole("dialog", { name: uk.chemicals.addOpen }));
+    const quantity = panel.getByRole<HTMLInputElement>("textbox", {
+      name: uk.itemTable.quantityLabel,
+    });
+    const category = panel.getByRole<HTMLSelectElement>("combobox", {
+      name: uk.itemTable.categoryLabel,
+    });
+    expect(quantity.value).toBe("1");
+
+    fireEvent.change(panel.getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "Мило" },
+    });
+    fireEvent.change(quantity, { target: { value: "3" } });
+    fireEvent.change(category, { target: { value: "bathroom" } });
+    fireEvent.click(panel.getByRole("button", { name: uk.chemicals.add }));
+
+    await waitFor((): void => {
+      expect(quantity.value).toBe("1");
+    });
+    expect(category.value).toBe("bathroom");
   });
 
   it("повторне відкриття панелі очищає попередню назву та спінер", (): void => {
@@ -120,7 +163,7 @@ describe("ChemicalsListScreen", (): void => {
       true,
     );
 
-    fireEvent.click(screen.getByText(uk.chemicals.addDone));
+    fireEvent.click(closeButton(screen.getByRole("dialog", { name: uk.chemicals.addOpen })));
     fireEvent.click(screen.getByRole("button", { name: uk.chemicals.addOpen }));
 
     const nextInput = screen.getByRole<HTMLInputElement>("textbox", {

@@ -1,9 +1,12 @@
 import type { ItemChanges } from "../../types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import type { InventoryApi, InventoryItem, InventoryMapper } from "../types/inventory.ts";
+import type {
+  InventoryApi,
+  InventoryItem,
+  InventoryMapper,
+  NewInventoryItem,
+} from "../types/inventory.ts";
 import type { RawItems } from "../../types/rawItems.ts";
-import { PRIORITY_NECESSARY } from "../../consts/priority.ts";
-import type { Priority } from "../../types/priority.ts";
 import type { Status } from "../../types/status.ts";
 
 /** Скільки чекати першої відповіді, перш ніж замість лоадера показати помилку. */
@@ -78,34 +81,21 @@ export class InventoryStore<Item extends InventoryItem, Category extends string>
     }
   };
 
-  /** Нова позиція — зі статусом «є» за замовчуванням (Q-22). Повертає `true`, якщо сервер підтвердив запис. */
-  readonly add = async (
-    name: string,
-    category: Category,
-    status: Status = "ok",
-    priority: Priority = PRIORITY_NECESSARY,
-    quantity: number | null = null,
-  ): Promise<boolean> => {
+  /** Повертає `true`, якщо сервер підтвердив запис. */
+  readonly add = async (item: Omit<NewInventoryItem<Category>, "updatedBy">): Promise<boolean> => {
     const member = this.#member;
     if (!member) {
       return false;
     }
     this.#store.setState({ rejectedName: null });
-    const item = this.mapper.toDto({
-      name,
-      category,
-      status,
-      priority,
-      quantity,
-      updatedBy: member.uid,
-    });
+    const dto = this.mapper.toDto({ ...item, updatedBy: member.uid });
     try {
-      await this.api.add(member.householdId, item);
+      await this.api.add(member.householdId, dto);
       return true;
     } catch (error: unknown) {
       console.error(error);
       if (this.#member === member) {
-        this.#store.setState({ rejectedName: name });
+        this.#store.setState({ rejectedName: item.name });
       }
       return false;
     }

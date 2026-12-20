@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useIsTruncated } from "../hooks/useIsTruncated.ts";
 import { useLongPressTooltip } from "../hooks/useLongPressTooltip.ts";
+import field from "./field.module.css";
 import styles from "./TruncatedSelect.module.css";
 
 interface TruncatedSelectProps<Value extends string> {
@@ -20,28 +21,14 @@ export function TruncatedSelect<Value extends string>({
   disabled = false,
   onChange,
 }: TruncatedSelectProps<Value>): React.JSX.Element {
-  const measureRef = useRef<HTMLSpanElement>(null);
-  const [truncated, setTruncated] = useState(false);
-  const { tooltipId, open, triggerProps } = useLongPressTooltip(truncated);
   const label = options.find((option): boolean => option.value === value)?.label ?? "";
-
-  useEffect((): (() => void) => {
-    const element = measureRef.current;
-    const measure = (): void => {
-      if (element?.textContent === label) setTruncated(element.scrollWidth > element.clientWidth);
-    };
-    measure();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    if (element) observer?.observe(element);
-    return (): void => {
-      observer?.disconnect();
-    };
-  }, [label]);
+  const { ref: measureRef, truncated } = useIsTruncated(label, "width");
+  const { tooltipId, open, triggerProps } = useLongPressTooltip(truncated);
 
   return (
     <span className={styles.wrapper}>
       <select
-        className={styles.select}
+        className={`${field.control} ${styles.select}`}
         value={value}
         disabled={disabled}
         aria-describedby={truncated ? tooltipId : undefined}

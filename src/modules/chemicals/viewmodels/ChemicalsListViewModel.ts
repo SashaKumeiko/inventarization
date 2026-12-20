@@ -23,6 +23,7 @@ export class ChemicalsListViewModel extends InventoryListViewModel<ChemicalCateg
   ) {
     super(store, settingsStore, columnsStore, connectivity, {
       categories: CHEMICAL_CATEGORIES,
+      defaultCategory: "laundry",
       labels: uk.categories.chemicals,
       tones: CATEGORY_TONES,
       statuses: uk.statuses,

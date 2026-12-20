@@ -3,7 +3,8 @@ import { formatQuantity, parseQuantity } from "../../../shared/utils/quantity.ts
 import type { ItemEditorInput } from "../../../shared/types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { validateItemInput } from "../../../shared/utils/itemValidators.ts";
-import { PRIORITY_DESIRABLE, PRIORITY_NECESSARY } from "../../../shared/consts/priority.ts";
+import { PRIORITY_NECESSARY } from "../../../shared/consts/priority.ts";
+import { nextPriority } from "../../../shared/utils/nextPriority.ts";
 import { comparePriority } from "../../../shared/utils/comparePriority.ts";
 import type { ItemEditorValues } from "../../../shared/types/itemChanges.ts";
 import type { ItemEditorView } from "../../../shared/types/itemEditor.ts";
@@ -165,9 +166,7 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   readonly togglePriority = (id: string): void => {
     const item = this.store.state.getState().items.find((known): boolean => known.id === id);
     if (item) {
-      this.store.updateItem(id, {
-        priority: item.priority === PRIORITY_NECESSARY ? PRIORITY_DESIRABLE : PRIORITY_NECESSARY,
-      });
+      this.store.updateItem(id, { priority: nextPriority(item.priority) });
     }
   };
 

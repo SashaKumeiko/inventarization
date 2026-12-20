@@ -4,5 +4,5 @@ import { GroceriesListViewModel } from "../viewmodels/GroceriesListViewModel.ts"
 
 export function GroceriesListScreen(): React.JSX.Element {
   const [view, vm] = useViewModel(GroceriesListViewModel);
-  return <InventoryListScreen view={view} actions={vm} defaultCategory="produce" />;
+  return <InventoryListScreen view={view} actions={vm} />;
 }

@@ -90,13 +90,16 @@ export const uk = {
     low: "Мало",
     urgent: "Немає",
   },
+  /** Панелі (`shared/ui/Sheet`): хрестик і кнопка закриття. */
+  sheet: {
+    close: "Закрити",
+  },
   /** Таблиця позицій і панель її налаштувань (`shared/ui`): спільні для модулів. */
   itemEditor: {
     title: "Картка позиції",
-    quantityInvalid: "Введіть невід’ємне число або залиште поле порожнім.",
+    quantityInvalid: "Введіть число від 0 до 1 000 000 000 або залиште поле порожнім.",
     save: "Зберегти",
     cancel: "Скасувати",
-    close: "Закрити",
     delete: "Видалити",
     deleteQuestion: "Видалити цю позицію назавжди?",
     confirmDelete: "Так, видалити",
@@ -118,7 +121,6 @@ export const uk = {
     namePlaceholder: "Нова позиція",
     add: "Додати",
     addOpen: "Додати позицію",
-    addDone: "Закрити",
     nameRequired: "Введіть назву.",
     nameTooLong: "Назва має містити не більше 80 символів.",
     addSucceeded: (name: string): string => `Додано «${name}».`,

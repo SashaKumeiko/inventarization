@@ -5,6 +5,7 @@ import type { PharmacyCategory } from "../types/categories.ts";
 
 export const PHARMACY_LIST_CONFIG: InventoryListConfig<PharmacyCategory> = {
   categories: PHARMACY_CATEGORIES,
+  defaultCategory: "pain",
   labels: uk.categories.pharmacy,
   statuses: uk.statuses,
   texts: { ...uk.chemicals, ...uk.itemTable, ...uk.pharmacy },

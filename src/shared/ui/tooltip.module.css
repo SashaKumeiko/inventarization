@@ -1,0 +1,44 @@
+/*
+ * Тултіп на довгий дотик, наведення чи фокус (хук useLongPressTooltip). Компонент доповнює
+ * `.label` або `.text` через `composes` і сам задає лише розташування. z-index 3 — над закріпленими
+ * клітинками таблиці (до 3) і сусідніми рядками.
+ * Тултіп — сусід після кнопки-тригера в обгортці з `position: relative`; між ними можуть бути
+ * лише елементи без фокусу й з `pointer-events: none` (стрілка й копія тексту в TruncatedSelect).
+ */
+.tooltip {
+  position: absolute;
+  z-index: 3;
+  visibility: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: var(--font-size-small);
+  pointer-events: none;
+}
+
+/* Короткий підпис в один рядок: іконки, статус, кнопки. */
+.label {
+  composes: tooltip;
+  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
+}
+
+/* Повний текст обрізаної назви: переноситься, щоб не вилізти за екран. */
+.text {
+  composes: tooltip;
+  width: max-content;
+  max-width: min(70vw, 24rem);
+  padding: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+:focus-visible ~ .tooltip,
+.tooltip[data-open="true"] {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  :hover ~ .tooltip {
+    visibility: visible;
+  }
+}

@@ -1,3 +1,4 @@
+import type { ItemFieldsValues } from "../../types/itemChanges.ts";
 import type { ItemEditorView } from "../../types/itemEditor.ts";
 import type { TagTone } from "../../types/badgeTone.ts";
 import type { Status } from "../../types/status.ts";
@@ -32,7 +33,6 @@ export interface InventoryTexts {
   namePlaceholder: string;
   add: string;
   addOpen: string;
-  addDone: string;
   nameRequired: string;
   nameTooLong: string;
   addSucceeded: (name: string) => string;
@@ -61,6 +61,8 @@ export interface InventoryTexts {
 export interface InventoryListConfig<Category extends string> {
   statuses: Record<Status, string>;
   categories: readonly Category[];
+  /** Категорія нової позиції у формі додавання. */
+  defaultCategory: Category;
   labels: Record<Category, string>;
   tones: Record<Category, TagTone>;
   texts: InventoryTexts;
@@ -82,6 +84,7 @@ export interface InventoryRow {
 export interface InventoryListView<Category extends string> {
   texts: InventoryTexts;
   nameMaxLength: number;
+  addDefaults: ItemFieldsValues<Category>;
   categories: readonly { value: Category; label: string }[];
   statuses: readonly { value: Status; label: string }[];
   priorities: readonly { value: Priority; label: string }[];
