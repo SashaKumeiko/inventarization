@@ -75,7 +75,12 @@ export function AppLayout(): React.JSX.Element {
         <Outlet />
       </main>
       {hasBottomNav && (
-        <BottomNav ariaLabel={view.navAriaLabel} items={view.navItems} inert={menuOpen} />
+        <BottomNav
+          nav={view.nav}
+          activeGroup={vm.activeNavGroup(location.pathname)}
+          locationKey={location.key}
+          inert={menuOpen}
+        />
       )}
     </div>
   );

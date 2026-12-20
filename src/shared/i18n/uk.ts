@@ -23,6 +23,9 @@ export const uk = {
   },
   nav: {
     ariaLabel: "Основні розділи",
+    /** Стрілки, що гортають групи розділів на нижній панелі (NAV-01). */
+    previous: "Попередні розділи",
+    next: "Наступні розділи",
     shopping: "Покупки",
     shoppingCount: (count: number): string => `Покупки, позицій: ${count}`,
     chemicals: "Хімія",

@@ -5,7 +5,11 @@ import { uk } from "../../../../shared/i18n/uk.ts";
 import { createFakeAppStores } from "../../../composition/__tests__/fakeAppStores.ts";
 import { SETTINGS_PATH, SHOPPING_PATH, START_PATH, TRIP_PATH } from "../../../paths.ts";
 import { pageRouteId } from "../../../registry/pages.ts";
-import { AppLayoutViewModel } from "../AppLayoutViewModel.ts";
+import { AppLayoutViewModel, type NavItem } from "../AppLayoutViewModel.ts";
+
+function firstNavItem(vm: AppLayoutViewModel): NavItem | undefined {
+  return vm.getSnapshot().nav.groups[0]?.items[0];
+}
 
 describe("AppLayoutViewModel", (): void => {
   it("меню сторінок: «Запаси» ведуть на стартовий екран, налаштування — пункт меню, а не панелі", (): void => {
@@ -21,14 +25,17 @@ describe("AppLayoutViewModel", (): void => {
       ],
       stores.shopping.state,
     );
-    const { menu, navItems } = vm.getSnapshot();
+    const { menu, nav } = vm.getSnapshot();
 
     expect(menu.items.map(({ page, path, label }): unknown => ({ page, path, label }))).toEqual([
       { page: "stocks", path: START_PATH, label: uk.menu.stocks },
       { page: "trip", path: TRIP_PATH, label: uk.menu.trip },
       { page: "settings", path: SETTINGS_PATH, label: uk.menu.settings },
     ]);
-    expect(navItems.map((item): string => item.path)).toEqual([SHOPPING_PATH]);
+    expect(nav.pinned).toBeNull();
+    expect(
+      nav.groups.map((group): string[] => group.items.map((item): string => item.path)),
+    ).toEqual([[SHOPPING_PATH]]);
   });
 
   it.each([
@@ -84,13 +91,13 @@ describe("AppLayoutViewModel", (): void => {
       ],
       shopping,
     );
-    expect(vm.getSnapshot().navItems[0]?.count).toBeNull();
+    expect(firstNavItem(vm)?.count).toBeNull();
     shopping.setState({ items: [{}, {}] });
-    expect(vm.getSnapshot().navItems[0]).toMatchObject({
+    expect(firstNavItem(vm)).toMatchObject({
       count: 2,
       ariaLabel: uk.nav.shoppingCount(2),
     });
     shopping.setState({ items: [] });
-    expect(vm.getSnapshot().navItems[0]?.count).toBeNull();
+    expect(firstNavItem(vm)?.count).toBeNull();
   });
 });

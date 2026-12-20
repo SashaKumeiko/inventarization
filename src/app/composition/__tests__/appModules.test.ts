@@ -4,9 +4,6 @@ import { createAppModules } from "../appModules.ts";
 import { createFakeAppStores } from "./fakeAppStores.ts";
 import type { ModuleRoute } from "../../registry/types.ts";
 
-/** Найбільше пунктів на нижній панелі. */
-const MAX_NAV_ITEMS = 5;
-
 // Помилки реєстру ловить цей тест, а не перевірки під час роботи застосунку (ADR-018).
 describe("реєстр застосунку", (): void => {
   const appModules = createAppModules(createFakeAppStores().stores);
@@ -23,7 +20,7 @@ describe("реєстр застосунку", (): void => {
     expect(routes).toContainEqual(expect.objectContaining({ path: LOGIN_PATH, access: "public" }));
   });
 
-  it("нижня панель — до 5 пунктів, кожен веде на екран учасника сторінки «Запаси»", (): void => {
+  it("кожен розділ веде на екран учасника сторінки «Запаси»", (): void => {
     const stocksPaths = routes
       .filter((route): boolean => route.access === "member" && route.page === "stocks")
       .map((route): string => route.path);
@@ -31,8 +28,13 @@ describe("реєстр застосунку", (): void => {
       module.nav ? [module.nav.path] : [],
     );
 
-    expect(navPaths.length).toBeLessThanOrEqual(MAX_NAV_ITEMS);
     expect(stocksPaths).toEqual(expect.arrayContaining(navPaths));
+  });
+
+  it("закріплений розділ на нижній панелі — не більше одного (ADR-031)", (): void => {
+    const pinned = appModules.filter((module): boolean => module.nav?.pinned === true);
+
+    expect(pinned.length).toBeLessThanOrEqual(1);
   });
 
   it("пункт меню «Валіза» веде на екран учасника сторінки trip", (): void => {

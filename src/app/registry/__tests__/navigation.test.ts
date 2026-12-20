@@ -13,4 +13,14 @@ describe("buildNavItems", (): void => {
 
     expect(items.map((item): string => item.path)).toEqual(["/b", "/a", "/c"]);
   });
+
+  it("ставить закріплений розділ першим незалежно від order", (): void => {
+    const items = buildNavItems([
+      entry("/b", 10),
+      { ...entry("/pinned", 99), pinned: true },
+      entry("/a", 5),
+    ]);
+
+    expect(items.map((item): string => item.path)).toEqual(["/pinned", "/a", "/b"]);
+  });
 });

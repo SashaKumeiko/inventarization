@@ -28,7 +28,7 @@ export type ModuleRoute = {
   Component: ComponentType;
 } & ({ access: Exclude<AccessLevel, "member"> } | { access: "member"; page: ModulePageId });
 
-/** Пункт нижньої навігації сторінки «Запаси». */
+/** Розділ — пункт нижньої навігації сторінки «Запаси». */
 export interface NavEntry {
   /** Адреса маршруту рівня `member` сторінки `stocks`. */
   path: string;
@@ -37,6 +37,11 @@ export interface NavEntry {
   icon: LucideIcon;
   /** Позиція на панелі: менше число — лівіше. */
   order: number;
+  /**
+   * Закріплений розділ стоїть першим незалежно від `order` і не гортається стрілками; решта
+   * гортається групами на один пункт менше (ADR-031). На панелі — не більше одного.
+   */
+  pinned?: true;
 }
 
 /** Що отримує модуль, коли відоме домогосподарство користувача. */
