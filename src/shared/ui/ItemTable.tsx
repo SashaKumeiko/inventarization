@@ -7,6 +7,7 @@ import { uk } from "../i18n/uk.ts";
 import type { SortColumn, SortDirection } from "../types/tableSort.ts";
 import type { ListSearchView } from "../types/listSearch.ts";
 import { Badge } from "./Badge.tsx";
+import { searchMatchProps } from "../utils/searchMatchProps.ts";
 import { StatusBadge } from "./StatusBadge.tsx";
 import styles from "./ItemTable.module.css";
 import { SortableHeader } from "./SortableHeader.tsx";
@@ -145,18 +146,7 @@ export function ItemTable({
               />
             );
             return (
-              <tr
-                key={row.id}
-                data-row-id={row.id}
-                data-match={
-                  row.id === search?.currentId
-                    ? "current"
-                    : search?.matchIds.includes(row.id) === true
-                      ? "other"
-                      : undefined
-                }
-                aria-current={row.id === search?.currentId ? "true" : undefined}
-              >
+              <tr key={row.id} data-row-id={row.id} {...searchMatchProps(search, row.id)}>
                 {onToggleCart && (
                   <td className={styles.cartCell}>
                     <label className={styles.cartTarget}>

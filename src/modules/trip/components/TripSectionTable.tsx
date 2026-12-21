@@ -3,6 +3,7 @@ import { Column } from "../../../shared/consts/tableSort.ts";
 import type { ListSearchView } from "../../../shared/types/listSearch.ts";
 import type { SortDirection } from "../../../shared/types/tableSort.ts";
 import { Badge } from "../../../shared/ui/Badge.tsx";
+import { searchMatchProps } from "../../../shared/utils/searchMatchProps.ts";
 import { ItemName } from "../../../shared/ui/ItemName.tsx";
 import { SortableHeader } from "../../../shared/ui/SortableHeader.tsx";
 import type { TripSortColumn } from "../types/listSettings.ts";
@@ -59,18 +60,7 @@ export function TripSectionTable({
       </thead>
       <tbody>
         {rows.map((row): React.JSX.Element => (
-          <tr
-            key={row.id}
-            data-row-id={row.id}
-            data-match={
-              row.id === search?.currentId
-                ? "current"
-                : search?.matchIds.includes(row.id) === true
-                  ? "other"
-                  : undefined
-            }
-            aria-current={row.id === search?.currentId ? "true" : undefined}
-          >
+          <tr key={row.id} data-row-id={row.id} {...searchMatchProps(search, row.id)}>
             <th scope="row">
               <span className={styles.name}>
                 <ItemName

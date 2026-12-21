@@ -1,18 +1,17 @@
 import { query, where } from "firebase/firestore";
 import { ItemsApi } from "../../../shared/api/ItemsApi.ts";
-import type { RawItems } from "../../../shared/types/rawItems.ts";
+import type { RawDocuments } from "../../../shared/types/rawDocuments.ts";
 import { BELONGING_SECTIONS } from "../consts/sections.ts";
 import type { BelongingChangesDto, NewBelongingDto } from "../dto/belonging.ts";
 
 /**
  * Речі всіх розділів одним запитом (ADR-032). Додавання, зміна лише назви й категорії (`updateItem`),
- * видалення й очікування записів — у базовому `ItemsApi`; `setStatus` речам не потрібен, правила
- * його відхиляють.
+ * видалення й очікування записів — у базовому `ItemsApi`; `setStatus` належить лише `StockItemsApi`.
  */
 export class BelongingsApi extends ItemsApi<NewBelongingDto, BelongingChangesDto> {
   subscribe(
     householdId: string,
-    onChange: (snapshot: RawItems) => void,
+    onChange: (snapshot: RawDocuments) => void,
     onError: (error: unknown) => void,
   ): () => void {
     return this.subscribeToQuery(

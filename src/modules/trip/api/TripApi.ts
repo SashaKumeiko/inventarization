@@ -8,11 +8,10 @@ import {
   writeBatch,
   type CollectionReference,
   type DocumentReference,
-  type Firestore,
   type WriteBatch,
 } from "firebase/firestore";
-import { ItemsApi } from "../../../shared/api/ItemsApi.ts";
-import type { RawItems } from "../../../shared/types/rawItems.ts";
+import { ItemsReadApi } from "../../../shared/api/ItemsReadApi.ts";
+import type { RawDocuments } from "../../../shared/types/rawDocuments.ts";
 import type { NewTripEntryDto, NewTripListDto, TripEntryChangesDto } from "../dto/trip.ts";
 import type { TripEntryStatus } from "../types/entryStatus.ts";
 import { tripEntryId } from "../utils/entryId.ts";
@@ -26,20 +25,13 @@ export interface TripListDeletion {
 
 /**
  * Списки валізи (`tripLists`), їх позиції (`tripEntries`) і всі позиції `items`, на які вони
- * посилаються (ADR-034). Від `ItemsApi` — шлях до `items` і підписка на запит; запис позицій
- * «Валізі» не потрібен. Записи кількох документів — одним batch.
+ * посилаються (ADR-034). Від `ItemsReadApi` — `db`, шлях до `items`, очікування записів і підписка
+ * на запит; запис позицій «Валізі» не потрібен. Записи кількох документів — одним batch.
  */
-export class TripApi extends ItemsApi {
-  private readonly firestore: Firestore;
-
-  constructor(db: Firestore) {
-    super(db);
-    this.firestore = db;
-  }
-
+export class TripApi extends ItemsReadApi {
   subscribeItems(
     householdId: string,
-    onChange: (snapshot: RawItems) => void,
+    onChange: (snapshot: RawDocuments) => void,
     onError: (error: unknown) => void,
   ): () => void {
     return this.subscribeToQuery(this.items(householdId), onChange, onError);
@@ -47,7 +39,7 @@ export class TripApi extends ItemsApi {
 
   subscribeLists(
     householdId: string,
-    onChange: (snapshot: RawItems) => void,
+    onChange: (snapshot: RawDocuments) => void,
     onError: (error: unknown) => void,
   ): () => void {
     return this.subscribeToQuery(this.lists(householdId), onChange, onError);
@@ -55,7 +47,7 @@ export class TripApi extends ItemsApi {
 
   subscribeEntries(
     householdId: string,
-    onChange: (snapshot: RawItems) => void,
+    onChange: (snapshot: RawDocuments) => void,
     onError: (error: unknown) => void,
   ): () => void {
     return this.subscribeToQuery(this.entries(householdId), onChange, onError);
@@ -92,7 +84,7 @@ export class TripApi extends ItemsApi {
     uid: string,
     replaced: TripListDeletion | null,
   ): Promise<void> {
-    const batch = writeBatch(this.firestore);
+    const batch = writeBatch(this.db);
     batch.update(doc(this.lists(householdId), listId), {
       archivedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -113,14 +105,14 @@ export class TripApi extends ItemsApi {
   }
 
   async deleteList(householdId: string, deletion: TripListDeletion): Promise<void> {
-    const batch = writeBatch(this.firestore);
+    const batch = writeBatch(this.db);
     this.deleteListIn(batch, householdId, deletion);
     await batch.commit();
   }
 
   /** Записує позиції цілком: та, що вже була в списку, стає новою («взяти», нова кількість). */
   async setEntries(householdId: string, entries: readonly NewTripEntryDto[]): Promise<void> {
-    const batch = writeBatch(this.firestore);
+    const batch = writeBatch(this.db);
     for (const entry of entries) {
       batch.set(this.entry(householdId, tripEntryId(entry.listId, entry.itemId)), {
         ...entry,
@@ -151,7 +143,7 @@ export class TripApi extends ItemsApi {
     status: TripEntryStatus,
     uid: string,
   ): Promise<void> {
-    const batch = writeBatch(this.firestore);
+    const batch = writeBatch(this.db);
     for (const entryId of entryIds) {
       batch.update(this.entry(householdId, entryId), {
         status,
@@ -174,11 +166,11 @@ export class TripApi extends ItemsApi {
   }
 
   private lists(householdId: string): CollectionReference {
-    return collection(this.firestore, "households", householdId, "tripLists");
+    return collection(this.db, "households", householdId, "tripLists");
   }
 
   private entries(householdId: string): CollectionReference {
-    return collection(this.firestore, "households", householdId, "tripEntries");
+    return collection(this.db, "households", householdId, "tripEntries");
   }
 
   private entry(householdId: string, entryId: string): DocumentReference {

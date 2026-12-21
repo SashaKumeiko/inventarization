@@ -1,73 +1,50 @@
-import type { ItemChanges } from "../../../shared/types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { SERVER_ANSWER_TIMEOUT_MS } from "../../../shared/consts/timeouts.ts";
 import type { Item } from "../../../shared/entities/item.ts";
+import { ItemsSubscription } from "../../../shared/store/ItemsSubscription.ts";
+import type { ItemChanges } from "../../../shared/types/itemChanges.ts";
 import type { Member } from "../../../shared/types/member.ts";
-import type { RawItems } from "../../../shared/types/rawItems.ts";
 import type { ShoppingApi } from "../api/ShoppingApi.ts";
 import { INITIAL_SHOPPING_STATE } from "../consts/initialShoppingState.ts";
 import { SHOPPING_STATUSES } from "../consts/shoppingStatuses.ts";
 import type { ShoppingMapper } from "../mappers/ShoppingMapper.ts";
 import type { ShoppingState } from "../types/shoppingState.ts";
 
+type ShoppingStoreApi = Pick<
+  ShoppingApi,
+  | "subscribe"
+  | "waitForPendingWrites"
+  | "setInCart"
+  | "finishShopping"
+  | "updateItem"
+  | "deleteItem"
+>;
+
 /** Позиції всіх модулів, які треба купити, у поточному домогосподарстві. */
 export class ShoppingStore {
   readonly #store = createStore<ShoppingState>()((): ShoppingState => INITIAL_SHOPPING_STATE);
   readonly state: Pick<StoreApi<ShoppingState>, "getState" | "subscribe"> = this.#store;
-  #member: Member | null = null;
-  #unsubscribe: (() => void) | null = null;
-  #answerTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Номер запуску: `reset` його змінює, тож очікування зі старого запуску нічого не робить. */
-  #run = 0;
-  private readonly api: Pick<
-    ShoppingApi,
-    | "subscribe"
-    | "waitForPendingWrites"
-    | "setInCart"
-    | "finishShopping"
-    | "updateItem"
-    | "deleteItem"
-  >;
-  private readonly mapper: ShoppingMapper;
+  private readonly subscription: ItemsSubscription<Item, ItemChanges, ShoppingState>;
+  private readonly api: ShoppingStoreApi;
 
-  constructor(
-    api: Pick<
-      ShoppingApi,
-      | "subscribe"
-      | "waitForPendingWrites"
-      | "setInCart"
-      | "finishShopping"
-      | "updateItem"
-      | "deleteItem"
-    >,
-    mapper: ShoppingMapper,
-  ) {
+  constructor(api: ShoppingStoreApi, mapper: ShoppingMapper) {
     this.api = api;
-    this.mapper = mapper;
+    this.subscription = new ItemsSubscription(this.#store, api, {
+      initialState: INITIAL_SHOPPING_STATE,
+      decode: (id, raw): Item | null => mapper.toEntity(id, raw),
+      filter: (item): boolean => SHOPPING_STATUSES.includes(item.status),
+      // У кеші можуть бути лише позиції «є», поки сервер ще не відповів.
+      awaitServerWhenEmpty: "items",
+    });
   }
 
-  readonly start = (member: Member): void => {
-    this.reset();
-    this.#member = member;
-    const { householdId } = member;
-    this.#answerTimer = setTimeout((): void => {
-      if (this.#store.getState().loading) {
-        this.#store.setState({ loadFailed: true });
-      }
-    }, SERVER_ANSWER_TIMEOUT_MS);
-    this.subscribe(householdId, (): void => void this.resubscribe(householdId));
-  };
+  readonly start = (member: Member): void => this.subscription.start(member);
 
   /** Повторна спроба після помилки завантаження. */
-  readonly retry = (): void => {
-    if (this.#member) {
-      this.start(this.#member);
-    }
-  };
+  readonly retry = (): void => this.subscription.retry();
 
   /** Firestore відразу повідомляє підписку про локальний запис і його можливий відкат. */
   readonly setInCart = (id: string, inCart: boolean): void => {
-    const member = this.#member;
+    const member = this.subscription.member;
     if (!member) {
       return;
     }
@@ -96,7 +73,7 @@ export class ShoppingStore {
   };
 
   readonly finishShopping = (): void => {
-    const member = this.#member;
+    const member = this.subscription.member;
     const purchases = this.#store
       .getState()
       .items.filter((item): boolean => item.inCart)
@@ -109,7 +86,7 @@ export class ShoppingStore {
     }
     this.#store.setState({ finishing: true, finishFailed: false });
     const done = (failed: boolean): void => {
-      if (this.#member === member) {
+      if (this.subscription.member === member) {
         this.#store.setState({ finishing: false, finishFailed: failed });
       }
     };
@@ -119,76 +96,10 @@ export class ShoppingStore {
     );
   };
 
-  readonly updateItem = (id: string, changes: ItemChanges): void => {
-    const member = this.#member;
-    if (!member || Object.keys(changes).length === 0) {
-      return;
-    }
-    this.#store.setState({ editFailed: false });
-    this.api.updateItem(member.householdId, id, changes, member.uid).catch((): void => {
-      if (this.#member === member) {
-        this.#store.setState({ editFailed: true });
-      }
-    });
-  };
+  readonly updateItem = (id: string, changes: ItemChanges): void =>
+    this.subscription.updateItem(id, changes);
 
-  readonly deleteItem = (id: string): void => {
-    const member = this.#member;
-    if (!member) {
-      return;
-    }
-    this.#store.setState({ editFailed: false });
-    this.api.deleteItem(member.householdId, id).catch((): void => {
-      if (this.#member === member) {
-        this.#store.setState({ editFailed: true });
-      }
-    });
-  };
+  readonly deleteItem = (id: string): void => this.subscription.deleteItem(id);
 
-  readonly reset = (): void => {
-    this.#unsubscribe?.();
-    this.#unsubscribe = null;
-    clearTimeout(this.#answerTimer);
-    this.#run += 1;
-    this.#member = null;
-    this.#store.setState(INITIAL_SHOPPING_STATE);
-  };
-
-  private subscribe(householdId: string, onError: () => void): void {
-    this.#unsubscribe = this.api.subscribe(
-      householdId,
-      (snapshot): void => this.receive(snapshot),
-      (error): void => {
-        console.error(error);
-        onError();
-      },
-    );
-  }
-
-  /**
-   * Список покупок — стартовий екран, тож підписка стартує одразу після створення домогосподарства,
-   * коли правила можуть ще не бачити його. Після першої відмови чекаємо, доки сервер підтвердить
-   * записи; друга — вже помилка (як у `chemicals`).
-   */
-  private async resubscribe(householdId: string): Promise<void> {
-    const run = this.#run;
-    // SDK відхиляє очікування, коли змінився користувач.
-    await this.api.waitForPendingWrites().catch((error: unknown): void => console.error(error));
-    if (run === this.#run) {
-      this.subscribe(householdId, (): void => this.#store.setState({ loadFailed: true }));
-    }
-  }
-
-  private receive({ documents, fromCache }: RawItems): void {
-    const items = documents.flatMap(({ id, raw }): Item[] => {
-      const item = this.mapper.toEntity(id, raw);
-      return item && SHOPPING_STATUSES.includes(item.status) ? [item] : [];
-    });
-    // У кеші можуть бути лише позиції «є», поки сервер ще не відповів.
-    if (fromCache && items.length === 0 && this.#store.getState().loading) {
-      this.#store.setState({ awaitingServer: true });
-      return;
-    }
-    this.#store.setState({ items, loading: false, awaitingServer: false, loadFailed: false });
-  }
+  readonly reset = (): void => this.subscription.reset();
 }

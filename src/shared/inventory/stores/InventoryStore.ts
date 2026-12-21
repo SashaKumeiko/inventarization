@@ -1,8 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { SERVER_ANSWER_TIMEOUT_MS } from "../../consts/timeouts.ts";
+import { ItemsSubscription } from "../../store/ItemsSubscription.ts";
 import type { ItemChanges } from "../../types/itemChanges.ts";
 import type { Member } from "../../types/member.ts";
-import type { RawItems } from "../../types/rawItems.ts";
 import type { Status } from "../../types/status.ts";
 import type {
   InventoryApi,
@@ -19,63 +18,36 @@ export class InventoryStore<Item extends InventoryItem, Category extends string>
     createInitialInventoryState<Item>(),
   );
   readonly state: Pick<StoreApi<InventoryState<Item>>, "getState" | "subscribe"> = this.#store;
-  #member: Member | null = null;
-  #unsubscribe: (() => void) | null = null;
-  #answerTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Номер запуску: `reset` його змінює, тож очікування зі старого запуску нічого не робить. */
-  #run = 0;
+  private readonly subscription: ItemsSubscription<Item, ItemChanges, InventoryState<Item>>;
   private readonly api: InventoryApi;
   private readonly mapper: InventoryMapper<Item, Category>;
 
   constructor(api: InventoryApi, mapper: InventoryMapper<Item, Category>) {
     this.api = api;
     this.mapper = mapper;
+    this.subscription = new ItemsSubscription(this.#store, api, {
+      initialState: createInitialInventoryState<Item>(),
+      decode: (id, raw): Item | null => mapper.toEntity(id, raw),
+    });
   }
 
-  readonly start = (member: Member): void => {
-    this.reset();
-    this.#member = member;
-    this.#answerTimer = setTimeout((): void => {
-      if (this.#store.getState().loading) {
-        this.#store.setState({ loadFailed: true });
-      }
-    }, SERVER_ANSWER_TIMEOUT_MS);
-    this.subscribe(member.householdId, (): void => void this.resubscribe(member.householdId));
-  };
+  readonly start = (member: Member): void => this.subscription.start(member);
 
   /** Повторна спроба після помилки завантаження. */
-  readonly retry = (): void => {
-    if (this.#member) {
-      this.start(this.#member);
-    }
-  };
+  readonly retry = (): void => this.subscription.retry();
 
   /** Повертає `true`, якщо сервер підтвердив запис. */
-  readonly add = async (item: Omit<NewInventoryItem<Category>, "updatedBy">): Promise<boolean> => {
-    const member = this.#member;
-    if (!member) {
-      return false;
-    }
-    this.#store.setState({ rejectedName: null });
-    const dto = this.mapper.toDto({ ...item, updatedBy: member.uid });
-    try {
-      await this.api.add(member.householdId, dto);
-      return true;
-    } catch (error: unknown) {
-      console.error(error);
-      if (this.#member === member) {
-        this.#store.setState({ rejectedName: item.name });
-      }
-      return false;
-    }
-  };
+  readonly add = (item: Omit<NewInventoryItem<Category>, "updatedBy">): Promise<boolean> =>
+    this.subscription.add(item.name, (member): Promise<void> =>
+      this.api.add(member.householdId, this.mapper.toDto({ ...item, updatedBy: member.uid })),
+    );
 
   /**
    * Відповіді сервера не чекаємо: новий статус приходить у підписку з локального кешу. Повідомлення
    * про відмову прибирає лише нова спроба з тією ж позицією: дотики до інших його не ховають.
    */
   readonly setStatus = (id: string, status: Status): void => {
-    const member = this.#member;
+    const member = this.subscription.member;
     if (!member) {
       return;
     }
@@ -88,82 +60,16 @@ export class InventoryStore<Item extends InventoryItem, Category extends string>
       .setStatus(member.householdId, id, status, member.uid, ...(resetQuantity ? [true] : []))
       .catch((error: unknown): void => {
         console.error(error);
-        if (this.#member === member) {
+        if (this.subscription.member === member) {
           this.#store.setState({ rejectedStatusId: id });
         }
       });
   };
 
-  readonly updateItem = (id: string, changes: ItemChanges): void => {
-    const member = this.#member;
-    if (!member || Object.keys(changes).length === 0) {
-      return;
-    }
-    this.#store.setState({ editFailed: false });
-    this.api.updateItem(member.householdId, id, changes, member.uid).catch((): void => {
-      if (this.#member === member) {
-        this.#store.setState({ editFailed: true });
-      }
-    });
-  };
+  readonly updateItem = (id: string, changes: ItemChanges): void =>
+    this.subscription.updateItem(id, changes);
 
-  readonly deleteItem = (id: string): void => {
-    const member = this.#member;
-    if (!member) {
-      return;
-    }
-    this.#store.setState({ editFailed: false });
-    this.api.deleteItem(member.householdId, id).catch((): void => {
-      if (this.#member === member) {
-        this.#store.setState({ editFailed: true });
-      }
-    });
-  };
+  readonly deleteItem = (id: string): void => this.subscription.deleteItem(id);
 
-  readonly reset = (): void => {
-    this.#unsubscribe?.();
-    this.#unsubscribe = null;
-    clearTimeout(this.#answerTimer);
-    this.#run += 1;
-    this.#member = null;
-    this.#store.setState(createInitialInventoryState<Item>());
-  };
-
-  private subscribe(householdId: string, onError: () => void): void {
-    this.#unsubscribe?.();
-    this.#unsubscribe = this.api.subscribe(
-      householdId,
-      (snapshot): void => this.receive(snapshot),
-      (error): void => {
-        console.error(error);
-        onError();
-      },
-    );
-  }
-
-  /**
-   * Домогосподарство щойно створено — правила можуть ще не бачити його й відхилити підписку. Тому
-   * після першої відмови чекаємо, доки сервер підтвердить записи; друга — вже помилка.
-   */
-  private async resubscribe(householdId: string): Promise<void> {
-    const run = this.#run;
-    // SDK відхиляє очікування, коли змінився користувач.
-    await this.api.waitForPendingWrites().catch((error: unknown): void => console.error(error));
-    if (run === this.#run) {
-      this.subscribe(householdId, (): void => this.#store.setState({ loadFailed: true }));
-    }
-  }
-
-  private receive({ documents, fromCache }: RawItems): void {
-    // Порожній кеш — ще не «позицій немає»: це знає лише сервер.
-    if (fromCache && documents.length === 0 && this.#store.getState().loading) {
-      this.#store.setState({ awaitingServer: true });
-      return;
-    }
-    const items = documents.flatMap(({ id, raw }): Item[] => {
-      const item = this.mapper.toEntity(id, raw);
-      return item ? [item] : [];
-    });
-    this.#store.setState({ items, loading: false, awaitingServer: false, loadFailed: false });
-  }
+  readonly reset = (): void => this.subscription.reset();
 }

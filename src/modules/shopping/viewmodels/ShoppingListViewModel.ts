@@ -1,5 +1,6 @@
 import { Column, SortDirection } from "../../../shared/consts/tableSort.ts";
 import { formatQuantity, parseQuantity } from "../../../shared/utils/quantity.ts";
+import { nextSort } from "../../../shared/utils/nextSort.ts";
 import type { ItemEditorInput } from "../../../shared/types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { validateItemInput } from "../../../shared/utils/itemValidators.ts";
@@ -270,14 +271,7 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
 
   /** Інший стовпець — у типовому напрямку, той самий — у зворотному. */
   readonly sortBy = (column: SortColumn): void => {
-    const { sortBy, sortDirection } = this.getSnapshot().settings;
-    this.settingsStore.update({
-      sortBy: column,
-      sortDirection:
-        column === sortBy && sortDirection === SortDirection.Ascending
-          ? SortDirection.Descending
-          : SortDirection.Ascending,
-    });
+    this.settingsStore.update(nextSort(this.getSnapshot().settings, column));
   };
 
   /** Схований стовпець сортування — за статусом, але вибір не забувається. */

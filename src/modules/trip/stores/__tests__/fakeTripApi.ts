@@ -1,5 +1,5 @@
 import { vi, type Mock } from "vitest";
-import type { RawItems } from "../../../../shared/types/rawItems.ts";
+import type { RawDocuments } from "../../../../shared/types/rawDocuments.ts";
 import type { TripApi } from "../../api/TripApi.ts";
 import { TripMapper } from "../../mappers/TripMapper.ts";
 import type { TripSource } from "../../types/tripSource.ts";
@@ -14,7 +14,10 @@ export {
   tripListDocument,
 } from "../../mappers/__tests__/documents.ts";
 
-type Listener = { onChange: (snapshot: RawItems) => void; onError: (error: unknown) => void };
+type Listener = {
+  onChange: (snapshot: RawDocuments) => void;
+  onError: (error: unknown) => void;
+};
 
 /** Підміна підписки api: запам'ятовує останніх слухачів, щоб тест повідомляв знімки й помилки. */
 function fakeSubscription(

@@ -1,6 +1,6 @@
 import type { ItemChanges, ItemEditorValues } from "../../types/itemChanges.ts";
 import type { NewItemDto } from "../../dto/item.ts";
-import type { RawItems } from "../../types/rawItems.ts";
+import type { RawDocuments } from "../../types/rawDocuments.ts";
 import type { Status } from "../../types/status.ts";
 
 export interface InventoryItem {
@@ -30,7 +30,7 @@ export interface InventoryApi {
   ) => Promise<void>;
   subscribe: (
     householdId: string,
-    onChange: (snapshot: RawItems) => void,
+    onChange: (snapshot: RawDocuments) => void,
     onError: (error: unknown) => void,
   ) => () => void;
   waitForPendingWrites: () => Promise<void>;

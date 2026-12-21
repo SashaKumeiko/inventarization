@@ -1,5 +1,5 @@
 import { vi, type Mock } from "vitest";
-import type { RawItems } from "../../../../shared/types/rawItems.ts";
+import type { RawDocuments } from "../../../../shared/types/rawDocuments.ts";
 import type { ShoppingApi } from "../../api/ShoppingApi.ts";
 import { ShoppingMapper } from "../../mappers/ShoppingMapper.ts";
 import { ShoppingStore } from "../ShoppingStore.ts";
@@ -22,7 +22,7 @@ export function createTestShoppingStore(): {
   notify: (documents: Record<string, unknown>, fromCache?: boolean) => void;
   fail: () => void;
 } {
-  let onChange: ((snapshot: RawItems) => void) | undefined;
+  let onChange: ((snapshot: RawDocuments) => void) | undefined;
   let onError: ((error: unknown) => void) | undefined;
   const unsubscribe = vi.fn<() => void>();
   const waitForPendingWrites = vi

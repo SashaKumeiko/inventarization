@@ -1,4 +1,5 @@
-import { createStore, type StoreApi } from "zustand/vanilla";
+import { DialogWatcher } from "../../../shared/viewmodel/DialogWatcher.ts";
+import { nextSort } from "../../../shared/utils/nextSort.ts";
 import { Column, SortDirection } from "../../../shared/consts/tableSort.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
 import type { ListSearchActions } from "../../../shared/types/listSearch.ts";
@@ -27,7 +28,6 @@ import type {
 import { categoryLabel } from "../utils/categoryLabel.ts";
 import { tripEntryId } from "../utils/entryId.ts";
 import { parseTripQuantity } from "../utils/quantity.ts";
-import { nextSort } from "../utils/nextSort.ts";
 import { activeListsByName, findSelectedList } from "../utils/selectedList.ts";
 
 type Store = Pick<TripStore, "state" | "addToLists" | "removeEntry">;
@@ -66,9 +66,7 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
   private readonly sourcePaths: Readonly<Record<TripItemSection, string>>;
   private readonly section: TripItemSection;
   private readonly listSearch: ListSearch;
-  private readonly dialog: StoreApi<Dialog>;
-  /** Відписка від stores, поки відкрите вікно: вікно, що зникло, закривається (`watchDialog`). */
-  #unwatchDialog: (() => void) | null = null;
+  private readonly dialog: DialogWatcher<Dialog>;
   /** Дії пошуку для компонента. */
   readonly search: ListSearchActions;
 
@@ -81,8 +79,8 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
     section: TripItemSection,
   ) {
     const search = new ListSearch((): readonly TripSectionRow[] => this.getSnapshot().rows);
-    const dialog = createStore<Dialog>()((): Dialog => CLOSED);
-    super([store.state, selection.state, settings.state, search.state, dialog]);
+    const dialog = new DialogWatcher<Dialog>(CLOSED, [store.state, selection.state]);
+    super([store.state, selection.state, settings.state, search.state, dialog.state]);
     this.store = store;
     this.selection = selection;
     this.settings = settings;
@@ -214,29 +212,18 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
    * з'явиться знову саме, коли умова повернеться. Стежить лише за відкритим вікном.
    */
   private openDialog(dialog: Dialog): void {
-    this.#unwatchDialog?.();
-    this.dialog.setState(dialog);
-    const closeIfGone = (): void => {
+    this.dialog.open(dialog, (): boolean => {
       const { lists, entries, items } = this.store.state.getState();
       const selected = this.selectedList();
-      if (!this.addView(lists, entries, items, selected) && !this.removeView(items, selected)) {
-        this.closeDialog();
-      }
-    };
-    const unsubscribes = [
-      this.store.state.subscribe(closeIfGone),
-      this.selection.state.subscribe(closeIfGone),
-    ];
-    this.#unwatchDialog = (): void => {
-      for (const unsubscribe of unsubscribes) unsubscribe();
-    };
+      return Boolean(
+        this.addView(lists, entries, items, selected) || this.removeView(items, selected),
+      );
+    });
   }
 
   /** Закриває вікно; `refused` — store щойно відхилив «Беремо». */
   private close(refused: boolean): void {
-    this.#unwatchDialog?.();
-    this.#unwatchDialog = null;
-    this.dialog.setState({ ...CLOSED, refused });
+    this.dialog.close({ refused });
   }
 
   private selectedList(): TripList | undefined {

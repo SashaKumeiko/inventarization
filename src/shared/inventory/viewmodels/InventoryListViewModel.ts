@@ -17,6 +17,7 @@ import type { Status } from "../../../shared/types/status.ts";
 import type { Priority } from "../../types/priority.ts";
 import type { SortColumn } from "../../../shared/types/tableSort.ts";
 import { nextStatus } from "../../../shared/utils/nextStatus.ts";
+import { nextSort } from "../../../shared/utils/nextSort.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
 import { AddFeedback } from "../../../shared/viewmodel/AddFeedback.ts";
@@ -320,14 +321,7 @@ export class InventoryListViewModel<
   };
 
   readonly sortBy = (column: SortColumn): void => {
-    const { sortBy, sortDirection } = this.getSnapshot().settings;
-    this.settingsStore.update({
-      sortBy: column,
-      sortDirection:
-        column === sortBy && sortDirection === SortDirection.Ascending
-          ? SortDirection.Descending
-          : SortDirection.Ascending,
-    });
+    this.settingsStore.update(nextSort(this.getSnapshot().settings, column));
     this.applySort();
   };
 

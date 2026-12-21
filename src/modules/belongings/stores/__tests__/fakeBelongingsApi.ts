@@ -1,5 +1,5 @@
 import { vi, type Mock } from "vitest";
-import type { RawItems } from "../../../../shared/types/rawItems.ts";
+import type { RawDocuments } from "../../../../shared/types/rawDocuments.ts";
 import type { BelongingsApi } from "../../api/BelongingsApi.ts";
 import { BelongingMapper } from "../../mappers/BelongingMapper.ts";
 import { BelongingsStore } from "../BelongingsStore.ts";
@@ -21,7 +21,7 @@ export function createTestBelongingsStore(): {
   notify: (documents: Record<string, unknown>, fromCache?: boolean) => void;
   fail: () => void;
 } {
-  let onChange: ((snapshot: RawItems) => void) | undefined;
+  let onChange: ((snapshot: RawDocuments) => void) | undefined;
   let onError: ((error: unknown) => void) | undefined;
   const unsubscribe = vi.fn<() => void>();
   const add = vi.fn<BelongingsApi["add"]>().mockResolvedValue(undefined);

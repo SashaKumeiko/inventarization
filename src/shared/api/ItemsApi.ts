@@ -1,40 +1,29 @@
 import {
   addDoc,
-  collection,
-  doc,
   deleteDoc,
-  onSnapshot,
+  doc,
   serverTimestamp,
   updateDoc,
-  waitForPendingWrites,
-  type CollectionReference,
   type DocumentData,
   type FieldValue,
-  type Firestore,
-  type Query,
   type WithFieldValue,
 } from "firebase/firestore";
-import type { ItemChanges } from "../types/itemChanges.ts";
 import type { ItemDto, NewItemDto } from "../dto/item.ts";
-import { snapshotOptions } from "../firebase/snapshotOptions.ts";
-import type { RawItems } from "../types/rawItems.ts";
-import type { Status } from "../types/status.ts";
+import type { ItemChanges } from "../types/itemChanges.ts";
+import { ItemsReadApi } from "./ItemsReadApi.ts";
 
 /**
- * Спільний доступ до `households/{householdId}/items`: там лежать позиції всіх модулів. Спадкоємець
- * додає лише свій запит. `NewDto` — документ нової позиції, `Changes` — дозволені зміни: позиції
- * запасів (`NewItemDto`, `ItemChanges`) чи речі (ADR-032).
+ * Спільний доступ до запису позицій `households/{householdId}/items`. `NewDto` — документ нової
+ * позиції, `Changes` — дозволені зміни: позиції запасів (`NewItemDto`, `ItemChanges`) чи речі
+ * (ADR-032). Для зміни статусу запасів є `StockItemsApi`.
  */
 export abstract class ItemsApi<
+  // Параметри потрібні спадкоємцям (напр. BelongingsApi) для строгих типів add() і updateItem().
+  // oxlint-disable-next-line typescript/no-unnecessary-type-parameters
   NewDto extends DocumentData = NewItemDto,
+  // oxlint-disable-next-line typescript/no-unnecessary-type-parameters
   Changes extends ItemChanges = ItemChanges,
-> {
-  private readonly db: Firestore;
-
-  constructor(db: Firestore) {
-    this.db = db;
-  }
-
+> extends ItemsReadApi {
   /**
    * Позиція одразу з'являється в підписці з локального кешу, а проміс завершується лише після
    * відповіді сервера (офлайн — аж коли з'явиться мережа), тож чекати на нього не можна.
@@ -45,27 +34,6 @@ export abstract class ItemsApi<
       updatedAt: serverTimestamp(),
     };
     await addDoc(this.items(householdId), document);
-  }
-
-  /**
-   * Пише лише змінені поля, щоб не затерти чужих одночасних правок. «Є» знімає відмітку «у кошику»
-   * тим самим записом, інакше правила його відхилять (REQ-DATA-08). Проміс — як в `add`.
-   */
-  async setStatus(
-    householdId: string,
-    itemId: string,
-    status: Status,
-    updatedBy: string,
-    resetQuantity = false,
-  ): Promise<void> {
-    const changes: WithFieldValue<Partial<ItemDto>> = {
-      status,
-      ...(status === "ok" && { inCart: false }),
-      ...(status === "urgent" && resetQuantity && { quantity: 0 }),
-      updatedAt: serverTimestamp(),
-      updatedBy,
-    };
-    await updateDoc(doc(this.items(householdId), itemId), changes);
   }
 
   async updateItem(
@@ -85,38 +53,5 @@ export abstract class ItemsApi<
 
   async deleteItem(householdId: string, itemId: string): Promise<void> {
     await deleteDoc(doc(this.items(householdId), itemId));
-  }
-
-  /** Завершується, коли сервер відповів на всі зроблені досі записи; офлайн — чекає мережі. */
-  waitForPendingWrites(): Promise<void> {
-    return waitForPendingWrites(this.db);
-  }
-
-  protected items(householdId: string): CollectionReference {
-    return collection(this.db, "households", householdId, "items");
-  }
-
-  /**
-   * `includeMetadataChanges` повідомляє й тоді, коли сервер лише підтвердив кеш: інакше store не
-   * дізнався б, що порожній список справді порожній.
-   */
-  protected subscribeToQuery(
-    items: Query,
-    onChange: (snapshot: RawItems) => void,
-    onError: (error: unknown) => void,
-  ): () => void {
-    return onSnapshot(
-      items,
-      { includeMetadataChanges: true },
-      (snapshot): void =>
-        onChange({
-          documents: snapshot.docs.map((item): RawItems["documents"][number] => ({
-            id: item.id,
-            raw: item.data(snapshotOptions),
-          })),
-          fromCache: snapshot.metadata.fromCache,
-        }),
-      onError,
-    );
   }
 }

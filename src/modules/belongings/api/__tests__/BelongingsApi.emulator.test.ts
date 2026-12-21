@@ -11,7 +11,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RawItems } from "../../../../shared/types/rawItems.ts";
+import type { RawDocuments } from "../../../../shared/types/rawDocuments.ts";
 import { BelongingsApi } from "../BelongingsApi.ts";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -62,7 +62,7 @@ function watch(api: BelongingsApi): {
   latest: () => Record<string, unknown>;
   unsubscribe: () => void;
 } {
-  const snapshots: RawItems[] = [];
+  const snapshots: RawDocuments[] = [];
   const unsubscribe = api.subscribe(
     householdId,
     (snapshot): void => void snapshots.push(snapshot),

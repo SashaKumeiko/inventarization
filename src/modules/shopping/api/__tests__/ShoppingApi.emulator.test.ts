@@ -14,7 +14,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RawItems } from "../../../../shared/types/rawItems.ts";
+import type { RawDocuments } from "../../../../shared/types/rawDocuments.ts";
 import { ShoppingApi } from "../ShoppingApi.ts";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -87,7 +87,7 @@ describe("ShoppingApi на емуляторах", (): void => {
     let unsubscribe: (() => void) | undefined;
     try {
       await signInWithEmailAndPassword(freshAuth, email, "secret123");
-      const snapshots: RawItems[] = [];
+      const snapshots: RawDocuments[] = [];
       unsubscribe = new ShoppingApi(freshDb).subscribe(
         householdId,
         (snapshot): void => void snapshots.push(snapshot),
@@ -117,7 +117,7 @@ describe("ShoppingApi на емуляторах", (): void => {
   it("chemical-status-sync — зміна статусу додає позицію до покупок", async (): Promise<void> => {
     await writeChemical("sync-chemical", "ok");
     const shopping = new ShoppingApi(db);
-    const snapshots: RawItems[] = [];
+    const snapshots: RawDocuments[] = [];
     const unsubscribe = shopping.subscribe(
       householdId,
       (snapshot): void => void snapshots.push(snapshot),
@@ -159,7 +159,7 @@ describe("ShoppingApi на емуляторах", (): void => {
       ],
       uid,
     );
-    const snapshots: RawItems[] = [];
+    const snapshots: RawDocuments[] = [];
     const unsubscribe = api.subscribe(
       householdId,
       (snapshot): void => void snapshots.push(snapshot),
@@ -210,7 +210,7 @@ describe("ShoppingApi на емуляторах", (): void => {
     expect(foreign.ok).toBe(true);
 
     const api = new ShoppingApi(db);
-    const snapshots: RawItems[] = [];
+    const snapshots: RawDocuments[] = [];
     const onError = vi.fn<(error: unknown) => void>();
     const unsubscribe = api.subscribe(
       householdId,

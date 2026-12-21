@@ -1,11 +1,10 @@
-import { query, where } from "firebase/firestore";
+import { query, where, type Firestore } from "firebase/firestore";
 import type { ModuleId } from "../types/module.ts";
-import type { RawItems } from "../types/rawItems.ts";
-import { ItemsApi } from "./ItemsApi.ts";
-import type { Firestore } from "firebase/firestore";
+import type { RawDocuments } from "../types/rawDocuments.ts";
+import { StockItemsApi } from "./StockItemsApi.ts";
 
 /** Позиції одного модуля запасів. */
-export class InventoryItemsApi extends ItemsApi {
+export class InventoryItemsApi extends StockItemsApi {
   private readonly module: ModuleId;
 
   constructor(db: Firestore, module: ModuleId) {
@@ -15,7 +14,7 @@ export class InventoryItemsApi extends ItemsApi {
 
   subscribe(
     householdId: string,
-    onChange: (snapshot: RawItems) => void,
+    onChange: (snapshot: RawDocuments) => void,
     onError: (error: unknown) => void,
   ): () => void {
     return this.subscribeToQuery(

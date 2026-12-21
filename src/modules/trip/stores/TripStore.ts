@@ -1,7 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { SERVER_ANSWER_TIMEOUT_MS } from "../../../shared/consts/timeouts.ts";
 import type { Member } from "../../../shared/types/member.ts";
-import type { RawItems } from "../../../shared/types/rawItems.ts";
+import type { RawDocuments } from "../../../shared/types/rawDocuments.ts";
 import type { TripApi, TripListDeletion } from "../api/TripApi.ts";
 import { INITIAL_TRIP_STATE } from "../consts/initialTripState.ts";
 import {
@@ -320,7 +320,7 @@ export class TripStore {
   }
 
   private subscribe(source: TripSource, householdId: string, onError: () => void): void {
-    const onChange = (snapshot: RawItems): void => this.receive(source, snapshot);
+    const onChange = (snapshot: RawDocuments): void => this.receive(source, snapshot);
     const onFailure = (error: unknown): void => {
       console.error(error);
       onError();
@@ -348,7 +348,7 @@ export class TripStore {
     }
   }
 
-  private receive(source: TripSource, { documents, fromCache }: RawItems): void {
+  private receive(source: TripSource, { documents, fromCache }: RawDocuments): void {
     // Порожній кеш — ще не «даних немає»: це знає лише сервер.
     if (fromCache && documents.length === 0 && !this.#ready.includes(source)) {
       this.#store.setState({ awaitingServer: true });
@@ -392,7 +392,7 @@ export class TripStore {
 }
 
 function decodeAll<T>(
-  documents: RawItems["documents"],
+  documents: RawDocuments["documents"],
   decode: (id: string, raw: unknown) => T | null,
 ): readonly T[] {
   return documents.flatMap(({ id, raw }): T[] => {

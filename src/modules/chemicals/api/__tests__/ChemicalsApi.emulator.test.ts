@@ -12,7 +12,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { RawItems } from "../../../../shared/types/rawItems.ts";
+import type { RawDocuments } from "../../../../shared/types/rawDocuments.ts";
 import { ChemicalsApi } from "../ChemicalsApi.ts";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -85,7 +85,7 @@ describe("ChemicalsApi на емуляторах", (): void => {
     expect(foreign.ok).toBe(true);
 
     const api = new ChemicalsApi(db);
-    const snapshots: RawItems[] = [];
+    const snapshots: RawDocuments[] = [];
     const onError = vi.fn<(error: unknown) => void>();
     const unsubscribe = api.subscribe(
       householdId,
@@ -155,7 +155,7 @@ describe("ChemicalsApi на емуляторах", (): void => {
     // Останній тест: він входить іншим користувачем.
     const household = await createHousehold("CHEMAP23");
     const api = new ChemicalsApi(db);
-    const snapshots: RawItems[] = [];
+    const snapshots: RawDocuments[] = [];
     const retryFailed = vi.fn<(error: unknown) => void>();
     const subscribe = (onError: (error: unknown) => void): (() => void) =>
       api.subscribe(

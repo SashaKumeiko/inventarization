@@ -12,7 +12,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RawItems } from "../../../../shared/types/rawItems.ts";
+import type { RawDocuments } from "../../../../shared/types/rawDocuments.ts";
 import { TripApi } from "../TripApi.ts";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -80,11 +80,11 @@ async function addItem(id: string): Promise<void> {
 /** Останній знімок підписки від сервера: документи за id. */
 function watch(
   subscribe: (
-    onChange: (snapshot: RawItems) => void,
+    onChange: (snapshot: RawDocuments) => void,
     onError: (error: unknown) => void,
   ) => () => void,
 ): { latest: () => Record<string, unknown>; unsubscribe: () => void } {
-  const snapshots: RawItems[] = [];
+  const snapshots: RawDocuments[] = [];
   const unsubscribe = subscribe(
     (snapshot): void => void snapshots.push(snapshot),
     (error): void => {

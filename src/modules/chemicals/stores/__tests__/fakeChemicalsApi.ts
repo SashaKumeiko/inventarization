@@ -1,5 +1,5 @@
 import { vi, type Mock } from "vitest";
-import type { RawItems } from "../../../../shared/types/rawItems.ts";
+import type { RawDocuments } from "../../../../shared/types/rawDocuments.ts";
 import type { ChemicalsApi } from "../../api/ChemicalsApi.ts";
 import { ChemicalMapper } from "../../mappers/ChemicalMapper.ts";
 import { ChemicalsStore } from "../ChemicalsStore.ts";
@@ -22,7 +22,7 @@ export function createTestChemicalsStore(): {
   notify: (documents: Record<string, unknown>, fromCache?: boolean) => void;
   fail: () => void;
 } {
-  let onChange: ((snapshot: RawItems) => void) | undefined;
+  let onChange: ((snapshot: RawDocuments) => void) | undefined;
   let onError: ((error: unknown) => void) | undefined;
   const unsubscribe = vi.fn<() => void>();
   const updateItem = vi.fn<ChemicalsApi["updateItem"]>().mockResolvedValue(undefined);

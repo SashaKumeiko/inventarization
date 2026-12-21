@@ -3,6 +3,7 @@ import { Column } from "../../../shared/consts/tableSort.ts";
 import type { ListSearchView } from "../../../shared/types/listSearch.ts";
 import type { SortDirection } from "../../../shared/types/tableSort.ts";
 import { Badge } from "../../../shared/ui/Badge.tsx";
+import { searchMatchProps } from "../../../shared/utils/searchMatchProps.ts";
 import { QuantityCell } from "../../../shared/ui/QuantityCell.tsx";
 import { SortableHeader } from "../../../shared/ui/SortableHeader.tsx";
 import { TableFrame } from "../../../shared/ui/TableFrame.tsx";
@@ -80,14 +81,7 @@ export function TripRoadTable({
               key={row.id}
               data-row-id={row.id}
               data-packed={row.packed}
-              data-match={
-                row.id === search?.currentId
-                  ? "current"
-                  : search?.matchIds.includes(row.id) === true
-                    ? "other"
-                    : undefined
-              }
-              aria-current={row.id === search?.currentId ? "true" : undefined}
+              {...searchMatchProps(search, row.id)}
             >
               <td className={styles.cartCell}>
                 <label className={styles.cartTarget}>

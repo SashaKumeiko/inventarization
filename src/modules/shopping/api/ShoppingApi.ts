@@ -1,23 +1,9 @@
-import {
-  doc,
-  increment,
-  serverTimestamp,
-  updateDoc,
-  writeBatch,
-  type Firestore,
-} from "firebase/firestore";
-import { ItemsApi } from "../../../shared/api/ItemsApi.ts";
-import type { RawItems } from "../../../shared/types/rawItems.ts";
+import { doc, increment, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
+import { StockItemsApi } from "../../../shared/api/StockItemsApi.ts";
+import type { RawDocuments } from "../../../shared/types/rawDocuments.ts";
 
 /** Позиції всіх модулів, які треба купити (REQ-SHOP-01). */
-export class ShoppingApi extends ItemsApi {
-  private readonly firestore: Firestore;
-
-  constructor(db: Firestore) {
-    super(db);
-    this.firestore = db;
-  }
-
+export class ShoppingApi extends StockItemsApi {
   async setInCart(
     householdId: string,
     id: string,
@@ -38,7 +24,7 @@ export class ShoppingApi extends ItemsApi {
     purchases: readonly { id: string; quantity: number }[],
     uid: string,
   ): Promise<void> {
-    const batch = writeBatch(this.firestore);
+    const batch = writeBatch(this.db);
     for (const { id, quantity } of purchases) {
       batch.update(doc(this.items(householdId), id), {
         status: "ok",
@@ -54,7 +40,7 @@ export class ShoppingApi extends ItemsApi {
 
   subscribe(
     householdId: string,
-    onChange: (snapshot: RawItems) => void,
+    onChange: (snapshot: RawDocuments) => void,
     onError: (error: unknown) => void,
   ): () => void {
     return this.subscribeToQuery(this.items(householdId), onChange, onError);

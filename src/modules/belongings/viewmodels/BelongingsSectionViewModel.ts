@@ -2,6 +2,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { ITEM_NAME_MAX_LENGTH } from "../../../shared/consts/item.ts";
 import { Column, SortDirection } from "../../../shared/consts/tableSort.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
+import { nextSort } from "../../../shared/utils/nextSort.ts";
 import type { ListSearchActions } from "../../../shared/types/listSearch.ts";
 import { byName } from "../../../shared/utils/compareItems.ts";
 import { itemNameError } from "../../../shared/utils/itemValidators.ts";
@@ -151,14 +152,7 @@ export class BelongingsSectionViewModel extends ViewModel<
 
   /** Дотик до заголовка: новий стовпець — за зростанням, той самий — змінює напрям. */
   readonly sortBy = (column: BelongingsSortColumn): void => {
-    const { sortBy, sortDirection } = this.settings.state.getState();
-    this.settings.update({
-      sortBy: column,
-      sortDirection:
-        column === sortBy && sortDirection === SortDirection.Ascending
-          ? SortDirection.Descending
-          : SortDirection.Ascending,
-    });
+    this.settings.update(nextSort(this.settings.state.getState(), column));
   };
 
   readonly retry = (): void => this.store.retry();
