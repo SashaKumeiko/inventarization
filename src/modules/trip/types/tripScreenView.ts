@@ -1,4 +1,5 @@
 import type { SelectGroup } from "../../../shared/types/select.ts";
+import type { TripSection } from "./sections.ts";
 import type { TripDialogKind } from "./tripDialog.ts";
 
 /** Список у шапці й на плашці. */
@@ -29,9 +30,14 @@ export interface TripDialogView {
 }
 
 export interface TripScreenView {
+  /** «В дорогу», якщо в адресі сторінки розділу немає чи він невідомий. */
+  redirect: string | null;
+  /** Розділ з адреси (без розділу — «В дорогу»): під шапкою його вміст. */
+  section: TripSection;
   texts: {
     title: string;
     documentTitle: string;
+    sectionTitle: string;
     listLabel: string;
     newList: string;
     listActions: string;
@@ -50,7 +56,7 @@ export interface TripScreenView {
     loading: string;
     offline: string;
     retry: string;
-    listPlaceholder: string;
+    roadPlaceholder: string;
   };
   /** Що на місці вмісту; `null` — помилка завантаження (`loadError`). */
   content: "loading" | "offline" | "empty" | "list" | null;

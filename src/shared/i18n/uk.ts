@@ -298,7 +298,11 @@ export const uk = {
   },
   trip: {
     title: "Валіза",
-    documentTitle: "Валіза · Домашні запаси",
+    documentTitle: (section: string): string => `${section} · Валіза · Домашні запаси`,
+    /** Закріплений розділ «Валізи»; решта підписів — з «Запасів» і «Речей» (TRIP-03). */
+    sections: {
+      road: "В дорогу",
+    },
     /** Вибір і керування списками (TRIP-02). */
     listLabel: "Список",
     activeGroup: "Активні",
@@ -336,7 +340,30 @@ export const uk = {
     offlineMessage: "Немає мережі. Списки з'являться, коли вона повернеться.",
     retry: "Спробувати ще",
     writeFailed: "Не вдалося зберегти зміну списку. Спробуйте ще раз.",
-    listPlaceholder: "Речі списку з'являться тут згодом.",
+    roadPlaceholder: "Речі вибраного списку з'являться тут згодом.",
+    /** Розділи з позиціями запасів і речей (TRIP-03). */
+    takeLabel: "У списку",
+    taking: "Беремо",
+    notTaking: "Не беремо",
+    toggleTaking: (name: string): string => `Беремо: ${name}`,
+    outOfStock: "Немає вдома",
+    sectionEmpty: (section: string): string => `У розділі «${section}» ще немає позицій.`,
+    openSource: (section: string): string => `Додати в «${section}»`,
+    unknownCategory: "Інше",
+    addToLists: "Додати в списки",
+    addToListsOf: (name: string): string => `Додати «${name}» у списки`,
+    listsLabel: "Списки",
+    alreadyInList: (list: string): string => `${list} — уже в списку`,
+    quantityLabel: "Скільки взяти",
+    quantityInvalid: (max: string): string => `Кількість — ціле число від 1 до ${max}.`,
+    listsRequired: "Виберіть хоча б один список.",
+    noActiveLists: "Немає активних списків, у які можна додати.",
+    allInLists: "Позиція вже в усіх активних списках.",
+    done: "Готово",
+    removeTitle: "Точно не беремо?",
+    removeQuestion: (name: string, list: string): string =>
+      `Прибрати «${name}» зі списку «${list}»? Кількість у ньому забудеться.`,
+    remove: "Не беремо",
   },
   settings: {
     /** Розділ «Акаунт» сторінки «Налаштування» (SET-01). */

@@ -1,13 +1,17 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { ViewModelContainerContext } from "../../../../shared/viewmodel/ViewModelContainer.ts";
 import {
   archivedTripListDocument,
+  belongingItemDocument,
   createTestTrip,
+  stockItemDocument,
   tripEntryDocument,
   tripListDocument,
 } from "../../viewmodels/__tests__/testTrip.ts";
+import { TRIP_ROUTE, TRIP_SECTION_PATHS } from "../../consts/paths.ts";
 import { TripScreen } from "../TripScreen.tsx";
 
 // jsdom не вміє <dialog>: відкриття й закриття — лише властивість open.
@@ -20,11 +24,15 @@ function close(this: HTMLDialogElement): void {
   this.dispatchEvent(new Event("close"));
 }
 
-function renderScreen(): ReturnType<typeof createTestTrip> {
+function renderScreen(path = TRIP_SECTION_PATHS.road): ReturnType<typeof createTestTrip> {
   const test = createTestTrip();
   render(
     <ViewModelContainerContext value={test.container}>
-      <TripScreen />
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path={TRIP_ROUTE} element={<TripScreen />} />
+        </Routes>
+      </MemoryRouter>
     </ViewModelContainerContext>,
   );
   return test;
@@ -109,5 +117,113 @@ describe("TripScreen", (): void => {
     fireEvent.click(archive);
     expect(hint.dataset["open"]).toBe("true");
     expect(test.api.archiveList).not.toHaveBeenCalled();
+  });
+
+  it("адреса без розділу веде на «В дорогу»: шапка зі списком стоїть над розділом", (): void => {
+    const test = renderScreen("/trip");
+    act((): void => test.load({ l1: tripListDocument }));
+
+    const picker = screen.getByRole("combobox", { name: uk.trip.listLabel });
+    const heading = screen.getByRole("heading", { level: 2, name: uk.trip.sections.road });
+    expect(picker.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.title).toBe(uk.trip.documentTitle(uk.trip.sections.road));
+  });
+
+  it("розділ запасів: позначка «немає», «Беремо» прибирається лише після «Точно не беремо?»", (): void => {
+    const test = renderScreen(TRIP_SECTION_PATHS.pharmacy);
+    act((): void =>
+      test.load(
+        { l1: tripListDocument },
+        { l1_s1: tripEntryDocument("l1", "s1") },
+        { s1: stockItemDocument, s2: { ...stockItemDocument, name: "Бинт", status: "ok" } },
+      ),
+    );
+    const table = within(screen.getByRole("table", { name: uk.nav.pharmacy }));
+    const plaster = within(table.getByRole("row", { name: /Пластир/ }));
+    plaster.getByRole("button", { name: uk.trip.outOfStock });
+    expect(
+      within(table.getByRole("row", { name: /Бинт/ })).queryByRole("button", {
+        name: uk.trip.outOfStock,
+      }),
+    ).toBeNull();
+    expect(table.queryByRole("columnheader", { name: uk.itemTable.quantityLabel })).toBeNull();
+
+    const taking = table.getByRole("button", { name: uk.trip.toggleTaking("Пластир") });
+    expect(taking.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(taking);
+    const question = within(screen.getByRole("dialog", { name: uk.trip.removeTitle }));
+    fireEvent.click(question.getByRole("button", { name: uk.trip.cancel }));
+    expect(test.api.deleteEntry).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(taking);
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: uk.trip.removeTitle })).getByRole("button", {
+        name: uk.trip.remove,
+      }),
+    );
+    expect(test.api.deleteEntry).toHaveBeenCalledWith("h1", "l1_s1");
+
+    const notTaking = table.getByRole("button", { name: uk.trip.toggleTaking("Бинт") });
+    expect(notTaking.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(notTaking);
+    expect(test.api.setEntries).toHaveBeenCalledWith("h1", [
+      expect.objectContaining({ listId: "l1", itemId: "s2", status: "toTake", quantity: 1 }),
+    ]);
+  });
+
+  it("«Додати в списки» додає позицію в усі відмічені списки одним «Готово»", (): void => {
+    const test = renderScreen(TRIP_SECTION_PATHS.clothes);
+    act((): void =>
+      test.load(
+        {
+          l1: { ...tripListDocument, name: "Море" },
+          l2: { ...tripListDocument, name: "Гори" },
+          l3: { ...tripListDocument, name: "Ліс" },
+        },
+        { l2_i1: tripEntryDocument("l2", "i1", { status: "packed", quantity: 2 }) },
+        { i1: belongingItemDocument },
+      ),
+    );
+
+    const name = screen.getByRole("button", { name: "Кросівки", description: uk.trip.addToLists });
+    expect(name.getAttribute("aria-haspopup")).toBe("dialog");
+    fireEvent.click(name);
+    const panel = within(screen.getByRole("dialog", { name: uk.trip.addToListsOf("Кросівки") }));
+    const existing = panel.getByRole<HTMLInputElement>("checkbox", {
+      name: uk.trip.alreadyInList("Гори"),
+    });
+    expect(existing.checked).toBe(true);
+    expect(existing.disabled).toBe(true);
+    fireEvent.click(panel.getByRole("checkbox", { name: "Ліс" }));
+    fireEvent.click(panel.getByRole("checkbox", { name: "Море" }));
+    fireEvent.change(panel.getByRole("textbox", { name: uk.trip.quantityLabel }), {
+      target: { value: "3" },
+    });
+    fireEvent.click(panel.getByRole("button", { name: uk.trip.done }));
+
+    expect(test.api.setEntries).toHaveBeenCalledTimes(1);
+    expect(test.api.setEntries).toHaveBeenCalledWith("h1", [
+      expect.objectContaining({ listId: "l3", itemId: "i1", status: "toTake", quantity: 3 }),
+      expect.objectContaining({ listId: "l1", itemId: "i1", status: "toTake", quantity: 3 }),
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("позиція вже в усіх активних списках — пояснення без кількості й «Готово»", (): void => {
+    const test = renderScreen(TRIP_SECTION_PATHS.clothes);
+    act((): void =>
+      test.load(
+        { l1: tripListDocument },
+        { l1_i1: tripEntryDocument("l1", "i1") },
+        { i1: belongingItemDocument },
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Кросівки" }));
+    const panel = within(screen.getByRole("dialog", { name: uk.trip.addToListsOf("Кросівки") }));
+    panel.getByText(uk.trip.allInLists);
+    expect(panel.queryByRole("textbox", { name: uk.trip.quantityLabel })).toBeNull();
+    expect(panel.queryByRole("button", { name: uk.trip.done })).toBeNull();
   });
 });

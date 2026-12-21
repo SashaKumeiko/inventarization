@@ -6,6 +6,7 @@ import {
   HeartPulse,
   House,
   type LucideIcon,
+  Route,
   Shirt,
   ShoppingCart,
   Smartphone,
@@ -33,7 +34,15 @@ import {
   OnboardingScreen,
 } from "../../modules/household/index.ts";
 import { ShoppingListScreen } from "../../modules/shopping/index.ts";
-import { TripScreen } from "../../modules/trip/index.ts";
+import {
+  TRIP_ROAD_SECTION,
+  TRIP_ROUTE,
+  TRIP_SECTION_LABELS,
+  TRIP_SECTION_PATHS,
+  TRIP_SECTIONS,
+  type TripSection,
+  TripScreen,
+} from "../../modules/trip/index.ts";
 import { uk } from "../../shared/i18n/uk.ts";
 import {
   CHEMICALS_PATH,
@@ -41,10 +50,10 @@ import {
   SETTINGS_ACCOUNT_PATH,
   SETTINGS_HOUSEHOLD_PATH,
   SHOPPING_PATH,
-  TRIP_PATH,
 } from "../paths.ts";
 import { AccountScreen } from "../settings/index.ts";
 import type { AppModule, NavEntry } from "../registry/types.ts";
+import type { ModuleId } from "../../shared/types/module.ts";
 import type { AppStores } from "./appStores.ts";
 
 /** Іконки розділів сторінки «Речі» на нижній панелі. */
@@ -55,6 +64,23 @@ const BELONGING_ICONS: Record<BelongingSection, LucideIcon> = {
   documents: FileText,
   toys: ToyBrick,
   otherBelongings: Backpack,
+};
+
+/** Іконки розділів сторінки «Запаси» на нижній панелі. */
+const STOCK_ICONS: Record<ModuleId, LucideIcon> = {
+  chemicals: SprayCan,
+  pharmacy: HeartPulse,
+  groceries: Apple,
+};
+
+/**
+ * Іконки розділів «Валізи»: ті самі, що в «Запасах» і «Речах»; «В дорогу» — свій, закріплений
+ * першим (Q-25).
+ */
+const TRIP_ICONS: Record<TripSection, LucideIcon> = {
+  ...STOCK_ICONS,
+  ...BELONGING_ICONS,
+  road: Route,
 };
 
 /**
@@ -118,7 +144,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           page: "stocks",
           path: PHARMACY_PATH,
           label: uk.nav.pharmacy,
-          icon: HeartPulse,
+          icon: STOCK_ICONS.pharmacy,
           order: 40,
         },
       ],
@@ -136,7 +162,13 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
         },
       ],
       nav: [
-        { page: "stocks", path: GROCERIES_PATH, label: uk.nav.groceries, icon: Apple, order: 20 },
+        {
+          page: "stocks",
+          path: GROCERIES_PATH,
+          label: uk.nav.groceries,
+          icon: STOCK_ICONS.groceries,
+          order: 20,
+        },
       ],
       start: stores.groceries.start,
       reset: stores.groceries.reset,
@@ -156,7 +188,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           page: "stocks",
           path: CHEMICALS_PATH,
           label: uk.nav.chemicals,
-          icon: SprayCan,
+          icon: STOCK_ICONS.chemicals,
           order: 30,
         },
       ],
@@ -186,7 +218,16 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
     },
     {
       id: "trip",
-      routes: [{ path: TRIP_PATH, access: "member", page: "trip", Component: TripScreen }],
+      routes: [{ path: TRIP_ROUTE, access: "member", page: "trip", Component: TripScreen }],
+      // «В дорогу» закріплений першим, решта — у порядку Q-25 групами по три (ADR-031).
+      nav: TRIP_SECTIONS.map((section, order): NavEntry => ({
+        page: "trip",
+        path: TRIP_SECTION_PATHS[section],
+        label: TRIP_SECTION_LABELS[section],
+        icon: TRIP_ICONS[section],
+        order,
+        ...(section === TRIP_ROAD_SECTION && { pinned: true }),
+      })),
       start: stores.trip.start,
       reset: stores.trip.reset,
     },

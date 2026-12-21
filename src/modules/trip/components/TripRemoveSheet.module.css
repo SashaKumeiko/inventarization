@@ -1,0 +1,8 @@
+/* Питання й дії — як у підтвердженнях меню списку. */
+.actions {
+  composes: actions from "./TripListDialog.module.css";
+}
+
+.question {
+  composes: question from "./TripListDialog.module.css";
+}

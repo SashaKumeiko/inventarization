@@ -1,0 +1,28 @@
+/* Списки, кількість і «Готово» — одне під одним на всю ширину панелі. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.form button {
+  width: 100%;
+}
+
+.lists {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}

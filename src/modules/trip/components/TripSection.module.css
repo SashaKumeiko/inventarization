@@ -1,0 +1,32 @@
+.section {
+  /* Висота шапки розділу — як у списках запасів: таблиця не зсувається, коли розгорнуто пошук. */
+  --list-header-height: 3.125rem;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.header {
+  composes: header from "../../../shared/ui/searchHeader.module.css";
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--list-header-height);
+}
+
+.title {
+  composes: title from "../../../shared/ui/standaloneScreen.module.css";
+  flex: 1;
+  font-size: 1.25rem;
+}
+
+/* Порожній розділ: пояснення й перехід туди, де позиції додають. */
+.message {
+  composes: message from "./TripScreen.module.css";
+}
+
+/* Відхилене «Беремо» — дрібний текст під шапкою розділу, як підказка під шапкою списку. */
+.refused {
+  composes: hint from "./TripActionButton.module.css";
+}

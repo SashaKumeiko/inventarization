@@ -1,7 +1,6 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { SelectOption } from "../../../shared/types/select.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
-import { byName } from "../../../shared/utils/compareItems.ts";
 import { itemNameError } from "../../../shared/utils/itemValidators.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import {
@@ -9,10 +8,13 @@ import {
   ARCHIVED_TRIP_LISTS_MAX,
   TRIP_LIST_NAME_MAX_LENGTH,
 } from "../consts/limits.ts";
+import { TRIP_START_PATH } from "../consts/paths.ts";
+import { TRIP_SECTION_LABELS, TRIP_SECTIONS } from "../consts/sections.ts";
 import type { TripEntry } from "../entities/tripEntry.ts";
 import type { TripList } from "../entities/tripList.ts";
 import type { TripSelectionStore } from "../stores/TripSelectionStore.ts";
 import type { TripStore } from "../stores/TripStore.ts";
+import type { TripSection } from "../types/sections.ts";
 import type { TripDialogKind, TripDialogState } from "../types/tripDialog.ts";
 import type {
   TripDialogView,
@@ -20,6 +22,7 @@ import type {
   TripMenuAction,
   TripScreenView,
 } from "../types/tripScreenView.ts";
+import { activeListsByName, findSelectedList } from "../utils/selectedList.ts";
 
 interface Connectivity extends ViewSource {
   getState: () => { online: boolean };
@@ -44,18 +47,24 @@ interface Groups {
  * Сторінка «Валіза» (TRIP-02): вибір списку (збережений на телефоні), «Новий список» і меню [⋯] —
  * перейменування, архівування, розархівування й видалення з підтвердженням (REQ-TRIP-01, 02, 12,
  * 13, 14). Ліміти й «зібраний список» перевіряє і store; тут — те, що бачить людина: неактивні
- * дії з підказками й найстаріший архівний список, який замінить двадцять перший.
+ * дії з підказками й найстаріший архівний список, який замінить двадцять перший. Розділ — параметр
+ * адреси (TRIP-03): шапка зі списком стоїть над вмістом будь-якого розділу, а вміст розділу з
+ * позиціями рахує `TripSectionViewModel`. Новий розділ — новий екземпляр, тож відкрита панель
+ * закривається.
  */
-export class TripViewModel extends ViewModel<TripScreenView> {
+export class TripViewModel extends ViewModel<TripScreenView, [section: string | undefined]> {
   private readonly store: Store;
   private readonly selection: Pick<TripSelectionStore, "state" | "select">;
   private readonly connectivity: Connectivity;
   private readonly dialog: StoreApi<TripDialogState>;
+  /** Розділ з адреси; `null` — адреса без розділу чи з невідомим. */
+  private readonly section: TripSection | null;
 
   constructor(
     store: Store,
     selection: Pick<TripSelectionStore, "state" | "select">,
     connectivity: Connectivity,
+    section: string | undefined,
   ) {
     const dialog = createStore<TripDialogState>()((): TripDialogState => CLOSED);
     super([store.state, selection.state, connectivity, dialog]);
@@ -63,21 +72,27 @@ export class TripViewModel extends ViewModel<TripScreenView> {
     this.selection = selection;
     this.connectivity = connectivity;
     this.dialog = dialog;
+    this.section = TRIP_SECTIONS.find((known): boolean => known === section) ?? null;
   }
 
   protected createView(): TripScreenView {
     const { lists, entries, loading, awaitingServer, loadFailed, writeFailed } =
       this.store.state.getState();
     const groups = this.groups(lists);
-    const selected = this.selectedList(lists, groups);
+    const selected = this.selectedList(lists);
     const { online } = this.connectivity.getState();
     const failed = loadFailed && online;
     const offline = !online && (awaitingServer || loadFailed);
     const t = uk.trip;
+    const section = this.section ?? TRIP_SECTIONS[0];
+    const sectionTitle = TRIP_SECTION_LABELS[section];
     return {
+      redirect: this.section === null ? TRIP_START_PATH : null,
+      section,
       texts: {
         title: t.title,
-        documentTitle: t.documentTitle,
+        documentTitle: t.documentTitle(sectionTitle),
+        sectionTitle,
         listLabel: t.listLabel,
         newList: t.newList,
         listActions: t.listActions,
@@ -96,7 +111,7 @@ export class TripViewModel extends ViewModel<TripScreenView> {
         loading: t.loading,
         offline: t.offlineMessage,
         retry: t.retry,
-        listPlaceholder: t.listPlaceholder,
+        roadPlaceholder: t.roadPlaceholder,
       },
       content: this.content(loading, selected !== undefined, failed, offline),
       loadError: failed ? t.loadFailed : null,
@@ -130,7 +145,7 @@ export class TripViewModel extends ViewModel<TripScreenView> {
   /** Меню [⋯] вибраного списку; панель пам'ятає саме цей список, навіть якщо вибір зміниться. */
   readonly openMenu = (): void => {
     const { lists } = this.store.state.getState();
-    const selected = this.selectedList(lists, this.groups(lists));
+    const selected = this.selectedList(lists);
     if (selected) {
       this.dialog.setState({ kind: "menu", listId: selected.id, refused: false });
     }
@@ -242,7 +257,7 @@ export class TripViewModel extends ViewModel<TripScreenView> {
 
   private groups(lists: readonly TripList[]): Groups {
     return {
-      active: lists.filter(({ archivedAt }): boolean => archivedAt === null).toSorted(byName),
+      active: activeListsByName(lists),
       archived: lists
         .filter(({ archivedAt }): boolean => archivedAt !== null)
         .toSorted(
@@ -252,9 +267,8 @@ export class TripViewModel extends ViewModel<TripScreenView> {
   }
 
   /** Збережений вибір, якщо такий список є; інакше перший активний (REQ-TRIP-01). */
-  private selectedList(lists: readonly TripList[], { active }: Groups): TripList | undefined {
-    const { listId } = this.selection.state.getState();
-    return lists.find(({ id }): boolean => id === listId) ?? active[0];
+  private selectedList(lists: readonly TripList[]): TripList | undefined {
+    return findSelectedList(lists, this.selection.state.getState().listId);
   }
 
   /** Новий список і розархівування неактивні, коли активних 10 (REQ-TRIP-02, REQ-TRIP-13). */

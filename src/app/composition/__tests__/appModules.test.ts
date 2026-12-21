@@ -1,8 +1,10 @@
 import { matchPath } from "react-router";
 import { describe, expect, it } from "vitest";
-import { BELONGINGS_START_PATH } from "../../../modules/belongings/index.ts";
+import { BELONGING_SECTIONS, BELONGINGS_START_PATH } from "../../../modules/belongings/index.ts";
+import { TRIP_ITEM_SECTIONS, TRIP_ROUTE, TRIP_START_PATH } from "../../../modules/trip/index.ts";
+import { MODULE_IDS } from "../../../shared/consts/item.ts";
 import { MENU_ITEMS } from "../../layout/consts/menu.ts";
-import { LOGIN_PATH, SETTINGS_PATH, SETTINGS_START_PATH, TRIP_PATH } from "../../paths.ts";
+import { LOGIN_PATH, SETTINGS_PATH, SETTINGS_START_PATH } from "../../paths.ts";
 import { pageSections } from "../../registry/navigation.ts";
 import { createAppModules } from "../appModules.ts";
 import { createFakeAppStores } from "./fakeAppStores.ts";
@@ -54,12 +56,24 @@ describe("реєстр застосунку", (): void => {
     }
   });
 
-  it("нижня панель — на «Запасах», «Речах» і «Налаштуваннях», на «Валізі» поки немає", (): void => {
+  it("нижня панель — на кожній сторінці", (): void => {
     expect([...pageSections(appModules).keys()].toSorted()).toEqual([
       "belongings",
       "settings",
       "stocks",
+      "trip",
     ]);
+  });
+
+  it("розділи «Валізи»: «В дорогу» закріплений першим, далі — усі розділи запасів і речей", (): void => {
+    const trip = pageSections(appModules).get("trip") ?? [];
+
+    expect(trip[0]).toMatchObject({ path: TRIP_START_PATH, pinned: true });
+    expect(trip.filter((section): boolean => section.pinned === true)).toHaveLength(1);
+    // Розділ «Валізи» показує позиції з тим самим `module`: переліки мають збігатися (ADR-032).
+    expect([...TRIP_ITEM_SECTIONS].toSorted()).toEqual(
+      [...MODULE_IDS, ...BELONGING_SECTIONS].toSorted(),
+    );
   });
 
   it("пункт меню «Налаштування» й адреса /settings ведуть на перший розділ сторінки settings", (): void => {
@@ -78,9 +92,13 @@ describe("реєстр застосунку", (): void => {
     );
   });
 
-  it("пункт меню «Валіза» веде на екран учасника сторінки trip", (): void => {
+  it("пункт меню «Валіза» веде на закріплений розділ «В дорогу» сторінки trip", (): void => {
+    const trip = MENU_ITEMS.find((item): boolean => item.page === "trip");
+
+    expect(trip?.path).toBe(TRIP_START_PATH);
+    expect(pageSections(appModules).get("trip")?.[0]?.path).toBe(TRIP_START_PATH);
     expect(routes).toContainEqual(
-      expect.objectContaining({ path: TRIP_PATH, access: "member", page: "trip" }),
+      expect.objectContaining({ path: TRIP_ROUTE, access: "member", page: "trip" }),
     );
   });
 });

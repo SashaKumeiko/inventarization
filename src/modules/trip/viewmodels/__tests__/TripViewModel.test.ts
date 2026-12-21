@@ -6,6 +6,8 @@ import {
   tripEntryDocument,
   tripListDocument,
 } from "./testTrip.ts";
+import { TRIP_START_PATH } from "../../consts/paths.ts";
+import { TripViewModel } from "../TripViewModel.ts";
 
 /** `count` архівних списків: `a0` — найстаріший («Архів 0»), далі — щодня новіший. */
 function archivedLists(count: number): Record<string, unknown> {
@@ -302,6 +304,30 @@ describe("TripViewModel", (): void => {
 
     await vi.waitFor((): void => {
       expect(vm.getSnapshot().writeError).toBe(uk.trip.writeFailed);
+    });
+  });
+
+  it.each([undefined, "unknown"])(
+    "адреса без розділу чи з невідомим (%s) веде на «В дорогу»",
+    (section): void => {
+      const test = createTestTrip();
+      // Без розділу — напряму: помічник тесту за замовчуванням відкриває «В дорогу».
+      const vm = new TripViewModel(test.store, test.selection, test.connectivity, section);
+
+      expect(vm.getSnapshot()).toMatchObject({ redirect: TRIP_START_PATH, section: "road" });
+    },
+  );
+
+  it("розділ з адреси — у знімку й заголовку вкладки", (): void => {
+    const vm = createTestTrip().createViewModel("pharmacy");
+
+    expect(vm.getSnapshot()).toMatchObject({
+      redirect: null,
+      section: "pharmacy",
+      texts: {
+        sectionTitle: uk.nav.pharmacy,
+        documentTitle: uk.trip.documentTitle(uk.nav.pharmacy),
+      },
     });
   });
 });

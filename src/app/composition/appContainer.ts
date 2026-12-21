@@ -2,6 +2,7 @@ import { PharmacyListViewModel } from "../../modules/pharmacy/composition.ts";
 import { GroceriesListViewModel } from "../../modules/groceries/composition.ts";
 import { LoginViewModel } from "../../modules/auth/composition.ts";
 import { BelongingsSectionViewModel } from "../../modules/belongings/composition.ts";
+import { BELONGING_SECTION_PATHS } from "../../modules/belongings/index.ts";
 import { ChemicalsListViewModel } from "../../modules/chemicals/composition.ts";
 import {
   HouseholdSettingsViewModel,
@@ -9,17 +10,26 @@ import {
   OnboardingViewModel,
 } from "../../modules/household/composition.ts";
 import { ShoppingListViewModel } from "../../modules/shopping/composition.ts";
-import { TripViewModel } from "../../modules/trip/composition.ts";
+import { TripSectionViewModel, TripViewModel } from "../../modules/trip/composition.ts";
+import type { TripItemSection } from "../../modules/trip/index.ts";
 import type { RouterNavigation } from "../../shared/types/router.ts";
 import { provide, ViewModelContainer } from "../../shared/viewmodel/ViewModelContainer.ts";
 import { AccessGateViewModel } from "../access/composition.ts";
 import { ErrorScreenViewModel } from "../error/composition.ts";
 import { AppLayoutViewModel, RootLayoutViewModel } from "../layout/composition.ts";
-import { CHEMICALS_PATH } from "../paths.ts";
+import { CHEMICALS_PATH, GROCERIES_PATH, PHARMACY_PATH } from "../paths.ts";
 import { UpdatePromptViewModel } from "../pwa/composition.ts";
 import type { AppModule } from "../registry/types.ts";
 import { AccountViewModel } from "../settings/composition.ts";
 import type { AppStores } from "./appStores.ts";
+
+/** Розділи «Запасів» і «Речей» з тими самими позиціями, що й розділи «Валізи»: туди веде порожній розділ. */
+const TRIP_SOURCE_PATHS: Record<TripItemSection, string> = {
+  ...BELONGING_SECTION_PATHS,
+  pharmacy: PHARMACY_PATH,
+  chemicals: CHEMICALS_PATH,
+  groceries: GROCERIES_PATH,
+};
 
 /**
  * Контейнер viewmodels (ADR-028): для кожного класу — фабрика з уже створеними stores, роутером
@@ -96,8 +106,20 @@ export function createAppContainer(
     ),
     provide(
       TripViewModel,
-      (): TripViewModel =>
-        new TripViewModel(stores.trip, stores.tripSelection, stores.connectivity.state),
+      (section): TripViewModel =>
+        new TripViewModel(stores.trip, stores.tripSelection, stores.connectivity.state, section),
+    ),
+    provide(
+      TripSectionViewModel,
+      (section): TripSectionViewModel =>
+        new TripSectionViewModel(
+          stores.trip,
+          stores.tripSelection,
+          stores.tripListSettings,
+          router,
+          TRIP_SOURCE_PATHS,
+          section,
+        ),
     ),
     provide(
       UpdatePromptViewModel,

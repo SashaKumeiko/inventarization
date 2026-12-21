@@ -20,8 +20,8 @@ import {
   SETTINGS_HOUSEHOLD_PATH,
   SETTINGS_PATH,
   START_PATH,
-  TRIP_PATH,
 } from "../paths.ts";
+import { TRIP_START_PATH } from "../../modules/trip/index.ts";
 import promptStyles from "../pwa/components/UpdatePrompt.module.css";
 import type { AppModule, NavEntry } from "../registry/types.ts";
 import { AccountScreen } from "../settings/index.ts";
@@ -99,7 +99,7 @@ const modules: AppModule[] = [
     id: "trip",
     routes: [
       {
-        path: TRIP_PATH,
+        path: TRIP_START_PATH,
         access: "member",
         page: "trip",
         Component: (): string => "Екран речей",
@@ -244,7 +244,7 @@ describe("оболонка застосунку", (): void => {
 
     fireEvent.click(screen.getByRole("link", { name: uk.menu.trip }));
 
-    expect(router.state.location.pathname).toBe(TRIP_PATH);
+    expect(router.state.location.pathname).toBe(TRIP_START_PATH);
     screen.getByText("Екран речей");
     expect(screen.queryByRole("navigation", { name: uk.menu.ariaLabel })).toBeNull();
     expect(screen.queryByRole("navigation", { name: uk.nav.ariaLabel })).toBeNull();
@@ -285,7 +285,7 @@ describe("оболонка застосунку", (): void => {
   });
 
   it("перехід назад без пункту меню закриває меню", async (): Promise<void> => {
-    const router = renderAt([TRIP_PATH, "/items"]);
+    const router = renderAt([TRIP_START_PATH, "/items"]);
     fireEvent.click(screen.getByRole("button", { name: uk.menu.open }));
 
     await act(async (): Promise<void> => {
@@ -488,9 +488,9 @@ describe("оболонка застосунку", (): void => {
     },
   );
 
-  it(`${TRIP_PATH} — з шапкою, але без нижньої панелі й відступу підказки`, (): void => {
+  it("сторінка без записів nav — з шапкою, але без нижньої панелі й відступу підказки", (): void => {
     fake.announceUpdate();
-    renderAt(TRIP_PATH);
+    renderAt(TRIP_START_PATH);
 
     screen.getByRole("button", { name: uk.menu.open });
     expect(screen.queryByRole("navigation", { name: uk.nav.ariaLabel })).toBeNull();

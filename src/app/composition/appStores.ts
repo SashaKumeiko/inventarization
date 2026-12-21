@@ -40,6 +40,7 @@ import {
 } from "../../modules/shopping/composition.ts";
 import {
   TripApi,
+  TripListSettingsStore,
   TripMapper,
   TripSelectionStore,
   TripStore,
@@ -66,6 +67,7 @@ export interface AppStores {
   belongingsListSettings: BelongingsListSettingsStore;
   trip: TripStore;
   tripSelection: TripSelectionStore;
+  tripListSettings: TripListSettingsStore;
   shoppingListSettings: ShoppingListSettingsStore;
   connectivity: ConnectivityStore;
   update: UpdateStore;
@@ -101,6 +103,7 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
     belongingsListSettings: new BelongingsListSettingsStore(),
     trip: new TripStore(new TripApi(firebase.db), new TripMapper()),
     tripSelection: new TripSelectionStore(),
+    tripListSettings: new TripListSettingsStore(),
     connectivity: new ConnectivityStore(new ConnectivityApi()),
     update: new UpdateStore(new ServiceWorkerApi()),
   };

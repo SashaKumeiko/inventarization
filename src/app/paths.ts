@@ -19,9 +19,6 @@ export const CHEMICALS_PATH = "/chemicals";
 export const PHARMACY_PATH = "/pharmacy";
 export const GROCERIES_PATH = "/groceries";
 
-/** Сторінка «Валіза» модуля `trip`: вибір і керування списками (TRIP-02). */
-export const TRIP_PATH = "/trip";
-
 /** Список покупок модуля `shopping`. */
 export const SHOPPING_PATH = "/shopping";
 

@@ -1,20 +1,30 @@
+import { Navigate, useParams } from "react-router";
 import { Button } from "../../../shared/ui/Button.tsx";
 import { Spinner } from "../../../shared/ui/Spinner.tsx";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
+import { TRIP_ROAD_SECTION } from "../consts/sections.ts";
 import { TripViewModel } from "../viewmodels/TripViewModel.ts";
 import { TripActionButton } from "./TripActionButton.tsx";
 import { TripListDialog } from "./TripListDialog.tsx";
 import { TripListHeader } from "./TripListHeader.tsx";
+import { TripSection } from "./TripSection.tsx";
 import styles from "./TripScreen.module.css";
 
 /**
  * Сторінка «Валіза» (TRIP-02): угорі вибір списку, [+] «Новий список» і меню [⋯]; архівний список —
  * з плашкою «Список в архіві · Розархівувати»; без активних списків — порожній стан зі «Створити
- * список» і «Відкрити архів (N)». Розділи списку додадуть TRIP-03 і TRIP-04.
+ * список» і «Відкрити архів (N)». Під шапкою — розділ з адреси (TRIP-03): «В дорогу» (вміст —
+ * TRIP-04) або розділ з позиціями запасів чи речей; без розділу чи з невідомим — перехід на
+ * «В дорогу».
  */
 export function TripScreen(): React.JSX.Element {
-  const [view, vm] = useViewModel(TripViewModel);
+  const { section } = useParams();
+  const [view, vm] = useViewModel(TripViewModel, section);
   const { texts, selected } = view;
+
+  if (view.redirect !== null) {
+    return <Navigate to={view.redirect} replace />;
+  }
 
   return (
     <section className={styles.screen}>
@@ -92,7 +102,15 @@ export function TripScreen(): React.JSX.Element {
           </TripActionButton>
         </div>
       )}
-      {view.content === "list" && <p className={styles.placeholder}>{texts.listPlaceholder}</p>}
+      {view.content === "list" &&
+        (view.section === TRIP_ROAD_SECTION ? (
+          <div className={styles.road}>
+            <h2 className={styles.sectionTitle}>{texts.sectionTitle}</h2>
+            <p className={styles.placeholder}>{texts.roadPlaceholder}</p>
+          </div>
+        ) : (
+          <TripSection section={view.section} />
+        ))}
     </section>
   );
 }

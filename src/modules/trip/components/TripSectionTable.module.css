@@ -1,0 +1,57 @@
+/* Ті самі рядки, заголовки й підсвітка збігів пошуку, що й у таблиці позицій. */
+.table {
+  composes: table from "../../../shared/ui/ItemTable.module.css";
+}
+
+.badgeCell {
+  composes: badgeCell from "../../../shared/ui/ItemTable.module.css";
+}
+
+/* Назва й позначка «немає вдома» в один рядок; назва забирає вільне місце. */
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.statusCell {
+  padding-inline: var(--space-1);
+}
+
+/* «Беремо / Не беремо»: текст і галочка, а не лише колір; зона дотику — не менше мінімуму. */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 6.5rem;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.toggle:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}

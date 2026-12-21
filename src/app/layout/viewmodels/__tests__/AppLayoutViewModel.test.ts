@@ -17,8 +17,12 @@ import {
   SETTINGS_START_PATH,
   SHOPPING_PATH,
   START_PATH,
-  TRIP_PATH,
 } from "../../../paths.ts";
+import {
+  TRIP_SECTION_LABELS,
+  TRIP_SECTION_PATHS,
+  TRIP_START_PATH,
+} from "../../../../modules/trip/index.ts";
 import { pageRouteId } from "../../../registry/pages.ts";
 import type { AppModule, PageId } from "../../../registry/types.ts";
 import type { NavItem, PageNav } from "../../types/nav.ts";
@@ -54,7 +58,7 @@ describe("AppLayoutViewModel", (): void => {
     expect(menu.items.map(({ page, path, label }): unknown => ({ page, path, label }))).toEqual([
       { page: "stocks", path: START_PATH, label: uk.menu.stocks },
       { page: "belongings", path: BELONGINGS_START_PATH, label: uk.menu.belongings },
-      { page: "trip", path: TRIP_PATH, label: uk.menu.trip },
+      { page: "trip", path: TRIP_START_PATH, label: uk.menu.trip },
       { page: "settings", path: SETTINGS_START_PATH, label: uk.menu.settings },
     ]);
     expect(nav.stocks?.pinned).toBeNull();
@@ -85,7 +89,7 @@ describe("AppLayoutViewModel", (): void => {
     expect(vm.activeNavGroup("stocks", "/things")).toBeNull();
   });
 
-  it("справжній реєстр: «Запаси» без змін, «Речі» — шість розділів у двох групах (Q-25)", (): void => {
+  it("справжній реєстр: «Запаси» без змін, «Речі» — шість розділів у двох групах, «Валіза» — «В дорогу» закріплений (Q-25)", (): void => {
     const { stores } = createFakeAppStores();
     const vm = new AppLayoutViewModel(
       stores.connectivity,
@@ -116,7 +120,21 @@ describe("AppLayoutViewModel", (): void => {
     expect(nav.settings).toMatchObject({ pinned: null, paged: false });
     expect(groupPaths(nav.settings)).toEqual([[SETTINGS_HOUSEHOLD_PATH, SETTINGS_ACCOUNT_PATH]]);
     expect(vm.activeNavGroup("settings", SETTINGS_ACCOUNT_PATH)).toBe(0);
-    expect(nav.trip).toBeUndefined();
+    expect(nav.trip?.pinned?.path).toBe(TRIP_START_PATH);
+    expect(nav.trip?.paged).toBe(true);
+    expect(
+      nav.trip?.groups.map((group): string[] => group.items.map((item): string => item.label)),
+    ).toEqual([
+      [TRIP_SECTION_LABELS.clothes, TRIP_SECTION_LABELS.hygiene, TRIP_SECTION_LABELS.pharmacy],
+      [TRIP_SECTION_LABELS.electronics, TRIP_SECTION_LABELS.documents, TRIP_SECTION_LABELS.toys],
+      [
+        TRIP_SECTION_LABELS.otherBelongings,
+        TRIP_SECTION_LABELS.chemicals,
+        TRIP_SECTION_LABELS.groceries,
+      ],
+    ]);
+    expect(vm.activeNavGroup("trip", TRIP_SECTION_PATHS.groceries)).toBe(2);
+    expect(vm.activeNavGroup("trip", TRIP_START_PATH)).toBeNull();
   });
 
   it.each(["stocks", "belongings", "trip", "settings"] as const)(

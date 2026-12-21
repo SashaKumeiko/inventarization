@@ -54,3 +54,7 @@ button.name:active {
   bottom: 100%;
   left: 0;
 }
+
+.description {
+  composes: hidden from "./visuallyHidden.module.css";
+}
