@@ -77,7 +77,7 @@ src/
     maintenance/    # регулярне обслуговування (та сама структура)
     shopping/       # список покупок (та сама структура)
     belongings/     # сторінка «Речі»: позиції items з розділами BELONGING_SECTIONS у module, без статусів і покупок (ADR-032); один екран на всі розділи, розділ — з адреси
-    trip/           # речі в дорогу (поки заглушка екрана «Валіза», NAV-02)
+    trip/           # «Валіза»: списки tripLists і записи tripEntries/{listId}_{itemId}, позиції items читає сама (ADR-034); екран — поки заглушка (NAV-02)
   shared/
     firebase/       # лише ініціалізація Firebase (getFirebase() → db, auth) і snapshotOptions
     api/            # базові класи api, спільні для модулів (ItemsApi — позиції в households/{id}/items, ADR-028)

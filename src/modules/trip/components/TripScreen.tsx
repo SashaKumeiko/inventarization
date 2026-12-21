@@ -3,7 +3,7 @@ import styles from "./TripScreen.module.css";
 
 /**
  * Заглушка сторінки «Валіза» (NAV-02): лише заголовок і пояснення, без даних і логіки, тож
- * без viewmodel. Список речей і його viewmodel з'являться в TRIP-01, TRIP-02.
+ * без viewmodel. Список речей і його viewmodel з'являться в TRIP-02.
  */
 export function TripScreen(): React.JSX.Element {
   return (

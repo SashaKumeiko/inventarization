@@ -63,6 +63,27 @@ rules_version = '2';
 //   - updatedBy: string (required, == request.auth.uid) - author UID
 //   No status, priority, quantity, shoppingQuantity, or inCart (REQ-DATA-09).
 //
+// Collection: households/{householdId}/tripLists (ADR-034)
+// Document ID: {listId} (auto-generated ID; on create 1..128 chars without '_')
+// Fields:
+//   - name: string (required, trimmed non-empty, <= 40 chars) - list name
+//   - archivedAt: timestamp | null (required; null on create; on update null or == request.time;
+//       an archived list can only be unarchived with the same name, or deleted)
+//   - updatedAt: timestamp (required, == request.time) - server write timestamp
+//   - updatedBy: string (required, == request.auth.uid) - author UID
+//   Limits (10 active, 20 archived) are enforced by the app: rules cannot count documents.
+//
+// Collection: households/{householdId}/tripEntries (ADR-034)
+// Document ID: {listId}_{itemId}
+// Fields:
+//   - listId: string (required, 1..128 chars) - list of this entry; the list must be active on write
+//   - itemId: string (required, 1..128 chars) - item in households/{householdId}/items; must exist on create
+//   - status: string (required, enum: 'toTake' | 'packed')
+//   - quantity: int (required, 1..1000000000) - how many to take
+//   - updatedAt: timestamp (required, == request.time) - server write timestamp
+//   - updatedBy: string (required, == request.auth.uid) - author UID
+//   Delete is allowed to members in any list state (list deletion and item deletion batches).
+//
 // ===============================================================
 
 // Default deny: all paths and operations not explicitly allowed below are rejected.
@@ -249,6 +270,32 @@ service cloud.firestore {
       return isValidItem(data) || isValidBelonging(data);
     }
 
+    // 40 — TRIP_LIST_NAME_MAX_LENGTH (src/modules/trip/consts/limits.ts). archivedAt: null — active,
+    // request.time — archived by this write; an old timestamp is rejected. An archived list is
+    // read-only except unarchiving and deletion (REQ-TRIP-13): see the tripLists update rule.
+    function isValidTripList(data) {
+      return hasExactly(['name', 'archivedAt', 'updatedAt', 'updatedBy'])
+        && isValidNonEmptyString(data.name, 40)
+        && (data.archivedAt == null || data.archivedAt == request.time)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string;
+    }
+
+    // Doc ID is listId + '_' + itemId; statuses match TRIP_ENTRY_STATUSES; quantity — integer
+    // from 1 to TRIP_ENTRY_QUANTITY_MAX (src/modules/trip/consts/limits.ts).
+    function isValidTripEntry(data, entryId) {
+      return hasExactly(['listId', 'itemId', 'status', 'quantity', 'updatedAt', 'updatedBy'])
+        && isValidIdString(data.listId)
+        && isValidIdString(data.itemId)
+        && entryId == data.listId + '_' + data.itemId
+        && data.status in ['toTake', 'packed']
+        && data.quantity is int
+        && data.quantity >= 1
+        && data.quantity <= 1000000000
+        && data.updatedAt is timestamp
+        && data.updatedBy is string;
+    }
+
     // ===============================================================
     // Collections
     // ===============================================================
@@ -361,6 +408,51 @@ service cloud.firestore {
         && isValidItemDocument(request.resource.data)
         && isStamped()
         && areImmutableFieldsUnchanged(['module']);
+      allow delete: if isMember(householdId);
+    }
+
+    // Trip lists (ADR-034): members only. The id has no '_': entries of a list are found by the
+    // `${listId}_` prefix. An archived list may only be unarchived, with the name unchanged.
+    match /households/{householdId}/tripLists/{listId} {
+      allow read: if isMember(householdId);
+      allow create: if isMember(householdId)
+        && isValidIdString(listId)
+        && !listId.matches('.*_.*')
+        && isValidTripList(request.resource.data)
+        && request.resource.data.archivedAt == null
+        && isStamped();
+      allow update: if isMember(householdId)
+        && isValidTripList(request.resource.data)
+        && isStamped()
+        && (resource.data.archivedAt == null
+          || (request.resource.data.archivedAt == null && areImmutableFieldsUnchanged(['name'])));
+      allow delete: if isMember(householdId);
+    }
+
+    // Trip entries (ADR-034): written only into an existing active list; created only for an existing item.
+    match /households/{householdId}/tripEntries/{entryId} {
+      function tripListPath() {
+        return /databases/$(database)/documents/households/$(householdId)/tripLists/$(request.resource.data.listId);
+      }
+
+      function isInActiveList() {
+        return exists(tripListPath()) && get(tripListPath()).data.archivedAt == null;
+      }
+
+      function isExistingItem() {
+        return exists(/databases/$(database)/documents/households/$(householdId)/items/$(request.resource.data.itemId));
+      }
+
+      allow read: if isMember(householdId);
+      allow create: if isMember(householdId)
+        && isValidTripEntry(request.resource.data, entryId)
+        && isStamped()
+        && isInActiveList()
+        && isExistingItem();
+      allow update: if isMember(householdId)
+        && isValidTripEntry(request.resource.data, entryId)
+        && isStamped()
+        && isInActiveList();
       allow delete: if isMember(householdId);
     }
   }

@@ -38,6 +38,7 @@ import {
   ShoppingMapper,
   ShoppingStore,
 } from "../../modules/shopping/composition.ts";
+import { TripApi, TripMapper, TripStore } from "../../modules/trip/composition.ts";
 import type { FirebaseServices } from "../../shared/firebase/firebase.ts";
 import { InventoryColumnsStore } from "../../shared/inventory/index.ts";
 import { ConnectivityApi, ConnectivityStore } from "../connectivity/composition.ts";
@@ -58,6 +59,7 @@ export interface AppStores {
   shopping: ShoppingStore;
   belongings: BelongingsStore;
   belongingsListSettings: BelongingsListSettingsStore;
+  trip: TripStore;
   shoppingListSettings: ShoppingListSettingsStore;
   connectivity: ConnectivityStore;
   update: UpdateStore;
@@ -91,6 +93,7 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
     shoppingListSettings: new ShoppingListSettingsStore(),
     belongings: new BelongingsStore(new BelongingsApi(firebase.db), new BelongingMapper()),
     belongingsListSettings: new BelongingsListSettingsStore(),
+    trip: new TripStore(new TripApi(firebase.db), new TripMapper()),
     connectivity: new ConnectivityStore(new ConnectivityApi()),
     update: new UpdateStore(new ServiceWorkerApi()),
   };

@@ -163,6 +163,8 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
     {
       id: "trip",
       routes: [{ path: TRIP_PATH, access: "member", page: "trip", Component: TripScreen }],
+      start: stores.trip.start,
+      reset: stores.trip.reset,
     },
   ];
 }
