@@ -328,4 +328,15 @@ describe("TripRoadViewModel", (): void => {
 
     expect(vm.getSnapshot().search).toMatchObject({ matchIds: ["l1_i1"], currentId: "l1_i1" });
   });
+
+  it("перемикач «Додавати лише у вибраний список» зберігається у TripSelectionStore", (): void => {
+    const test = loadTwoLists();
+    const vm = test.createRoadViewModel();
+
+    expect(vm.getSnapshot().addOnlyToSelected).toBe(false);
+    vm.setAddOnlyToSelected(true);
+
+    expect(vm.getSnapshot().addOnlyToSelected).toBe(true);
+    expect(test.selection.state.getState().addOnlyToSelected).toBe(true);
+  });
 });

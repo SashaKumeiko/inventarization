@@ -52,7 +52,7 @@ export function AppLayout(): React.JSX.Element {
           <Menu className={styles.burgerIcon} data-icon="open" aria-hidden="true" />
           <X className={styles.burgerIcon} data-icon="close" aria-hidden="true" />
         </button>
-        <span className={styles.appTitle}>{view.appTitle}</span>
+        <span className={styles.appTitle}>{vm.pageTitle(activePage)}</span>
         <div className={styles.offline} aria-live="polite">
           {view.offlineMessage !== null && (
             <>

@@ -20,8 +20,14 @@ export class TripSelectionStore {
           if (typeof persisted !== "object" || persisted === null) {
             return current;
           }
-          const { listId } = persisted as Partial<Record<string, unknown>>;
-          return { listId: typeof listId === "string" ? listId : current.listId };
+          const { listId, addOnlyToSelected } = persisted as Partial<Record<string, unknown>>;
+          return {
+            listId: typeof listId === "string" ? listId : current.listId,
+            addOnlyToSelected:
+              typeof addOnlyToSelected === "boolean"
+                ? addOnlyToSelected
+                : current.addOnlyToSelected,
+          };
         },
       }),
     );
@@ -30,5 +36,9 @@ export class TripSelectionStore {
 
   readonly select = (listId: string | null): void => {
     this.#store.setState({ listId });
+  };
+
+  readonly setAddOnlyToSelected = (addOnlyToSelected: boolean): void => {
+    this.#store.setState({ addOnlyToSelected });
   };
 }

@@ -383,6 +383,10 @@ export const uk = {
     archivedHint: "Список в архіві — лише для перегляду",
     allPacked: "Усе зібрано",
     archiveList: "Архівувати список",
+    roadSettingsLabel: "Налаштування валізи",
+    roadSettingsTitle: "Налаштування",
+    addingSettingsLabel: "Додавання речей",
+    addOnlyToSelected: "Додавати лише у вибраний список",
   },
   settings: {
     /** Розділ «Акаунт» сторінки «Налаштування» (SET-01). */

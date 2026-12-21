@@ -60,7 +60,7 @@ const FIRST_ITEM_SECTION_PATH = TRIP_SECTION_PATHS[TRIP_ITEM_SECTIONS[0]];
  */
 export class TripRoadViewModel extends ViewModel<TripRoadView> {
   private readonly store: Store;
-  private readonly selection: Pick<TripSelectionStore, "state">;
+  private readonly selection: Pick<TripSelectionStore, "state" | "setAddOnlyToSelected">;
   private readonly settings: Pick<TripRoadSettingsStore, "state" | "update">;
   private readonly router: RouterNavigation;
   private readonly listSearch: ListSearch;
@@ -70,7 +70,7 @@ export class TripRoadViewModel extends ViewModel<TripRoadView> {
 
   constructor(
     store: Store,
-    selection: Pick<TripSelectionStore, "state">,
+    selection: Pick<TripSelectionStore, "state" | "setAddOnlyToSelected">,
     settings: Pick<TripRoadSettingsStore, "state" | "update">,
     router: RouterNavigation,
   ) {
@@ -117,12 +117,18 @@ export class TripRoadViewModel extends ViewModel<TripRoadView> {
         removeTitle: t.removeTitle,
         remove: t.remove,
         cancel: t.cancel,
+        settingsLabel: t.roadSettingsLabel,
+        settingsTitle: t.roadSettingsTitle,
+        addingSettingsLabel: t.addingSettingsLabel,
+        addOnlyToSelected: t.addOnlyToSelected,
+        done: t.done,
       },
       rows,
       content,
       search: content === "table" ? this.listSearch.view(rows) : null,
       sortBy: sort.sortBy,
       sortDirection: sort.sortDirection,
+      addOnlyToSelected: this.selection.state.getState().addOnlyToSelected,
       readOnly,
       clear: this.clearAction(readOnly, rows),
       refused: this.dialog.getState().refused ? t.refused : null,
@@ -195,6 +201,11 @@ export class TripRoadViewModel extends ViewModel<TripRoadView> {
   /** Дотик до заголовка: новий стовпець — за зростанням, той самий — змінює напрям. */
   readonly sortBy = (column: TripRoadSortColumn): void => {
     this.settings.update(nextSort(this.settings.state.getState(), column));
+  };
+
+  /** Перемикач «Додавати лише у вибраний список» у налаштуваннях «В дорогу». */
+  readonly setAddOnlyToSelected = (value: boolean): void => {
+    this.selection.setAddOnlyToSelected(value);
   };
 
   /** Порожній список: до першого розділу з позиціями, де їх відмічають «Беремо». */

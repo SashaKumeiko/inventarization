@@ -124,7 +124,7 @@ describe("TripSectionViewModel", (): void => {
     expect(vm.getSnapshot().search).toMatchObject({ matchIds: ["i3"], currentId: "i3" });
   });
 
-  it("«Не беремо» → «Беремо» одразу додає позицію зі статусом «взяти» і кількістю 1", (): void => {
+  it("«Не беремо» → «Беремо» при одному активному списку одразу додає зі статусом «взяти» і кількістю 1", (): void => {
     const test = createTestTrip();
     const vm = test.createSectionViewModel("clothes");
     test.load({ l1: tripListDocument }, {}, ITEMS);
@@ -135,7 +135,38 @@ describe("TripSectionViewModel", (): void => {
       { listId: "l1", itemId: "i1", status: "toTake", quantity: 1, updatedBy: "u1" },
     ]);
     expect(vm.getSnapshot().remove).toBeNull();
+    expect(vm.getSnapshot().add).toBeNull();
     expect(vm.getSnapshot().refused).toBeNull();
+  });
+
+  it("«Не беремо» → «Беремо» при кількох активних списках відкриває вибір списків, поки не ввімкнено «лише у вибраний»", (): void => {
+    const test = createTestTrip();
+    const vm = test.createSectionViewModel("clothes");
+    test.load({ l1: tripListDocument, l2: { ...tripListDocument, name: "Гори" } }, {}, ITEMS);
+    test.selection.select("l1");
+
+    vm.toggle("i1");
+
+    expect(test.api.setEntries).not.toHaveBeenCalled();
+    expect(vm.getSnapshot().add).toEqual({
+      itemId: "i1",
+      title: uk.trip.addToListsOf("Кросівки"),
+      lists: [
+        { id: "l2", label: "Гори", inList: false, checked: false },
+        { id: "l1", label: "Море", inList: false, checked: true },
+      ],
+      canAdd: true,
+      quantity: 1,
+    });
+
+    vm.closeDialog();
+    test.selection.setAddOnlyToSelected(true);
+    vm.toggle("i1");
+
+    expect(vm.getSnapshot().add).toBeNull();
+    expect(test.api.setEntries).toHaveBeenCalledExactlyOnceWith("h1", [
+      { listId: "l1", itemId: "i1", status: "toTake", quantity: 1, updatedBy: "u1" },
+    ]);
   });
 
   it("відхилене store «Беремо» розділ пояснює, а наступна дія прибирає пояснення", (): void => {

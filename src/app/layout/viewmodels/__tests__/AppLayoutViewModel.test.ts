@@ -138,20 +138,22 @@ describe("AppLayoutViewModel", (): void => {
   });
 
   it.each(["stocks", "belongings", "trip", "settings"] as const)(
-    "сторінка %s активна за маршрутом-сторінкою",
+    "сторінка %s активна за маршрутом-сторінкою і має свій заголовок у шапці",
     (page): void => {
       const { stores } = createFakeAppStores();
       const vm = new AppLayoutViewModel(stores.connectivity, [], stores.shopping.state);
 
       expect(vm.activePage(matchesOn(page))).toBe(page);
+      expect(vm.pageTitle(page)).toBe(uk.menu[page]);
     },
   );
 
-  it("поза сторінками меню активного пункту немає", (): void => {
+  it("поза сторінками меню активного пункту немає, заголовок — назва застосунку", (): void => {
     const { stores } = createFakeAppStores();
     const vm = new AppLayoutViewModel(stores.connectivity, [], stores.shopping.state);
 
     expect(vm.activePage([{ id: "0" }])).toBeNull();
+    expect(vm.pageTitle(null)).toBe(uk.app.title);
   });
 
   it("показує текст офлайну, лише поки немає мережі", (): void => {

@@ -299,6 +299,18 @@ describe("оболонка застосунку", (): void => {
     );
   });
 
+  it("шапка показує назву активної сторінки при переходах між сторінками", async (): Promise<void> => {
+    const router = renderAt("/items");
+    const header = screen.getByRole("banner");
+    expect(within(header).getByText(uk.menu.stocks)).toBeTruthy();
+
+    await act(async (): Promise<void> => {
+      await router.navigate(TRIP_START_PATH);
+    });
+    expect(within(header).getByText(uk.menu.trip)).toBeTruthy();
+    expect(within(header).queryByText(uk.menu.stocks)).toBeNull();
+  });
+
   it("індикатор офлайну з'являється і зникає в постійній області aria-live", (): void => {
     renderAt("/items");
     const region = screen.getByRole("banner").querySelector("[aria-live]");

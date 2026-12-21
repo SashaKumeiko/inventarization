@@ -293,4 +293,20 @@ describe("TripScreen", (): void => {
     expect(hint?.textContent).toBe(uk.trip.archivedHint);
     expect(hint?.dataset.open).toBe("true");
   });
+
+  it("«В дорогу»: шестерня відкриває налаштування з чекбоксом «Додавати лише у вибраний список»", (): void => {
+    const test = renderScreen();
+    act((): void => test.load({ l1: tripListDocument }));
+
+    fireEvent.click(screen.getByRole("button", { name: uk.trip.roadSettingsLabel }));
+    const panel = within(screen.getByRole("dialog", { name: uk.trip.roadSettingsTitle }));
+    const checkbox = panel.getByRole<HTMLInputElement>("checkbox", {
+      name: uk.trip.addOnlyToSelected,
+    });
+    expect(checkbox.checked).toBe(false);
+
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(true);
+    expect(test.selection.state.getState().addOnlyToSelected).toBe(true);
+  });
 });

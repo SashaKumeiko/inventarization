@@ -10,7 +10,6 @@ import type { MenuItem } from "../types/menu.ts";
 import type { NavGroup, NavItem, PageNav } from "../types/nav.ts";
 
 export interface AppLayoutView {
-  appTitle: string;
   /** Текст індикатора офлайну; `null` — мережа є. */
   offlineMessage: string | null;
   menu: {
@@ -62,7 +61,6 @@ export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
       nav[page] = this.pageNav(groups, count);
     }
     return {
-      appTitle: uk.app.title,
       offlineMessage: this.connectivity.state.getState().online ? null : uk.connectivity.offline,
       menu: {
         ariaLabel: uk.menu.ariaLabel,
@@ -80,6 +78,11 @@ export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
    */
   activePage(matches: readonly { id: string }[]): PageId | null {
     return findPage(matches);
+  }
+
+  /** Назва активної сторінки для шапки; поза сторінками меню — назва застосунку. */
+  pageTitle(page: PageId | null): string {
+    return page === null ? uk.app.title : uk.menu[page];
   }
 
   /**

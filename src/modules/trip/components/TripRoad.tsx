@@ -1,6 +1,8 @@
 import { ListRestart } from "lucide-react";
 import { Button } from "../../../shared/ui/Button.tsx";
 import { HeaderSearch } from "../../../shared/ui/HeaderSearch.tsx";
+import { SettingsOption } from "../../../shared/ui/SettingsOption.tsx";
+import { TableSettings } from "../../../shared/ui/TableSettings.tsx";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { TripRoadViewModel } from "../viewmodels/TripRoadViewModel.ts";
 import { TripActionButton } from "./TripActionButton.tsx";
@@ -22,6 +24,18 @@ export function TripRoad(): React.JSX.Element {
       <header className={styles.header} data-searching={view.search?.expanded === true}>
         <HeaderSearch view={view.search} actions={vm.search}>
           <h2 className={styles.title}>{texts.title}</h2>
+          <TableSettings
+            openLabel={texts.settingsLabel}
+            title={texts.settingsTitle}
+            columnsLabel={texts.addingSettingsLabel}
+            doneLabel={texts.done}
+          >
+            <SettingsOption
+              label={texts.addOnlyToSelected}
+              checked={view.addOnlyToSelected}
+              onChange={(event): void => vm.setAddOnlyToSelected(event.currentTarget.checked)}
+            />
+          </TableSettings>
           {view.content === "table" && (
             <TripActionButton
               variant="secondary"

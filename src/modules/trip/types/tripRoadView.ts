@@ -51,6 +51,11 @@ export interface TripRoadView {
     removeTitle: string;
     remove: string;
     cancel: string;
+    settingsLabel: string;
+    settingsTitle: string;
+    addingSettingsLabel: string;
+    addOnlyToSelected: string;
+    done: string;
   };
   /** За вибраним стовпцем, за рівності — за назвою; типово «Взяти» зверху, далі «У валізі». */
   rows: readonly TripRoadRow[];
@@ -59,6 +64,8 @@ export interface TripRoadView {
   search: ListSearchView | null;
   sortBy: TripRoadSortColumn;
   sortDirection: SortDirection;
+  /** Додавати кнопкою «Не беремо» одразу лише у вибраний список. */
+  addOnlyToSelected: boolean;
   /** Архівний список лише для перегляду: чекбокси, кількість і «Прибрати» неактивні (REQ-TRIP-13). */
   readOnly: boolean;
   /** «Очистити»: неактивне в архіві й коли нічого не відмічено — з підказкою. */

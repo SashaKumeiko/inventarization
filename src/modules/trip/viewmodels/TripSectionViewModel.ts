@@ -144,8 +144,10 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
   };
 
   /**
-   * Дотик до статусу у вибраному активному списку: «Не беремо» → «Беремо» одразу додає позицію зі
-   * статусом «взяти» і кількістю 1; «Беремо» → спершу питання «Точно не беремо?» (REQ-TRIP-06).
+   * Дотик до статусу у вибраному активному списку: «Беремо» → спершу питання «Точно не беремо?»
+   * (REQ-TRIP-06). «Не беремо» → «Беремо»: якщо активних списків більше одного і не ввімкнено
+   * «Додавати лише у вибраний список», відкриває «Додати в списки» з мультиселектом; інакше одразу
+   * додає позицію у вибраний список зі статусом «взяти» і кількістю 1 (REQ-TRIP-05).
    * Питання пам'ятає свій список. Відхилене store «Беремо» (списки щойно змінилися) розділ пояснює.
    */
   readonly toggle = (itemId: string): void => {
@@ -153,6 +155,12 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
     if (!list || list.archivedAt !== null) return;
     if (this.inList(list.id, itemId)) {
       this.openDialog({ kind: "remove", itemId, listId: list.id, refused: false });
+      return;
+    }
+    const { addOnlyToSelected } = this.selection.state.getState();
+    const activeLists = activeListsByName(this.store.state.getState().lists);
+    if (!addOnlyToSelected && activeLists.length > 1) {
+      this.openAdd(itemId);
     } else {
       this.close(!this.store.addToLists(itemId, [list.id], TAKE_QUANTITY));
     }
