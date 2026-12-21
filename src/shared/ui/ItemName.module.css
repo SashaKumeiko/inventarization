@@ -49,6 +49,21 @@ button.name:active {
   white-space: nowrap;
 }
 
+/* Поруч із позначкою в одному рядку: ширина — за текстом, щоб позначка не відлітала до краю. */
+.wrapper[data-inline="true"] {
+  width: auto;
+  max-width: 100%;
+}
+
+.wrapper[data-inline="true"] .name {
+  width: auto;
+}
+
+.wrapper[data-inline="true"] .text {
+  width: auto;
+  min-width: 0;
+}
+
 .tooltip {
   composes: text from "./tooltip.module.css";
   bottom: 100%;

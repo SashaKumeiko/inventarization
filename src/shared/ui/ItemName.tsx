@@ -11,9 +11,16 @@ interface ItemNameProps {
    * опис для читача екрана (що станеться після дотику).
    */
   opensDialog?: string;
+  /** Займати ширину тексту замість усієї клітинки (наприклад, поруч із позначкою в одному рядку). */
+  inline?: boolean;
 }
 
-export function ItemName({ name, onOpen, opensDialog }: ItemNameProps): React.JSX.Element {
+export function ItemName({
+  name,
+  onOpen,
+  opensDialog,
+  inline = false,
+}: ItemNameProps): React.JSX.Element {
   const { ref: textRef, singleLine, truncated } = useNameFit(name);
   const { tooltipId, open, consumeLongPress, triggerProps } = useLongPressTooltip(truncated);
   const { onKeyDown, ...pointerProps } = triggerProps;
@@ -28,7 +35,7 @@ export function ItemName({ name, onOpen, opensDialog }: ItemNameProps): React.JS
     </span>
   );
   return (
-    <span className={styles.wrapper} {...pointerProps}>
+    <span className={styles.wrapper} data-inline={inline || undefined} {...pointerProps}>
       {onOpen ? (
         <button
           type="button"

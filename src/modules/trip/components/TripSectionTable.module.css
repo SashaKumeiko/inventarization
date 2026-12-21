@@ -7,10 +7,11 @@
   composes: badgeCell from "../../../shared/ui/ItemTable.module.css";
 }
 
-/* Назва й позначка «немає вдома» в один рядок; назва забирає вільне місце. */
+/* Назва й позначка «немає вдома» поруч в один рядок; відцентровано, як у решті таблиць. */
 .name {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-1);
   min-width: 0;
 }
@@ -25,7 +26,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-width: 6.5rem;
+  min-width: var(--touch-target-min);
   min-height: var(--touch-target-min);
   padding: 0 var(--space-2);
   border: 1px solid var(--color-border);

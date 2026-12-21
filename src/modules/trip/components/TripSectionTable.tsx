@@ -67,6 +67,7 @@ export function TripSectionTable({
                   name={row.name}
                   onOpen={(): void => onOpenItem(row.id)}
                   opensDialog={texts.addToLists}
+                  inline
                 />
                 {row.outOfStock !== null && <Badge tone="urgent">{row.outOfStock}</Badge>}
               </span>
