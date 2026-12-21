@@ -10,6 +10,11 @@
   left: 0;
 }
 
+.tooltip[data-align="end"] {
+  right: 0;
+  left: auto;
+}
+
 /* Підказка під шапкою (TripListHeader) — звичайний дрібний текст. */
 .hint {
   margin: 0;

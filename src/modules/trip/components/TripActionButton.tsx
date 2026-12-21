@@ -6,6 +6,8 @@ import styles from "./TripActionButton.module.css";
 
 interface TripActionButtonProps extends ComponentProps<typeof Button> {
   action: TripMenuAction;
+  /** Край, від якого розкривається тултіп: `end` — для кнопки біля правого краю екрана. */
+  tooltipAlign?: "start" | "end";
 }
 
 /**
@@ -15,6 +17,7 @@ interface TripActionButtonProps extends ComponentProps<typeof Button> {
  */
 export function TripActionButton({
   action,
+  tooltipAlign = "start",
   onClick,
   ...rest
 }: TripActionButtonProps): React.JSX.Element {
@@ -35,7 +38,13 @@ export function TripActionButton({
         }}
       />
       {hint !== null && (
-        <span id={tooltipId} role="tooltip" className={styles.tooltip} data-open={open}>
+        <span
+          id={tooltipId}
+          role="tooltip"
+          className={styles.tooltip}
+          data-open={open}
+          data-align={tooltipAlign}
+        >
           {hint}
         </span>
       )}

@@ -7,15 +7,16 @@ import { TripViewModel } from "../viewmodels/TripViewModel.ts";
 import { TripActionButton } from "./TripActionButton.tsx";
 import { TripListDialog } from "./TripListDialog.tsx";
 import { TripListHeader } from "./TripListHeader.tsx";
+import { TripRoad } from "./TripRoad.tsx";
 import { TripSection } from "./TripSection.tsx";
 import styles from "./TripScreen.module.css";
 
 /**
  * Сторінка «Валіза» (TRIP-02): угорі вибір списку, [+] «Новий список» і меню [⋯]; архівний список —
  * з плашкою «Список в архіві · Розархівувати»; без активних списків — порожній стан зі «Створити
- * список» і «Відкрити архів (N)». Під шапкою — розділ з адреси (TRIP-03): «В дорогу» (вміст —
- * TRIP-04) або розділ з позиціями запасів чи речей; без розділу чи з невідомим — перехід на
- * «В дорогу».
+ * список» і «Відкрити архів (N)». Під шапкою — розділ з адреси (TRIP-03): «В дорогу» (TRIP-04,
+ * над ним — плашка «Усе зібрано · Архівувати список», коли список зібрано) або розділ з позиціями
+ * запасів чи речей; без розділу чи з невідомим — перехід на «В дорогу».
  */
 export function TripScreen(): React.JSX.Element {
   const { section } = useParams();
@@ -70,6 +71,11 @@ export function TripScreen(): React.JSX.Element {
           {view.writeError}
         </p>
       )}
+      {view.refused && (
+        <p className={styles.alert} role="alert">
+          {view.refused}
+        </p>
+      )}
       {view.content === "loading" && (
         <output className={styles.message}>
           <Spinner />
@@ -102,12 +108,17 @@ export function TripScreen(): React.JSX.Element {
           </TripActionButton>
         </div>
       )}
+      {view.content === "list" && view.allPacked && (
+        <output className={styles.banner}>
+          <span className={styles.bannerText}>{texts.allPacked}</span>
+          <Button variant="secondary" onClick={vm.archiveSelected}>
+            {texts.archiveList}
+          </Button>
+        </output>
+      )}
       {view.content === "list" &&
         (view.section === TRIP_ROAD_SECTION ? (
-          <div className={styles.road}>
-            <h2 className={styles.sectionTitle}>{texts.sectionTitle}</h2>
-            <p className={styles.placeholder}>{texts.roadPlaceholder}</p>
-          </div>
+          <TripRoad />
         ) : (
           <TripSection section={view.section} />
         ))}

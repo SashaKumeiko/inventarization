@@ -1,0 +1,24 @@
+/* Шапка, повідомлення й порожній стан — як у розділах з позиціями. */
+.section {
+  composes: section from "./TripSection.module.css";
+}
+
+.header {
+  composes: header from "./TripSection.module.css";
+}
+
+.title {
+  composes: title from "./TripSection.module.css";
+}
+
+.iconButton {
+  composes: iconButton from "./TripListHeader.module.css";
+}
+
+.message {
+  composes: message from "./TripScreen.module.css";
+}
+
+.refused {
+  composes: refused from "./TripSection.module.css";
+}

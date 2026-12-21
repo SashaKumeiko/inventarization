@@ -34,6 +34,7 @@ import {
 } from "../../../modules/shopping/composition.ts";
 import {
   TripListSettingsStore,
+  TripRoadSettingsStore,
   TripMapper,
   TripSelectionStore,
   TripStore,
@@ -230,6 +231,7 @@ export function createFakeAppStores(
     ),
     tripSelection: new TripSelectionStore(),
     tripListSettings: new TripListSettingsStore(),
+    tripRoadSettings: new TripRoadSettingsStore(),
     connectivity: new ConnectivityStore({
       isOnline: (): boolean => true,
       subscribe: (onChange): (() => void) => {

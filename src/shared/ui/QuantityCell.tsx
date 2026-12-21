@@ -8,6 +8,8 @@ interface QuantityCellProps {
   quantityLabel?: string;
   onSave: (id: string, value: string) => string | null;
   id: string;
+  /** Клавіатура телефона: дробові кількості — `decimal`, лише цілі — `numeric`. */
+  inputMode?: "decimal" | "numeric";
 }
 
 /** Поле зберігає чернетку до виходу з поля або натискання Enter. */
@@ -18,6 +20,7 @@ export function QuantityCell({
   quantity,
   quantityLabel,
   onSave,
+  inputMode = "decimal",
 }: QuantityCellProps): React.JSX.Element {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +31,7 @@ export function QuantityCell({
       <input
         className={styles.input}
         type="text"
-        inputMode="decimal"
+        inputMode={inputMode}
         aria-label={`${label} — ${name}`}
         aria-invalid={error !== null}
         aria-describedby={error ? errorId : undefined}

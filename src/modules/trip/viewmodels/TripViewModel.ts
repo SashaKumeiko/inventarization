@@ -9,7 +9,7 @@ import {
   TRIP_LIST_NAME_MAX_LENGTH,
 } from "../consts/limits.ts";
 import { TRIP_START_PATH } from "../consts/paths.ts";
-import { TRIP_SECTION_LABELS, TRIP_SECTIONS } from "../consts/sections.ts";
+import { TRIP_ROAD_SECTION, TRIP_SECTION_LABELS, TRIP_SECTIONS } from "../consts/sections.ts";
 import type { TripEntry } from "../entities/tripEntry.ts";
 import type { TripList } from "../entities/tripList.ts";
 import type { TripSelectionStore } from "../stores/TripSelectionStore.ts";
@@ -85,14 +85,12 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
     const offline = !online && (awaitingServer || loadFailed);
     const t = uk.trip;
     const section = this.section ?? TRIP_SECTIONS[0];
-    const sectionTitle = TRIP_SECTION_LABELS[section];
     return {
       redirect: this.section === null ? TRIP_START_PATH : null,
       section,
       texts: {
         title: t.title,
-        documentTitle: t.documentTitle(sectionTitle),
-        sectionTitle,
+        documentTitle: t.documentTitle(TRIP_SECTION_LABELS[section]),
         listLabel: t.listLabel,
         newList: t.newList,
         listActions: t.listActions,
@@ -111,16 +109,22 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
         loading: t.loading,
         offline: t.offlineMessage,
         retry: t.retry,
-        roadPlaceholder: t.roadPlaceholder,
+        allPacked: t.allPacked,
+        archiveList: t.archiveList,
       },
       content: this.content(loading, selected !== undefined, failed, offline),
       loadError: failed ? t.loadFailed : null,
       writeError: writeFailed ? t.writeFailed : null,
+      refused: this.pageRefused() ? t.refused : null,
       listGroups: [
         { label: t.activeGroup, options: groups.active.map(selectOption) },
         { label: t.archiveGroup, options: groups.archived.map(selectOption) },
       ].filter(({ options }): boolean => options.length > 0),
       selected: selected ? { ...option(selected), archived: selected.archivedAt !== null } : null,
+      allPacked:
+        section === TRIP_ROAD_SECTION &&
+        selected?.archivedAt === null &&
+        this.isPacked(selected.id, entries),
       activeLimit: this.activeLimit(groups),
       openArchive: groups.archived.length > 0 ? t.openArchive(groups.archived.length) : null,
       nameMaxLength: TRIP_LIST_NAME_MAX_LENGTH,
@@ -190,6 +194,22 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
     return null;
   };
 
+  /**
+   * «Архівувати список» на плашці «Усе зібрано» (REQ-TRIP-12): архівує вибраний список одразу, без
+   * меню [⋯]. Лише коли архів заповнено, відкривається питання про найстаріший — те саме, що з
+   * меню. Відмову store показує повідомлення під шапкою (`refused`), а не меню.
+   */
+  readonly archiveSelected = (): void => {
+    const { lists } = this.store.state.getState();
+    const selected = this.selectedList(lists);
+    if (!selected) return;
+    if (this.archiveFull(lists)) {
+      this.dialog.setState({ kind: "confirmArchive", listId: selected.id, refused: false });
+    } else {
+      this.dialog.setState({ ...CLOSED, refused: !this.archiveList(selected.id, false) });
+    }
+  };
+
   /** Видаляє список меню лише після підтвердження. */
   readonly confirmDelete = (): void => {
     const { kind, listId } = this.dialog.getState();
@@ -221,13 +241,20 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
     }
   };
 
-  /**
-   * Архівує список меню, з `replace` — замість найстарішого в архіві. Список переходить у групу
-   * «Архів», а вибір — на перший активний або порожній стан з «Відкрити архів».
-   */
+  /** Архівує список панелі (меню чи питання про найстаріший); відмову панель пояснює. */
   private archive(replace: boolean): void {
     const { listId } = this.dialog.getState();
-    if (listId === null) return;
+    if (listId !== null) {
+      this.finish(this.archiveList(listId, replace));
+    }
+  }
+
+  /**
+   * Архівує список, з `replace` — замість найстарішого в архіві. Список переходить у групу
+   * «Архів», а вибір — на перший активний або порожній стан з «Відкрити архів». `false` — store
+   * відхилив дію.
+   */
+  private archiveList(listId: string, replace: boolean): boolean {
     const oldest = replace
       ? this.groups(this.store.state.getState().lists).archived.at(-1)
       : undefined;
@@ -235,7 +262,7 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
     if (archived) {
       this.selection.select(null);
     }
-    this.finish(archived);
+    return archived;
   }
 
   private archiveFull(lists: readonly TripList[]): boolean {
@@ -282,6 +309,12 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
   private isPacked(listId: string, entries: readonly TripEntry[]): boolean {
     const own = entries.filter((entry): boolean => entry.listId === listId);
     return own.length > 0 && own.every(({ status }): boolean => status === "packed");
+  }
+
+  /** Відмова без відкритої панелі: store відхилив архівування з плашки «Усе зібрано». */
+  private pageRefused(): boolean {
+    const { kind, refused } = this.dialog.getState();
+    return kind === null && refused;
   }
 
   /** Панель до списку, якого вже немає (видалила інша людина), закривається. */

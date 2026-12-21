@@ -41,6 +41,7 @@ import {
 import {
   TripApi,
   TripListSettingsStore,
+  TripRoadSettingsStore,
   TripMapper,
   TripSelectionStore,
   TripStore,
@@ -68,6 +69,8 @@ export interface AppStores {
   trip: TripStore;
   tripSelection: TripSelectionStore;
   tripListSettings: TripListSettingsStore;
+  /** Сортування «В дорогу» (TRIP-04). */
+  tripRoadSettings: TripRoadSettingsStore;
   shoppingListSettings: ShoppingListSettingsStore;
   connectivity: ConnectivityStore;
   update: UpdateStore;
@@ -104,6 +107,7 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
     trip: new TripStore(new TripApi(firebase.db), new TripMapper()),
     tripSelection: new TripSelectionStore(),
     tripListSettings: new TripListSettingsStore(),
+    tripRoadSettings: new TripRoadSettingsStore(),
     connectivity: new ConnectivityStore(new ConnectivityApi()),
     update: new UpdateStore(new ServiceWorkerApi()),
   };

@@ -222,6 +222,82 @@ describe("TripViewModel", (): void => {
     });
   });
 
+  it("плашка «Усе зібрано» — лише в «В дорогу» зібраного активного списку; зникає зі знятою відміткою", (): void => {
+    const test = createTestTrip();
+    const vm = test.createViewModel();
+    const packed = {
+      l1_i1: tripEntryDocument("l1", "i1", { status: "packed" }),
+      l1_i2: tripEntryDocument("l1", "i2", { status: "packed" }),
+    };
+    test.load({ l1: tripListDocument }, { ...packed, l1_i2: tripEntryDocument("l1", "i2") });
+    expect(vm.getSnapshot().allPacked).toBe(false);
+
+    test.notify("entries", packed);
+    expect(vm.getSnapshot().allPacked).toBe(true);
+    expect(test.createViewModel("clothes").getSnapshot().allPacked).toBe(false);
+
+    test.notify("entries", { ...packed, l1_i1: tripEntryDocument("l1", "i1") });
+    expect(vm.getSnapshot().allPacked).toBe(false);
+
+    test.notify("entries", {});
+    expect(vm.getSnapshot().allPacked).toBe(false);
+  });
+
+  it("«Архівувати список» на плашці: вибір переходить на перший активний", (): void => {
+    const test = createTestTrip();
+    const vm = test.createViewModel();
+    test.load(
+      { l1: tripListDocument, l2: { ...tripListDocument, name: "Гори" } },
+      { l1_i1: tripEntryDocument("l1", "i1", { status: "packed" }) },
+    );
+    test.selection.select("l1");
+    vm.archiveSelected();
+
+    expect(test.api.archiveList).toHaveBeenCalledWith("h1", "l1", "u1", null);
+    expect(test.selection.state.getState().listId).toBeNull();
+    expect(vm.getSnapshot().dialog).toBeNull();
+    expect(vm.getSnapshot().refused).toBeNull();
+  });
+
+  it("відмову «Архівувати список» на плашці видно під шапкою, а меню [⋯] не відкривається", (): void => {
+    const test = createTestTrip();
+    const vm = test.createViewModel();
+    // Інша людина щойно зняла відмітку: список уже не зібраний, і store відхиляє архівування.
+    test.load({ l1: tripListDocument }, { l1_i1: tripEntryDocument("l1", "i1") });
+    vm.archiveSelected();
+
+    expect(test.api.archiveList).not.toHaveBeenCalled();
+    expect(vm.getSnapshot()).toMatchObject({ dialog: null, refused: uk.trip.refused });
+
+    vm.openMenu();
+    expect(vm.getSnapshot()).toMatchObject({
+      dialog: { kind: "menu", refused: null },
+      refused: null,
+    });
+  });
+
+  it("«Архівувати список» на плашці при повному архіві питає про найстаріший", (): void => {
+    const test = createTestTrip();
+    const vm = test.createViewModel();
+    test.load(
+      { l1: tripListDocument, ...archivedLists(20) },
+      { l1_i1: tripEntryDocument("l1", "i1", { status: "packed" }) },
+    );
+    vm.archiveSelected();
+
+    expect(vm.getSnapshot().dialog).toMatchObject({
+      kind: "confirmArchive",
+      question: uk.trip.archiveFullQuestion(20, "Архів 0"),
+    });
+    expect(test.api.archiveList).not.toHaveBeenCalled();
+
+    vm.confirmArchive();
+    expect(test.api.archiveList).toHaveBeenCalledWith("h1", "l1", "u1", {
+      listId: "a0",
+      entryIds: [],
+    });
+  });
+
   it("архів звільнився, поки питання відкрите: питання без заміни, нічого не видаляється", (): void => {
     const test = createTestTrip();
     const vm = test.createViewModel();
@@ -325,7 +401,6 @@ describe("TripViewModel", (): void => {
       redirect: null,
       section: "pharmacy",
       texts: {
-        sectionTitle: uk.nav.pharmacy,
         documentTitle: uk.trip.documentTitle(uk.nav.pharmacy),
       },
     });

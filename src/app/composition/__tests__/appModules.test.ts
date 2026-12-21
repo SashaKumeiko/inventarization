@@ -76,6 +76,20 @@ describe("реєстр застосунку", (): void => {
     );
   });
 
+  it("розділи «Валізи» з позиціями мають ті самі іконки, що в «Запасах» і «Речах» (ADR-037)", (): void => {
+    const pages = pageSections(appModules);
+    const sources = [...(pages.get("stocks") ?? []), ...(pages.get("belongings") ?? [])];
+    const trip = (pages.get("trip") ?? []).filter((section): boolean => section.pinned !== true);
+    // Підписи розділів «Валізи» — ті самі, що в «Запасах» і «Речах» (TRIP_SECTION_LABELS).
+    const mismatched = trip.filter(
+      (section): boolean =>
+        sources.find((source): boolean => source.label === section.label)?.icon !== section.icon,
+    );
+
+    expect(trip).toHaveLength(TRIP_ITEM_SECTIONS.length);
+    expect(mismatched).toEqual([]);
+  });
+
   it("пункт меню «Налаштування» й адреса /settings ведуть на перший розділ сторінки settings", (): void => {
     const settings = MENU_ITEMS.find((item): boolean => item.page === "settings");
 

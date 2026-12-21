@@ -340,7 +340,6 @@ export const uk = {
     offlineMessage: "Немає мережі. Списки з'являться, коли вона повернеться.",
     retry: "Спробувати ще",
     writeFailed: "Не вдалося зберегти зміну списку. Спробуйте ще раз.",
-    roadPlaceholder: "Речі вибраного списку з'являться тут згодом.",
     /** Розділи з позиціями запасів і речей (TRIP-03). */
     takeLabel: "У списку",
     taking: "Беремо",
@@ -364,6 +363,24 @@ export const uk = {
     removeQuestion: (name: string, list: string): string =>
       `Прибрати «${name}» зі списку «${list}»? Кількість у ньому забудеться.`,
     remove: "Не беремо",
+    /** Розділ «В дорогу» (TRIP-04). */
+    packedLabel: "У валізі",
+    togglePacked: (name: string): string => `У валізі: ${name}`,
+    quantityColumn: "Скільки",
+    sectionLabel: "Розділ",
+    removeLabel: "Прибрати",
+    removeFromList: (name: string): string => `Прибрати зі списку: ${name}`,
+    roadEmpty: "У списку ще немає речей. Перейдіть до розділів і відмітьте, що берете.",
+    roadEmptyArchived: "У цьому списку не було речей.",
+    addItems: "Додати речі",
+    clear: "Очистити",
+    clearTitle: "Очистити відмітки?",
+    clearQuestion: (list: string): string =>
+      `Зняти всі відмітки «у валізі» у списку «${list}»? Речі й кількості лишаться.`,
+    clearNothingHint: "У валізі ще нічого немає",
+    archivedHint: "Список в архіві — лише для перегляду",
+    allPacked: "Усе зібрано",
+    archiveList: "Архівувати список",
   },
   settings: {
     /** Розділ «Акаунт» сторінки «Налаштування» (SET-01). */

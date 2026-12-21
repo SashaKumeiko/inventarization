@@ -37,7 +37,6 @@ export interface TripScreenView {
   texts: {
     title: string;
     documentTitle: string;
-    sectionTitle: string;
     listLabel: string;
     newList: string;
     listActions: string;
@@ -56,16 +55,21 @@ export interface TripScreenView {
     loading: string;
     offline: string;
     retry: string;
-    roadPlaceholder: string;
+    allPacked: string;
+    archiveList: string;
   };
   /** Що на місці вмісту; `null` — помилка завантаження (`loadError`). */
   content: "loading" | "offline" | "empty" | "list" | null;
   loadError: string | null;
   writeError: string | null;
+  /** Store відхилив дію без відкритої панелі (архівування з плашки): списки щойно змінилися. */
+  refused: string | null;
   /** Активні — за назвою; архів — від нового до старого (REQ-TRIP-01). */
   /** Випадний список: групи «Активні» й «Архів», порожні — без групи. */
   listGroups: readonly SelectGroup<string>[];
   selected: (TripListOption & { archived: boolean }) | null;
+  /** «Усе зібрано · Архівувати список» над «В дорогу»: активний список зібрано (REQ-TRIP-12). */
+  allPacked: boolean;
   /**
    * Межа 10 активних: [+] і «Створити список» (REQ-TRIP-02), «Розархівувати» на плашці й у меню
    * (REQ-TRIP-13) неактивні з підказкою.

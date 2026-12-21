@@ -32,3 +32,9 @@
   width: 14px;
   height: 14px;
 }
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}

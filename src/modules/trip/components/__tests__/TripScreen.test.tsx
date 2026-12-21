@@ -226,4 +226,71 @@ describe("TripScreen", (): void => {
     expect(panel.queryByRole("textbox", { name: uk.trip.quantityLabel })).toBeNull();
     expect(panel.queryByRole("button", { name: uk.trip.done })).toBeNull();
   });
+
+  it("«В дорогу»: чекбокс «у валізі», «Очистити» з підтвердженням і плашка «Усе зібрано»", (): void => {
+    const test = renderScreen();
+    act((): void =>
+      test.load(
+        { l1: tripListDocument },
+        {
+          l1_i1: tripEntryDocument("l1", "i1", { status: "packed" }),
+          l1_i2: tripEntryDocument("l1", "i2"),
+        },
+        { i1: belongingItemDocument, i2: { ...belongingItemDocument, name: "Анорак" } },
+      ),
+    );
+    const table = within(screen.getByRole("table", { name: uk.trip.sections.road }));
+    expect(screen.queryByText(uk.trip.allPacked)).toBeNull();
+
+    const anorak = table.getByRole<HTMLInputElement>("checkbox", {
+      name: uk.trip.togglePacked("Анорак"),
+    });
+    expect(anorak.checked).toBe(false);
+    fireEvent.click(anorak);
+    expect(test.api.updateEntry).toHaveBeenCalledWith("h1", "l1_i2", { status: "packed" }, "u1");
+
+    fireEvent.click(screen.getByRole("button", { name: uk.trip.clear }));
+    const clear = within(screen.getByRole("dialog", { name: uk.trip.clearTitle }));
+    fireEvent.click(clear.getByRole("button", { name: uk.trip.cancel }));
+    expect(test.api.setEntriesStatus).not.toHaveBeenCalled();
+
+    act((): void =>
+      test.notify("entries", {
+        l1_i1: tripEntryDocument("l1", "i1", { status: "packed" }),
+        l1_i2: tripEntryDocument("l1", "i2", { status: "packed" }),
+      }),
+    );
+    screen.getByText(uk.trip.allPacked);
+    fireEvent.click(screen.getByRole("button", { name: uk.trip.archiveList }));
+    expect(test.api.archiveList).toHaveBeenCalledWith("h1", "l1", "u1", null);
+  });
+
+  it("«В дорогу» архівного списку: чекбокси й «Прибрати» неактивні, «Очистити» пояснює", (): void => {
+    const test = renderScreen();
+    act((): void => {
+      test.load(
+        { a1: archivedTripListDocument("2026-12-01T00:00:00Z") },
+        { a1_i1: tripEntryDocument("a1", "i1", { status: "packed" }) },
+      );
+      test.selection.select("a1");
+    });
+
+    const packed = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: uk.trip.togglePacked("Кросівки"),
+    });
+    expect(packed.checked).toBe(true);
+    expect(packed.disabled).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: uk.trip.removeFromList("Кросівки") })
+        .disabled,
+    ).toBe(true);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    const clear = screen.getByRole("button", { name: uk.trip.clear });
+    fireEvent.click(clear);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(clear.getAttribute("aria-disabled")).toBe("true");
+    const hint = document.getElementById(clear.getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toBe(uk.trip.archivedHint);
+    expect(hint?.dataset.open).toBe("true");
+  });
 });

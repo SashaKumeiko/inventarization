@@ -4,7 +4,7 @@ import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import type { TripItemSection } from "../types/sections.ts";
 import { TripSectionViewModel } from "../viewmodels/TripSectionViewModel.ts";
 import { TripAddToListsSheet } from "./TripAddToListsSheet.tsx";
-import { TripRemoveSheet } from "./TripRemoveSheet.tsx";
+import { TripConfirmSheet } from "./TripConfirmSheet.tsx";
 import { TripSectionTable } from "./TripSectionTable.tsx";
 import styles from "./TripSection.module.css";
 
@@ -64,10 +64,12 @@ export function TripSection({ section }: TripSectionProps): React.JSX.Element {
         />
       )}
       {view.remove && (
-        <TripRemoveSheet
+        <TripConfirmSheet
           key={view.remove.itemId}
-          texts={texts}
+          title={texts.removeTitle}
           question={view.remove.question}
+          cancel={texts.cancel}
+          confirm={texts.remove}
           onConfirm={vm.confirmRemove}
           onClose={vm.closeDialog}
         />

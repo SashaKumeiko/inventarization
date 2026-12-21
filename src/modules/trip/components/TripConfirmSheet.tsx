@@ -1,26 +1,30 @@
 import { useEffect, useRef } from "react";
 import { Button } from "../../../shared/ui/Button.tsx";
 import { Sheet } from "../../../shared/ui/Sheet.tsx";
-import type { TripSectionView } from "../types/tripSectionView.ts";
-import styles from "./TripRemoveSheet.module.css";
+import styles from "./TripConfirmSheet.module.css";
 
-interface TripRemoveSheetProps {
-  texts: TripSectionView["texts"];
+interface TripConfirmSheetProps {
+  title: string;
   question: string;
+  cancel: string;
+  confirm: string;
   onConfirm: () => void;
   onClose: () => void;
 }
 
 /**
- * «Точно не беремо?» (REQ-TRIP-06): лише «Не беремо» прибирає позицію зі списку; «Скасувати»,
- * хрестик, Escape чи дотик поза панеллю нічого не змінюють.
+ * Підтвердження дії розділу: «Точно не беремо?» (REQ-TRIP-06, 07) чи «Очистити відмітки?»
+ * (REQ-TRIP-09). Лише кнопка дії щось змінює; «Скасувати», хрестик, Escape чи дотик поза панеллю —
+ * ні.
  */
-export function TripRemoveSheet({
-  texts,
+export function TripConfirmSheet({
+  title,
   question,
+  cancel,
+  confirm,
   onConfirm,
   onClose,
-}: TripRemoveSheetProps): React.JSX.Element {
+}: TripConfirmSheetProps): React.JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect((): void => {
@@ -28,16 +32,16 @@ export function TripRemoveSheet({
   }, []);
 
   return (
-    <Sheet ref={ref} title={texts.removeTitle} closable onClose={onClose}>
+    <Sheet ref={ref} title={title} closable onClose={onClose}>
       <div className={styles.actions}>
         <p className={styles.question}>{question}</p>
-        {/* Безпечна дія у фокусі: випадкове Enter нічого не прибирає. */}
+        {/* Безпечна дія у фокусі: випадкове Enter нічого не змінює. */}
         {/* oxlint-disable-next-line jsx-a11y/no-autofocus */}
         <Button variant="secondary" autoFocus onClick={onClose}>
-          {texts.cancel}
+          {cancel}
         </Button>
         <Button variant="danger" onClick={onConfirm}>
-          {texts.remove}
+          {confirm}
         </Button>
       </div>
     </Sheet>

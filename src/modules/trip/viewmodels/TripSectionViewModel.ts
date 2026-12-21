@@ -1,5 +1,4 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { MODULE_IDS } from "../../../shared/consts/item.ts";
 import { Column, SortDirection } from "../../../shared/consts/tableSort.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
 import type { ListSearchActions } from "../../../shared/types/listSearch.ts";
@@ -25,7 +24,10 @@ import type {
   TripSectionRow,
   TripSectionView,
 } from "../types/tripSectionView.ts";
+import { categoryLabel } from "../utils/categoryLabel.ts";
 import { tripEntryId } from "../utils/entryId.ts";
+import { parseTripQuantity } from "../utils/quantity.ts";
+import { nextSort } from "../utils/nextSort.ts";
 import { activeListsByName, findSelectedList } from "../utils/selectedList.ts";
 
 type Store = Pick<TripStore, "state" | "addToLists" | "removeEntry">;
@@ -140,14 +142,7 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
 
   /** Дотик до заголовка: новий стовпець — за зростанням, той самий — змінює напрям. */
   readonly sortBy = (column: TripSortColumn): void => {
-    const { sortBy, sortDirection } = this.settings.state.getState();
-    this.settings.update({
-      sortBy: column,
-      sortDirection:
-        column === sortBy && sortDirection === SortDirection.Ascending
-          ? SortDirection.Descending
-          : SortDirection.Ascending,
-    });
+    this.settings.update(nextSort(this.settings.state.getState(), column));
   };
 
   /**
@@ -196,7 +191,7 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
   readonly addToLists = (listIds: readonly string[], quantityText: string): string | null => {
     const { kind, itemId } = this.dialog.getState();
     if (kind !== "add" || itemId === null) return null;
-    const quantity = parseTakeQuantity(quantityText);
+    const quantity = parseTripQuantity(quantityText);
     if (quantity === null) return uk.trip.quantityInvalid(formatQuantity(TRIP_ENTRY_QUANTITY_MAX));
     const { lists } = this.store.state.getState();
     const added = activeListsByName(lists)
@@ -262,7 +257,7 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
     return {
       id: item.id,
       name: item.name,
-      categoryLabel: categoryLabels(this.section)[item.category] ?? t.unknownCategory,
+      categoryLabel: categoryLabel(this.section, item.category),
       // Кольори категорій належать модулям запасів і речей; «Валіза» їх не знає (як покупки).
       categoryTone: "neutral",
       taking,
@@ -317,12 +312,6 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
   }
 }
 
-/** Підписи категорій розділу: запаси — свого модуля, речі — спільні для всіх розділів речей. */
-function categoryLabels(section: TripItemSection): Partial<Record<string, string>> {
-  const stock = MODULE_IDS.find((id): boolean => id === section);
-  return stock ? uk.categories[stock] : uk.categories.belongings;
-}
-
 /** Категорія — за підписом; статус — «Беремо» вище; за рівності — за назвою. */
 function comparator({
   sortBy,
@@ -337,12 +326,4 @@ function comparator({
   }[sortBy];
   const sign = sortDirection === SortDirection.Descending ? -1 : 1;
   return (a, b): number => sign * selected(a, b) || byName(a, b);
-}
-
-/** Кількість — ціле від 1 до межі store; інакше `null`. */
-function parseTakeQuantity(text: string): number | null {
-  const value = text.trim();
-  if (!/^\d+$/.test(value)) return null;
-  const quantity = Number(value);
-  return quantity >= 1 && quantity <= TRIP_ENTRY_QUANTITY_MAX ? quantity : null;
 }

@@ -6,7 +6,6 @@ import {
   HeartPulse,
   House,
   type LucideIcon,
-  Route,
   Shirt,
   ShoppingCart,
   Smartphone,
@@ -37,10 +36,10 @@ import { ShoppingListScreen } from "../../modules/shopping/index.ts";
 import {
   TRIP_ROAD_SECTION,
   TRIP_ROUTE,
+  TRIP_SECTION_ICONS,
   TRIP_SECTION_LABELS,
   TRIP_SECTION_PATHS,
   TRIP_SECTIONS,
-  type TripSection,
   TripScreen,
 } from "../../modules/trip/index.ts";
 import { uk } from "../../shared/i18n/uk.ts";
@@ -71,16 +70,6 @@ const STOCK_ICONS: Record<ModuleId, LucideIcon> = {
   chemicals: SprayCan,
   pharmacy: HeartPulse,
   groceries: Apple,
-};
-
-/**
- * Іконки розділів «Валізи»: ті самі, що в «Запасах» і «Речах»; «В дорогу» — свій, закріплений
- * першим (Q-25).
- */
-const TRIP_ICONS: Record<TripSection, LucideIcon> = {
-  ...STOCK_ICONS,
-  ...BELONGING_ICONS,
-  road: Route,
 };
 
 /**
@@ -224,7 +213,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
         page: "trip",
         path: TRIP_SECTION_PATHS[section],
         label: TRIP_SECTION_LABELS[section],
-        icon: TRIP_ICONS[section],
+        icon: TRIP_SECTION_ICONS[section],
         order,
         ...(section === TRIP_ROAD_SECTION && { pinned: true }),
       })),

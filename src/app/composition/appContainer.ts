@@ -10,7 +10,11 @@ import {
   OnboardingViewModel,
 } from "../../modules/household/composition.ts";
 import { ShoppingListViewModel } from "../../modules/shopping/composition.ts";
-import { TripSectionViewModel, TripViewModel } from "../../modules/trip/composition.ts";
+import {
+  TripRoadViewModel,
+  TripSectionViewModel,
+  TripViewModel,
+} from "../../modules/trip/composition.ts";
 import type { TripItemSection } from "../../modules/trip/index.ts";
 import type { RouterNavigation } from "../../shared/types/router.ts";
 import { provide, ViewModelContainer } from "../../shared/viewmodel/ViewModelContainer.ts";
@@ -108,6 +112,11 @@ export function createAppContainer(
       TripViewModel,
       (section): TripViewModel =>
         new TripViewModel(stores.trip, stores.tripSelection, stores.connectivity.state, section),
+    ),
+    provide(
+      TripRoadViewModel,
+      (): TripRoadViewModel =>
+        new TripRoadViewModel(stores.trip, stores.tripSelection, stores.tripRoadSettings, router),
     ),
     provide(
       TripSectionViewModel,

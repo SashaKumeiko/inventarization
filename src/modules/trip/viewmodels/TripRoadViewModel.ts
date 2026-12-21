@@ -1,0 +1,332 @@
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { Column, SortDirection } from "../../../shared/consts/tableSort.ts";
+import { uk } from "../../../shared/i18n/uk.ts";
+import type { ListSearchActions } from "../../../shared/types/listSearch.ts";
+import type { RouterNavigation } from "../../../shared/types/router.ts";
+import { byName, compareText } from "../../../shared/utils/compareItems.ts";
+import { formatQuantity } from "../../../shared/utils/quantity.ts";
+import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
+import { ViewModel } from "../../../shared/viewmodel/ViewModel.ts";
+import { TRIP_ENTRY_QUANTITY_MAX } from "../consts/limits.ts";
+import { TRIP_SECTION_PATHS } from "../consts/paths.ts";
+import { TRIP_ITEM_SECTIONS, TRIP_ROAD_SECTION, TRIP_SECTION_LABELS } from "../consts/sections.ts";
+import type { TripEntry } from "../entities/tripEntry.ts";
+import type { TripItem } from "../entities/tripItem.ts";
+import type { TripList } from "../entities/tripList.ts";
+import type { TripRoadSettingsStore } from "../stores/TripListSettingsStore.ts";
+import type { TripSelectionStore } from "../stores/TripSelectionStore.ts";
+import type { TripStore } from "../stores/TripStore.ts";
+import type { TripRoadSortColumn, TripSortSettings } from "../types/listSettings.ts";
+import type { TripClearView, TripRoadRow, TripRoadView } from "../types/tripRoadView.ts";
+import type { TripMenuAction } from "../types/tripScreenView.ts";
+import type { TripRemoveView } from "../types/tripSectionView.ts";
+import { categoryLabel } from "../utils/categoryLabel.ts";
+import { tripEntryId } from "../utils/entryId.ts";
+import { nextSort } from "../utils/nextSort.ts";
+import { parseTripQuantity } from "../utils/quantity.ts";
+import { findSelectedList } from "../utils/selectedList.ts";
+
+type Store = Pick<
+  TripStore,
+  "state" | "setEntryStatus" | "setEntryQuantity" | "removeEntry" | "clearPacked"
+>;
+
+/**
+ * Відкрите питання розділу: «Точно не беремо?» для позиції `itemId` чи «Очистити відмітки?», і
+ * чи store відхилив останню дію.
+ */
+interface Dialog {
+  kind: "remove" | "clear" | null;
+  itemId: string | null;
+  /** Список, у якому спитали: дія змінює лише його, поки він вибраний. */
+  listId: string | null;
+  refused: boolean;
+}
+
+const CLOSED: Dialog = { kind: null, itemId: null, listId: null, refused: false };
+
+const ENABLED: TripMenuAction = { enabled: true, hint: null };
+
+/** Перший розділ з позиціями на нижній панелі: туди веде порожній список. */
+const FIRST_ITEM_SECTION_PATH = TRIP_SECTION_PATHS[TRIP_ITEM_SECTIONS[0]];
+
+/**
+ * Розділ «В дорогу» (TRIP-04): усі позиції вибраного списку — чекбокс «у валізі», назва, плашка
+ * категорії, кількість «скільки взяти» й іконка розділу; типово «Взяти» зверху
+ * (REQ-TRIP-07, 08); сортування заголовками — як у розділах з позиціями, своє збережене.
+ * «Прибрати зі списку» і «Очистити» (REQ-TRIP-09) — лише після підтвердження; питання пам'ятає
+ * свій список. В архівному списку все лише для перегляду (REQ-TRIP-13). Плашку «Усе зібрано» й
+ * архівування показує шапка (`TripViewModel`): там уже є перевірка заповненого архіву.
+ */
+export class TripRoadViewModel extends ViewModel<TripRoadView> {
+  private readonly store: Store;
+  private readonly selection: Pick<TripSelectionStore, "state">;
+  private readonly settings: Pick<TripRoadSettingsStore, "state" | "update">;
+  private readonly router: RouterNavigation;
+  private readonly listSearch: ListSearch;
+  private readonly dialog: StoreApi<Dialog>;
+  /** Відписка від stores, поки відкрите питання: питання, що зникло, закривається. */
+  #unwatchDialog: (() => void) | null = null;
+  /** Дії пошуку для компонента. */
+  readonly search: ListSearchActions;
+
+  constructor(
+    store: Store,
+    selection: Pick<TripSelectionStore, "state">,
+    settings: Pick<TripRoadSettingsStore, "state" | "update">,
+    router: RouterNavigation,
+  ) {
+    const search = new ListSearch((): readonly TripRoadRow[] => this.getSnapshot().rows);
+    const dialog = createStore<Dialog>()((): Dialog => CLOSED);
+    super([store.state, selection.state, settings.state, search.state, dialog]);
+    this.store = store;
+    this.selection = selection;
+    this.settings = settings;
+    this.router = router;
+    this.listSearch = search;
+    this.search = search.actions;
+    this.dialog = dialog;
+  }
+
+  protected createView(): TripRoadView {
+    const { entries, items } = this.store.state.getState();
+    const selected = this.selectedList();
+    const own = selected ? this.entriesOf(selected.id) : [];
+    const sort = this.settings.state.getState();
+    const rows = own
+      .flatMap((entry): TripRoadRow[] => {
+        const item = items.find(({ id }): boolean => id === entry.itemId);
+        return item ? [row(entry, item)] : [];
+      })
+      .toSorted(comparator(sort));
+    const content = selected ? (rows.length > 0 ? "table" : "empty") : null;
+    const readOnly = selected === undefined || selected.archivedAt !== null;
+    const t = uk.trip;
+    return {
+      texts: {
+        title: TRIP_SECTION_LABELS[TRIP_ROAD_SECTION],
+        nameLabel: uk.itemTable.nameLabel,
+        categoryLabel: uk.itemTable.categoryLabel,
+        packedLabel: t.packedLabel,
+        quantityColumn: t.quantityColumn,
+        quantityLabel: t.quantityLabel,
+        sectionLabel: t.sectionLabel,
+        removeLabel: t.removeLabel,
+        empty: readOnly ? t.roadEmptyArchived : t.roadEmpty,
+        addItems: t.addItems,
+        clear: t.clear,
+        clearTitle: t.clearTitle,
+        removeTitle: t.removeTitle,
+        remove: t.remove,
+        cancel: t.cancel,
+      },
+      rows,
+      content,
+      search: content === "table" ? this.listSearch.view(rows) : null,
+      sortBy: sort.sortBy,
+      sortDirection: sort.sortDirection,
+      readOnly,
+      clear: this.clearAction(readOnly, rows),
+      refused: this.dialog.getState().refused ? t.refused : null,
+      remove: this.removeView(items, entries, selected),
+      confirmClear: this.clearView(selected),
+    };
+  }
+
+  /** Дотик до чекбокса: «Взяти» ↔ «У валізі» у вибраному активному списку (REQ-TRIP-07). */
+  readonly togglePacked = (itemId: string, packed: boolean): void => {
+    const list = this.selectedList();
+    if (!list || list.archivedAt !== null) return;
+    this.close(!this.store.setEntryStatus(list.id, itemId, packed ? "packed" : "toTake"));
+  };
+
+  /**
+   * Нова кількість у списку рядка `listId` (REQ-TRIP-08): ціле від 1 до межі store. Пише, лише
+   * поки цей список вибраний і активний: чернетка, що пережила видалення, архівування чи зміну
+   * вибору, не потрапить в інший список. Повертає текст помилки або `null`; та сама кількість
+   * нічого не пише.
+   */
+  readonly saveQuantity = (listId: string, itemId: string, text: string): string | null => {
+    const quantity = parseTripQuantity(text);
+    if (quantity === null) return uk.trip.quantityInvalid(formatQuantity(TRIP_ENTRY_QUANTITY_MAX));
+    const list = this.selectedList();
+    if (list?.id !== listId || list.archivedAt !== null) return uk.trip.refused;
+    const entry = this.entriesOf(listId).find((own): boolean => own.itemId === itemId);
+    if (entry?.quantity === quantity) return null;
+    if (!this.store.setEntryQuantity(listId, itemId, quantity)) return uk.trip.refused;
+    this.close(false);
+    return null;
+  };
+
+  /** «Прибрати зі списку»: спершу «Точно не беремо?». */
+  readonly requestRemove = (itemId: string): void => {
+    const list = this.selectedList();
+    if (!list || list.archivedAt !== null) return;
+    this.openDialog({ kind: "remove", itemId, listId: list.id, refused: false });
+  };
+
+  /** Прибирає позицію лише зі списку, у якому питали, і лише поки він вибраний. */
+  readonly confirmRemove = (): void => {
+    const { kind, itemId, listId } = this.dialog.getState();
+    if (kind === "remove" && itemId !== null && listId !== null && this.isSelected(listId)) {
+      this.close(!this.store.removeEntry(listId, itemId));
+    } else {
+      this.closeDialog();
+    }
+  };
+
+  /** «Очистити»: спершу питання (REQ-TRIP-09). */
+  readonly requestClear = (): void => {
+    const list = this.selectedList();
+    if (!list || list.archivedAt !== null) return;
+    this.openDialog({ kind: "clear", itemId: null, listId: list.id, refused: false });
+  };
+
+  /** Знімає відмітки «у валізі» одним batch лише в списку, у якому питали. */
+  readonly confirmClear = (): void => {
+    const { kind, listId } = this.dialog.getState();
+    if (kind === "clear" && listId !== null && this.isSelected(listId)) {
+      this.close(!this.store.clearPacked(listId));
+    } else {
+      this.closeDialog();
+    }
+  };
+
+  readonly closeDialog = (): void => this.close(false);
+
+  /** Дотик до заголовка: новий стовпець — за зростанням, той самий — змінює напрям. */
+  readonly sortBy = (column: TripRoadSortColumn): void => {
+    this.settings.update(nextSort(this.settings.state.getState(), column));
+  };
+
+  /** Порожній список: до першого розділу з позиціями, де їх відмічають «Беремо». */
+  readonly addItems = (): void => {
+    void this.router.navigate(FIRST_ITEM_SECTION_PATH);
+  };
+
+  /**
+   * Відкриває питання й стежить за stores, поки воно відкрите: питання, якого вже не показати
+   * (позицію прибрали, список видалили чи заархівували, вибір змінився), закривається — як у
+   * `TripSectionViewModel`.
+   */
+  private openDialog(dialog: Dialog): void {
+    this.#unwatchDialog?.();
+    this.dialog.setState(dialog);
+    const closeIfGone = (): void => {
+      const { entries, items } = this.store.state.getState();
+      const selected = this.selectedList();
+      if (!this.removeView(items, entries, selected) && !this.clearView(selected)) {
+        this.closeDialog();
+      }
+    };
+    const unsubscribes = [
+      this.store.state.subscribe(closeIfGone),
+      this.selection.state.subscribe(closeIfGone),
+    ];
+    this.#unwatchDialog = (): void => {
+      for (const unsubscribe of unsubscribes) unsubscribe();
+    };
+  }
+
+  /** Закриває питання; `refused` — store щойно відхилив дію. */
+  private close(refused: boolean): void {
+    this.#unwatchDialog?.();
+    this.#unwatchDialog = null;
+    this.dialog.setState({ ...CLOSED, refused });
+  }
+
+  private selectedList(): TripList | undefined {
+    return findSelectedList(
+      this.store.state.getState().lists,
+      this.selection.state.getState().listId,
+    );
+  }
+
+  private isSelected(listId: string): boolean {
+    return this.selectedList()?.id === listId;
+  }
+
+  private entriesOf(listId: string): readonly TripEntry[] {
+    return this.store.state.getState().entries.filter((entry): boolean => entry.listId === listId);
+  }
+
+  private clearAction(readOnly: boolean, rows: readonly TripRoadRow[]): TripMenuAction {
+    if (readOnly) return { enabled: false, hint: uk.trip.archivedHint };
+    return rows.some(({ packed }): boolean => packed)
+      ? ENABLED
+      : { enabled: false, hint: uk.trip.clearNothingHint };
+  }
+
+  /** Питання зникає, якщо позицію прибрали, список заархівували чи вибрано інший. */
+  private removeView(
+    items: readonly TripItem[],
+    entries: readonly TripEntry[],
+    selected: TripList | undefined,
+  ): TripRemoveView | null {
+    const { kind, itemId, listId } = this.dialog.getState();
+    if (kind !== "remove" || !selected || selected.id !== listId || selected.archivedAt !== null) {
+      return null;
+    }
+    const item = items.find(({ id }): boolean => id === itemId);
+    const inList = entries.some(
+      (entry): boolean => entry.listId === selected.id && entry.itemId === itemId,
+    );
+    if (!item || !inList) return null;
+    return { itemId: item.id, question: uk.trip.removeQuestion(item.name, selected.name) };
+  }
+
+  /** Питання зникає, якщо список заархівували, видалили чи вибрано інший. */
+  private clearView(selected: TripList | undefined): TripClearView | null {
+    const { kind, listId } = this.dialog.getState();
+    if (kind !== "clear" || !selected || selected.id !== listId || selected.archivedAt !== null) {
+      return null;
+    }
+    return { question: uk.trip.clearQuestion(selected.name) };
+  }
+}
+
+function row(entry: TripEntry, item: TripItem): TripRoadRow {
+  const section = TRIP_ITEM_SECTIONS.find((known): boolean => known === item.module) ?? null;
+  return {
+    id: tripEntryId(entry.listId, item.id),
+    listId: entry.listId,
+    itemId: item.id,
+    name: item.name,
+    categoryLabel: categoryLabel(item.module, item.category),
+    // Кольори категорій належать модулям запасів і речей (ADR-036).
+    categoryTone: "neutral",
+    packed: entry.status === "packed",
+    packedLabel: uk.trip.togglePacked(item.name),
+    quantity: entry.quantity,
+    quantityText: formatQuantity(entry.quantity),
+    section,
+    sectionLabel: section === null ? "" : TRIP_SECTION_LABELS[section],
+    removeLabel: uk.trip.removeFromList(item.name),
+  };
+}
+
+/** Позиція розділу на нижній панелі; невідомий розділ — у кінці. */
+function sectionOrder({ section }: TripRoadRow): number {
+  return section === null ? TRIP_ITEM_SECTIONS.length : TRIP_ITEM_SECTIONS.indexOf(section);
+}
+
+/**
+ * Як у розділах з позиціями: категорія — за підписом, розділ — у порядку нижньої панелі, статус —
+ * «Взяти» вище; за рівності — за назвою.
+ */
+function comparator({
+  sortBy,
+  sortDirection,
+}: TripSortSettings<TripRoadSortColumn>): (a: TripRoadRow, b: TripRoadRow) => number {
+  const selected = {
+    [Column.Name]: byName,
+    [Column.Category]: (a: TripRoadRow, b: TripRoadRow): number =>
+      compareText(a.categoryLabel, b.categoryLabel),
+    [Column.Status]: (a: TripRoadRow, b: TripRoadRow): number =>
+      Number(a.packed) - Number(b.packed),
+    [Column.Quantity]: (a: TripRoadRow, b: TripRoadRow): number => a.quantity - b.quantity,
+    [Column.Module]: (a: TripRoadRow, b: TripRoadRow): number => sectionOrder(a) - sectionOrder(b),
+  }[sortBy];
+  const sign = sortDirection === SortDirection.Descending ? -1 : 1;
+  return (a, b): number => sign * selected(a, b) || byName(a, b);
+}

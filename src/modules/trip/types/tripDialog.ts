@@ -6,5 +6,6 @@ export interface TripDialogState {
   kind: TripDialogKind | null;
   /** Список меню; у «Новому списку» — `null`. */
   listId: string | null;
+  /** Store відхилив останню дію; без відкритої панелі (`kind: null`) — дію з плашки. */
   refused: boolean;
 }

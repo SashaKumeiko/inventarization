@@ -39,7 +39,10 @@
   composes: alert from "../../../shared/inventory/components/InventoryListScreen.module.css";
 }
 
-/* «Список в архіві · Розархівувати»: колір не єдиний знак — є текст. */
+/*
+ * «Список в архіві · Розархівувати» і «Усе зібрано · Архівувати список»: колір не єдиний знак —
+ * є текст.
+ */
 .banner {
   display: flex;
   flex-wrap: wrap;
@@ -53,21 +56,4 @@
 
 .bannerText {
   font-weight: var(--font-weight-semibold);
-}
-
-/* «В дорогу»: заголовок розділу й заглушка до TRIP-04. */
-.road {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.sectionTitle {
-  composes: title from "../../../shared/ui/standaloneScreen.module.css";
-  font-size: 1.25rem;
-}
-
-.placeholder {
-  margin: 0;
-  color: var(--color-text-muted);
 }

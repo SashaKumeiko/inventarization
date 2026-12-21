@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { TripListSettingsStore } from "../TripListSettingsStore.ts";
+import { TripListSettingsStore, TripRoadSettingsStore } from "../TripListSettingsStore.ts";
 
 describe("TripListSettingsStore", (): void => {
   afterEach((): void => {
@@ -34,5 +34,20 @@ describe("TripListSettingsStore", (): void => {
       sortBy: "name",
       sortDirection: "ascending",
     });
+  });
+
+  it("«В дорогу» — своє сортування: типово за статусом, зі стовпцями кількості й розділу", (): void => {
+    expect(new TripRoadSettingsStore().state.getState()).toEqual({
+      sortBy: "status",
+      sortDirection: "ascending",
+    });
+
+    new TripRoadSettingsStore().update({ sortBy: "quantity", sortDirection: "descending" });
+
+    expect(new TripRoadSettingsStore().state.getState()).toEqual({
+      sortBy: "quantity",
+      sortDirection: "descending",
+    });
+    expect(new TripListSettingsStore().state.getState().sortBy).toBe("name");
   });
 });
