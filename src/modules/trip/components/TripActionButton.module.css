@@ -1,0 +1,18 @@
+.action {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Над кнопкою: під нею в панелі — інші дії, а внизу екрана — край. */
+.tooltip {
+  composes: text from "../../../shared/ui/tooltip.module.css";
+  bottom: calc(100% + var(--space-1));
+  left: 0;
+}
+
+/* Підказка під шапкою (TripListHeader) — звичайний дрібний текст. */
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}

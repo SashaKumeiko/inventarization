@@ -9,6 +9,7 @@ import {
   OnboardingViewModel,
 } from "../../modules/household/composition.ts";
 import { ShoppingListViewModel } from "../../modules/shopping/composition.ts";
+import { TripViewModel } from "../../modules/trip/composition.ts";
 import type { RouterNavigation } from "../../shared/types/router.ts";
 import { provide, ViewModelContainer } from "../../shared/viewmodel/ViewModelContainer.ts";
 import { AccessGateViewModel } from "../access/composition.ts";
@@ -92,6 +93,11 @@ export function createAppContainer(
           stores.connectivity.state,
           section,
         ),
+    ),
+    provide(
+      TripViewModel,
+      (): TripViewModel =>
+        new TripViewModel(stores.trip, stores.tripSelection, stores.connectivity.state),
     ),
     provide(
       UpdatePromptViewModel,

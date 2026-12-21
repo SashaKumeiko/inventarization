@@ -19,7 +19,7 @@ export const CHEMICALS_PATH = "/chemicals";
 export const PHARMACY_PATH = "/pharmacy";
 export const GROCERIES_PATH = "/groceries";
 
-/** Заглушка сторінки «Валіза» модуля `trip` (NAV-02; наповнення — TRIP-01, TRIP-02). */
+/** Сторінка «Валіза» модуля `trip`: вибір і керування списками (TRIP-02). */
 export const TRIP_PATH = "/trip";
 
 /** Список покупок модуля `shopping`. */

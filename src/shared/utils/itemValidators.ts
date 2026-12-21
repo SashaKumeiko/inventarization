@@ -8,10 +8,17 @@ interface NameMessages {
   nameTooLong: string;
 }
 
-/** Помилка назви, уже без пробілів по краях: обов'язкова й не довша за межу; інакше `null`. */
-export function itemNameError(name: string, messages: NameMessages): string | null {
+/**
+ * Помилка назви, уже без пробілів по краях: обов'язкова й не довша за `maxLength` (за
+ * замовчуванням — межа назви позиції); інакше `null`.
+ */
+export function itemNameError(
+  name: string,
+  messages: NameMessages,
+  maxLength: number = ITEM_NAME_MAX_LENGTH,
+): string | null {
   if (!name) return messages.nameRequired;
-  if (Array.from(name).length > ITEM_NAME_MAX_LENGTH) return messages.nameTooLong;
+  if (Array.from(name).length > maxLength) return messages.nameTooLong;
   return null;
 }
 

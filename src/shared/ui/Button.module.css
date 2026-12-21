@@ -13,7 +13,9 @@
   cursor: pointer;
 }
 
-.button:disabled {
+/* aria-disabled — неактивна, але з фокусом і дотиком (пояснення тултіпом). */
+.button:disabled,
+.button[aria-disabled="true"] {
   cursor: default;
   opacity: 0.6;
 }
@@ -45,11 +47,11 @@
 }
 
 /* Стан дотику замість hover, якого немає на телефоні. */
-.primary:active:not(:disabled) {
+.primary:active:not(:disabled, [aria-disabled="true"]) {
   filter: brightness(0.9);
 }
 
-.secondary:active:not(:disabled),
-.danger:active:not(:disabled) {
+.secondary:active:not(:disabled, [aria-disabled="true"]),
+.danger:active:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-pressed);
 }

@@ -32,7 +32,7 @@ import {
   ShoppingMapper,
   ShoppingStore,
 } from "../../../modules/shopping/composition.ts";
-import { TripMapper, TripStore } from "../../../modules/trip/composition.ts";
+import { TripMapper, TripSelectionStore, TripStore } from "../../../modules/trip/composition.ts";
 import { InventoryColumnsStore } from "../../../shared/inventory/index.ts";
 import type { Public } from "../../../shared/types/public.ts";
 import { ConnectivityStore } from "../../connectivity/composition.ts";
@@ -223,6 +223,7 @@ export function createFakeAppStores(
       },
       new TripMapper(),
     ),
+    tripSelection: new TripSelectionStore(),
     connectivity: new ConnectivityStore({
       isOnline: (): boolean => true,
       subscribe: (onChange): (() => void) => {
