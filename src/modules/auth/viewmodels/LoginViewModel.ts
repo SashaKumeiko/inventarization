@@ -9,11 +9,16 @@ export interface LoginView {
   message: string;
   signInLabel: string;
   isSigningIn: boolean;
+  /** Чому застосунок вийшов сам (сесія завершилася) або `null`. */
+  notice: string | null;
   /** Текст помилки входу або `null`. */
   error: string | null;
 }
 
-/** Екран входу: кнопка «Увійти через Google», стан завантаження й помилка останньої спроби. */
+/**
+ * Екран входу: кнопка «Увійти через Google», стан завантаження, помилка останньої спроби й
+ * пояснення, якщо сесія завершилася (AUTH-06).
+ */
 export class LoginViewModel extends ViewModel<LoginView> {
   private readonly auth: AuthStore;
 
@@ -23,13 +28,14 @@ export class LoginViewModel extends ViewModel<LoginView> {
   }
 
   protected createView(): LoginView {
-    const { signingIn, signInError } = this.auth.state.getState();
+    const { signingIn, signInError, sessionEnded } = this.auth.state.getState();
     return {
       title: uk.app.title,
       documentTitle: uk.auth.loginDocumentTitle,
       message: uk.auth.loginMessage,
       signInLabel: uk.auth.signInWithGoogle,
       isSigningIn: signingIn,
+      notice: sessionEnded ? uk.auth.sessionEnded : null,
       error: this.errorText(signInError),
     };
   }

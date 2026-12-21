@@ -25,6 +25,11 @@ export interface AuthState {
   signingOut: boolean;
   /** Остання спроба виходу не вдалася. */
   signOutFailed: boolean;
+  /**
+   * Застосунок вийшов сам, бо сесія стала недійсною (AUTH-06); скидається новою спробою входу
+   * і новим входом.
+   */
+  sessionEnded: boolean;
 }
 
 const initialState: AuthState = {
@@ -34,6 +39,7 @@ const initialState: AuthState = {
   signInError: null,
   signingOut: false,
   signOutFailed: false,
+  sessionEnded: false,
 };
 
 /**
@@ -45,6 +51,8 @@ export class AuthStore {
   readonly state: Pick<StoreApi<AuthState>, "getState" | "subscribe"> = this.#store;
   /** Відписка від api, коли `start` уже підписався; рендер її не читає. */
   #unsubscribe: (() => void) | null = null;
+  /** Вихід почав сам застосунок (`signOut`): `null` від api тоді очікуваний; рендер не читає. */
+  #expectingSignOut = false;
   private readonly api: Public<AuthApi>;
   private readonly mapper: AuthMapper;
 
@@ -63,11 +71,25 @@ export class AuthStore {
       return;
     }
     this.#unsubscribe = this.api.subscribe((user): void => {
-      this.#store.setState(
-        user
-          ? { status: "signedIn", user: this.mapper.toEntity(user) }
-          : { status: "signedOut", user: null },
-      );
+      if (user) {
+        this.#expectingSignOut = false;
+        this.#store.setState({
+          status: "signedIn",
+          user: this.mapper.toEntity(user),
+          sessionEnded: false,
+        });
+        void this.verifySession();
+        return;
+      }
+      // Firebase вийшов сам (користувача вимкнено чи токен відкликано під час роботи), а не
+      // застосунок: сесія завершилася.
+      const unexpected = this.#store.getState().status === "signedIn" && !this.#expectingSignOut;
+      this.#expectingSignOut = false;
+      this.#store.setState((state): Partial<AuthState> => ({
+        status: "signedOut",
+        user: null,
+        sessionEnded: state.sessionEnded || unexpected,
+      }));
     });
     void this.api.completeRedirect().catch((error: unknown): void => {
       const signInError = this.mapper.toSignInError(error);
@@ -83,7 +105,7 @@ export class AuthStore {
     if (this.#store.getState().signingIn) {
       return;
     }
-    this.#store.setState({ signingIn: true, signInError: null });
+    this.#store.setState({ signingIn: true, signInError: null, sessionEnded: false });
     // Скасування входу — `null`, а не помилка.
     const signInError = await this.api.signInWithGoogle().then(
       (): null => null,
@@ -98,11 +120,43 @@ export class AuthStore {
    */
   readonly signOut = async (): Promise<boolean> => {
     this.#store.setState({ signingOut: true, signOutFailed: false });
-    const succeeded = await this.api.signOut().then(
-      (): boolean => true,
-      (): boolean => false,
-    );
+    const succeeded = await this.#signOutInApi();
     this.#store.setState({ signingOut: false, signOutFailed: !succeeded });
     return succeeded;
   };
+
+  /**
+   * Перевіряє, чи сесія ще дійсна (AUTH-06): після кожного входу (зокрема відновленого на старті)
+   * і, з кореня композиції, коли повертається мережа. Недійсна — стан `signedOut` з
+   * `sessionEnded` одразу (зв'язка в `app/` скидає модулі, як перед «Вийти»), потім вихід
+   * в api. Мережа чи інша помилка — не вихід: застосунок працює офлайн, як раніше. Не кидає.
+   */
+  readonly verifySession = async (): Promise<void> => {
+    const uid = this.#store.getState().user?.uid;
+    if (!uid) {
+      return;
+    }
+    const invalid = await this.api.verifySession().then(
+      (): boolean => false,
+      (error: unknown): boolean => this.mapper.isSessionInvalid(error),
+    );
+    // Відповідь для попереднього користувача нового не стосується.
+    if (!invalid || this.#store.getState().user?.uid !== uid) {
+      return;
+    }
+    this.#store.setState({ status: "signedOut", user: null, sessionEnded: true });
+    await this.#signOutInApi();
+  };
+
+  /** Вихід в api: `null`, що прийде через підписку, — очікуваний. Повертає, чи вдалося. */
+  #signOutInApi(): Promise<boolean> {
+    this.#expectingSignOut = true;
+    return this.api.signOut().then(
+      (): boolean => true,
+      (): boolean => {
+        this.#expectingSignOut = false;
+        return false;
+      },
+    );
+  }
 }

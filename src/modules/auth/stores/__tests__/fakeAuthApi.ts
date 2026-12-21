@@ -26,6 +26,7 @@ export function createTestAuthStore(): TestAuthStore {
     subscribe: vi.fn<AuthApi["subscribe"]>((): (() => void) => (): void => {}),
     signInWithGoogle: vi.fn<AuthApi["signInWithGoogle"]>(),
     completeRedirect: vi.fn<AuthApi["completeRedirect"]>((): Promise<void> => Promise.resolve()),
+    verifySession: vi.fn<AuthApi["verifySession"]>((): Promise<void> => Promise.resolve()),
     signOut: vi.fn<AuthApi["signOut"]>((): Promise<void> => Promise.resolve()),
   };
   return { store: new AuthStore(api, new AuthMapper()), api };

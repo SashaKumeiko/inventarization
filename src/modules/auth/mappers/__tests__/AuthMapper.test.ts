@@ -47,3 +47,12 @@ describe("AuthMapper.toSignInError", (): void => {
     expect(mapper.toSignInError(null)).toBe("unknown");
   });
 });
+
+describe("AuthMapper.isSessionInvalid", (): void => {
+  it("мережа, невідомий код, помилка без коду чи не-об'єкт — сесія не недійсна", (): void => {
+    expect(mapper.isSessionInvalid(firebaseError("auth/network-request-failed"))).toBe(false);
+    expect(mapper.isSessionInvalid(firebaseError("auth/internal-error"))).toBe(false);
+    expect(mapper.isSessionInvalid(new Error("auth/user-disabled"))).toBe(false);
+    expect(mapper.isSessionInvalid(null)).toBe(false);
+  });
+});

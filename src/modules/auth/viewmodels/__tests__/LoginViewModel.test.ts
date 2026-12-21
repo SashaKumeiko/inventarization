@@ -92,6 +92,25 @@ describe("LoginViewModel", (): void => {
     expect(vm.getSnapshot().error).toBe(uk.auth.signInErrors.storageUnavailable);
   });
 
+  it("до виходу через недійсну сесію пояснення немає", (): void => {
+    expect(vm.getSnapshot().notice).toBeNull();
+  });
+
+  it("сесія завершилася — пояснення на екрані входу, після нового входу його немає", async (): Promise<void> => {
+    api.verifySession.mockRejectedValueOnce(firebaseError("auth/invalid-refresh-token"));
+    store.start();
+    const onChange = api.subscribe.mock.calls[0]?.[0];
+    onChange?.({ uid: "u1", email: "olia@example.com", displayName: "Оля" });
+    await settle();
+    onChange?.(null);
+
+    expect(vm.getSnapshot().notice).toBe(uk.auth.sessionEnded);
+
+    onChange?.({ uid: "u1", email: "olia@example.com", displayName: "Оля" });
+
+    expect(vm.getSnapshot().notice).toBeNull();
+  });
+
   it("нова спроба прибирає помилку попередньої", async (): Promise<void> => {
     const finish = pendingSignIn();
     vm.signIn();

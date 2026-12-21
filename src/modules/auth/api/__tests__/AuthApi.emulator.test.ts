@@ -50,18 +50,28 @@ describe("AuthApi на емуляторі", (): void => {
     unsubscribe();
   });
 
-  it("вихід працює, коли акаунта вже немає й токен не оновлюється", async (): Promise<void> => {
+  it("акаунта вже немає: verifySession — auth/invalid-refresh-token, Firebase сам не виходить, а signOut працює", async (): Promise<void> => {
     const email = `${crypto.randomUUID()}@example.com`;
-    const { user } = await createUserWithEmailAndPassword(auth, email, "secret123");
+    await createUserWithEmailAndPassword(auth, email, "secret123");
     const accountsUrl = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/emulator/v1/projects/${process.env.GCLOUD_PROJECT}/accounts`;
     await fetch(accountsUrl, { method: "DELETE" });
 
-    await expect(user.getIdToken(true)).rejects.toMatchObject({
+    await expect(new AuthApi(auth).verifySession()).rejects.toMatchObject({
       code: "auth/invalid-refresh-token",
     });
     expect(auth.currentUser).not.toBeNull();
 
     await new AuthApi(auth).signOut();
     expect(auth.currentUser).toBeNull();
+  });
+
+  it("verifySession: дійсна сесія — без помилки; немає користувача — нічого не робить", async (): Promise<void> => {
+    const api = new AuthApi(auth);
+    await api.signOut();
+    await expect(api.verifySession()).resolves.toBeUndefined();
+
+    await createUserWithEmailAndPassword(auth, `${crypto.randomUUID()}@example.com`, "secret123");
+    await expect(api.verifySession()).resolves.toBeUndefined();
+    await api.signOut();
   });
 });

@@ -13,3 +13,8 @@
   margin: 0;
   color: var(--color-status-urgent-text);
 }
+
+.notice {
+  margin: 0;
+  font-weight: 600;
+}

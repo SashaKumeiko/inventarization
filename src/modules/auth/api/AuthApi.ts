@@ -60,6 +60,16 @@ export class AuthApi {
     await getRedirectResult(this.auth);
   }
 
+  /**
+   * Перевіряє сесію на сервері: примусово оновлює токен поточного користувача (AUTH-06).
+   * Відхиляється помилкою Firebase як є: недійсна сесія (`auth/invalid-refresh-token`,
+   * `auth/user-disabled`…) чи мережа (`auth/network-request-failed`). Без користувача нічого
+   * не робить.
+   */
+  async verifySession(): Promise<void> {
+    await this.auth.currentUser?.getIdToken(true);
+  }
+
   /** Вихід з акаунта; новий стан (`null`) приходить через `subscribe`. */
   signOut(): Promise<void> {
     return signOut(this.auth);

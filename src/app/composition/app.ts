@@ -33,6 +33,12 @@ export function createApp(firebase: FirebaseServices): AppComposition {
     start: (): void => {
       connectModules(stores.auth, stores.household, modules);
       stores.connectivity.start();
+      // Мережа повернулася: Firestore знову оновлюватиме токен, тож перевіряємо сесію (AUTH-06).
+      stores.connectivity.state.subscribe((state, previous): void => {
+        if (state.online && !previous.online) {
+          void stores.auth.verifySession();
+        }
+      });
       stores.auth.start();
     },
   };

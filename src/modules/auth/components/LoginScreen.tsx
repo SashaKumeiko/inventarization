@@ -13,6 +13,7 @@ export function LoginScreen(): React.JSX.Element {
       <title>{view.documentTitle}</title>
       <h1 className={screen.title}>{view.title}</h1>
       <p className={screen.message}>{view.message}</p>
+      {view.notice && <p className={styles.notice}>{view.notice}</p>}
       <Button className={styles.signIn} onClick={vm.signIn} loading={view.isSigningIn}>
         {view.signInLabel}
       </Button>

@@ -152,6 +152,7 @@ export function createFakeAppStores(
         },
         signInWithGoogle: (): Promise<void> => new Promise((): void => {}),
         completeRedirect: (): Promise<void> => Promise.resolve(),
+        verifySession: (): Promise<void> => Promise.resolve(),
         signOut:
           options.signOut ??
           (async (): Promise<void> => {

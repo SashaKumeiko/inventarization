@@ -18,6 +18,13 @@ function startStore(): (user: AuthUserDto | null) => void {
   return onChange;
 }
 
+/** Дає store завершити дії, що чекають на проміси api. */
+function settle(): Promise<void> {
+  return new Promise((resolve): void => {
+    setTimeout(resolve, 0);
+  });
+}
+
 beforeEach((): void => {
   ({ api, store } = createTestAuthStore());
 });
@@ -79,5 +86,135 @@ describe("AuthStore", (): void => {
     const retry = store.signOut();
     expect(store.state.getState().signOutFailed).toBe(false);
     await retry;
+  });
+});
+
+describe("AuthStore: недійсна сесія (AUTH-06)", (): void => {
+  it("перевіряє сесію після кожного входу, зокрема відновленого на старті", (): void => {
+    const onChange = startStore();
+
+    onChange(olia);
+
+    expect(api.verifySession).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    "auth/invalid-refresh-token",
+    "auth/user-token-expired",
+    "auth/user-disabled",
+    "auth/user-not-found",
+    "auth/invalid-user-token",
+  ])(
+    "%s — вихід з поясненням: спершу signedOut, потім signOut в api",
+    async (code): Promise<void> => {
+      api.verifySession.mockRejectedValue(firebaseError(code));
+      let statusWhenSigningOut: string | undefined;
+      api.signOut.mockImplementation(async (): Promise<void> => {
+        statusWhenSigningOut = store.state.getState().status;
+      });
+      const onChange = startStore();
+
+      onChange(olia);
+      await settle();
+      onChange(null);
+
+      expect(statusWhenSigningOut).toBe("signedOut");
+      expect(api.signOut).toHaveBeenCalledTimes(1);
+      expect(store.state.getState()).toMatchObject({
+        status: "signedOut",
+        user: null,
+        sessionEnded: true,
+      });
+    },
+  );
+
+  it.each(["auth/network-request-failed", "auth/timeout", "auth/internal-error"])(
+    "%s (офлайн чи збій) — не вихід",
+    async (code): Promise<void> => {
+      api.verifySession.mockRejectedValue(firebaseError(code));
+      const onChange = startStore();
+
+      onChange(olia);
+      await settle();
+
+      expect(api.signOut).not.toHaveBeenCalled();
+      expect(store.state.getState()).toMatchObject({
+        status: "signedIn",
+        user: olia,
+        sessionEnded: false,
+      });
+    },
+  );
+
+  it("verifySession без користувача нічого не перевіряє", async (): Promise<void> => {
+    startStore();
+
+    await store.verifySession();
+
+    expect(api.verifySession).not.toHaveBeenCalled();
+  });
+
+  it("відповідь перевірки для попереднього користувача не виводить нового", async (): Promise<void> => {
+    let reject!: (error: unknown) => void;
+    api.verifySession.mockReturnValueOnce(
+      new Promise<void>((_resolve, rejectPromise): void => {
+        reject = rejectPromise;
+      }),
+    );
+    const onChange = startStore();
+    onChange(olia);
+
+    await store.signOut();
+    onChange(null);
+    onChange({ uid: "u2", email: "petro@example.com", displayName: "Петро" });
+    reject(firebaseError("auth/invalid-refresh-token"));
+    await settle();
+
+    expect(api.signOut).toHaveBeenCalledTimes(1);
+    expect(store.state.getState()).toMatchObject({ status: "signedIn", sessionEnded: false });
+  });
+
+  it("Firebase вийшов сам (не через signOut) — сесія завершилася", (): void => {
+    const onChange = startStore();
+    onChange(olia);
+
+    onChange(null);
+
+    expect(store.state.getState()).toMatchObject({ status: "signedOut", sessionEnded: true });
+  });
+
+  it("вихід кнопкою «Вийти» — без пояснення", async (): Promise<void> => {
+    const onChange = startStore();
+    onChange(olia);
+
+    await store.signOut();
+    onChange(null);
+
+    expect(store.state.getState()).toMatchObject({ status: "signedOut", sessionEnded: false });
+  });
+
+  it("нова спроба входу прибирає пояснення", (): void => {
+    api.signInWithGoogle.mockReturnValue(new Promise((): void => {}));
+    const onChange = startStore();
+    onChange(olia);
+    onChange(null);
+    expect(store.state.getState().sessionEnded).toBe(true);
+
+    void store.signInWithGoogle();
+
+    expect(store.state.getState().sessionEnded).toBe(false);
+  });
+
+  it("новий вхід прибирає пояснення", async (): Promise<void> => {
+    api.verifySession.mockRejectedValueOnce(firebaseError("auth/invalid-refresh-token"));
+    const onChange = startStore();
+    onChange(olia);
+    await settle();
+    onChange(null);
+    expect(store.state.getState().sessionEnded).toBe(true);
+
+    onChange(olia);
+
+    expect(store.state.getState()).toMatchObject({ status: "signedIn", sessionEnded: false });
   });
 });
