@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { List } from "lucide-react";
 import { createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,10 +16,11 @@ import { createFakeAppStores, type FakeAppStores } from "../composition/__tests_
 import menuStyles from "../layout/components/SideMenu.module.css";
 import { LOGIN_PATH, SETTINGS_PATH, START_PATH, TRIP_PATH } from "../paths.ts";
 import promptStyles from "../pwa/components/UpdatePrompt.module.css";
-import type { AppModule } from "../registry/types.ts";
+import type { AppModule, NavEntry } from "../registry/types.ts";
 
 // Оболонку перевіряємо на тестових модулях: екран входу без нижньої панелі, екрани учасника
-// сторінки «Запаси» з пунктом на панелі, екран сторінки «Валіза» й екран, що падає. `calls` записує скидання модулів і вихід.
+// сторінки «Запаси» з пунктом на панелі, сторінка «Речі» з шістьма розділами (дві групи панелі),
+// екран сторінки «Валіза» й екран, що падає. `calls` записує скидання модулів і вихід.
 const calls: string[] = [];
 const modules: AppModule[] = [
   {
@@ -50,7 +51,7 @@ const modules: AppModule[] = [
         Component: (): string => "Стартовий екран",
       },
     ],
-    nav: { path: "/items", label: "Позиції", icon: List, order: 10 },
+    nav: [{ page: "stocks", path: "/items", label: "Позиції", icon: List, order: 10 }],
     settingsSection: (): string => "Секція коду",
     reset: (): void => {
       calls.push("reset items");
@@ -68,6 +69,24 @@ const modules: AppModule[] = [
         },
       },
     ],
+  },
+  {
+    id: "things",
+    routes: [
+      {
+        path: "/things/:section",
+        access: "member",
+        page: "belongings",
+        Component: (): string => "Екран розділу речей",
+      },
+    ],
+    nav: [1, 2, 3, 4, 5, 6].map((index): NavEntry => ({
+      page: "belongings",
+      path: `/things/${index}`,
+      label: `Розділ речей ${index}`,
+      icon: List,
+      order: index,
+    })),
   },
   {
     id: "trip",
@@ -131,6 +150,43 @@ describe("оболонка застосунку", (): void => {
     screen.getByRole("navigation", { name: uk.nav.ariaLabel });
     expect(screen.getByRole("link", { name: "Позиції" }).getAttribute("aria-current")).toBe("page");
     expect(screen.queryByRole("link", { name: uk.menu.settings })).toBeNull();
+  });
+
+  it("«Речі»: меню підсвічує сторінку, нижня панель — лише її розділи групою з активним", (): void => {
+    renderAt("/things/5");
+
+    screen.getByText("Екран розділу речей");
+    const bottomNav = screen.getByRole("navigation", { name: uk.nav.ariaLabel });
+    expect(
+      within(bottomNav)
+        .getAllByRole("link")
+        .map((link): string | null => link.textContent),
+    ).toEqual(["Розділ речей 5", "Розділ речей 6"]);
+    expect(
+      within(bottomNav).getByRole("link", { name: "Розділ речей 5" }).getAttribute("aria-current"),
+    ).toBe("page");
+    within(bottomNav).getByRole("button", { name: uk.nav.previous });
+    expect(within(bottomNav).queryByRole("link", { name: "Позиції" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: uk.menu.open }));
+    expect(
+      screen.getByRole("link", { name: uk.menu.belongings }).getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      screen.getByRole("link", { name: uk.menu.stocks }).getAttribute("aria-current"),
+    ).toBeNull();
+  });
+
+  it("з другої групи «Речей» на «Запаси» — панель «Запасів» без стрілок", (): void => {
+    const router = renderAt("/things/6");
+    fireEvent.click(screen.getByRole("button", { name: uk.menu.open }));
+
+    fireEvent.click(screen.getByRole("link", { name: uk.menu.stocks }));
+
+    expect(router.state.location.pathname).toBe(START_PATH);
+    const bottomNav = screen.getByRole("navigation", { name: uk.nav.ariaLabel });
+    within(bottomNav).getByRole("link", { name: "Позиції" });
+    expect(within(bottomNav).queryByRole("button")).toBeNull();
   });
 
   it("бургер відкриває меню й стає хрестиком; «Запаси» активні на будь-якому екрані запасів", (): void => {
@@ -378,12 +434,15 @@ describe("оболонка застосунку", (): void => {
     expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
   });
 
-  it("на екрані з нижньою панеллю підказка стоїть над нею", (): void => {
-    fake.announceUpdate();
-    renderAt("/items");
+  it.each(["/items", "/things/1"])(
+    "%s — на екрані з нижньою панеллю підказка стоїть над нею",
+    (path): void => {
+      fake.announceUpdate();
+      renderAt(path);
 
-    expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(true);
-  });
+      expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(true);
+    },
+  );
 
   it.each([TRIP_PATH, SETTINGS_PATH])(
     "%s — з шапкою, але без нижньої панелі й відступу підказки",

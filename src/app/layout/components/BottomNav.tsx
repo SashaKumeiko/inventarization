@@ -4,14 +4,13 @@ import {
   useHorizontalSwipe,
   type SwipeDirection,
 } from "../../../shared/hooks/useHorizontalSwipe.ts";
-import type { NavGroup } from "../types/nav.ts";
-import type { AppLayoutView } from "../viewmodels/AppLayoutViewModel.ts";
+import type { NavGroup, PageNav } from "../types/nav.ts";
 import { BottomNavArrow } from "./BottomNavArrow.tsx";
 import { BottomNavItem } from "./BottomNavItem.tsx";
 import styles from "./BottomNav.module.css";
 
 interface BottomNavProps {
-  nav: AppLayoutView["nav"];
+  nav: PageNav;
   /** Група з активним розділом (`AppLayoutViewModel.activeNavGroup`); `null` — не гортати. */
   activeGroup: number | null;
   /** Ключ поточної адреси: після переходу панель знову показує групу активного розділу. */

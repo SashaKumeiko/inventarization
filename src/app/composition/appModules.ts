@@ -1,9 +1,27 @@
-import { HeartPulse, Apple } from "lucide-react";
+import {
+  Apple,
+  Backpack,
+  Bath,
+  FileText,
+  HeartPulse,
+  type LucideIcon,
+  Shirt,
+  ShoppingCart,
+  Smartphone,
+  SprayCan,
+  ToyBrick,
+} from "lucide-react";
 import { PharmacyListScreen } from "../../modules/pharmacy/index.ts";
 import { GroceriesListScreen } from "../../modules/groceries/index.ts";
 import { PHARMACY_PATH, GROCERIES_PATH } from "../paths.ts";
-import { ShoppingCart, SprayCan } from "lucide-react";
 import { LoginScreen } from "../../modules/auth/index.ts";
+import {
+  BELONGING_SECTION_PATHS,
+  BELONGING_SECTIONS,
+  BELONGINGS_ROUTE,
+  type BelongingSection,
+  BelongingsSectionScreen,
+} from "../../modules/belongings/index.ts";
 import { ChemicalsListScreen } from "../../modules/chemicals/index.ts";
 import {
   InviteSection,
@@ -16,8 +34,18 @@ import { ShoppingListScreen } from "../../modules/shopping/index.ts";
 import { TripScreen } from "../../modules/trip/index.ts";
 import { uk } from "../../shared/i18n/uk.ts";
 import { CHEMICALS_PATH, LOGIN_PATH, SHOPPING_PATH, TRIP_PATH } from "../paths.ts";
-import type { AppModule } from "../registry/types.ts";
+import type { AppModule, NavEntry } from "../registry/types.ts";
 import type { AppStores } from "./appStores.ts";
+
+/** Іконки розділів сторінки «Речі» на нижній панелі. */
+const BELONGING_ICONS: Record<BelongingSection, LucideIcon> = {
+  clothes: Shirt,
+  hygiene: Bath,
+  electronics: Smartphone,
+  documents: FileText,
+  toys: ToyBrick,
+  otherBelongings: Backpack,
+};
 
 /**
  * Реєстр модулів застосунку (ADR-015, ADR-018). Маршрути беруться з `index.ts`; `start` і
@@ -44,7 +72,15 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       routes: [
         { path: SHOPPING_PATH, access: "member", page: "stocks", Component: ShoppingListScreen },
       ],
-      nav: { path: SHOPPING_PATH, label: uk.nav.shopping, icon: ShoppingCart, order: 10 },
+      nav: [
+        {
+          page: "stocks",
+          path: SHOPPING_PATH,
+          label: uk.nav.shopping,
+          icon: ShoppingCart,
+          order: 10,
+        },
+      ],
       start: stores.shopping.start,
       reset: stores.shopping.reset,
     },
@@ -53,7 +89,15 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       routes: [
         { path: PHARMACY_PATH, access: "member", page: "stocks", Component: PharmacyListScreen },
       ],
-      nav: { path: PHARMACY_PATH, label: uk.nav.pharmacy, icon: HeartPulse, order: 40 },
+      nav: [
+        {
+          page: "stocks",
+          path: PHARMACY_PATH,
+          label: uk.nav.pharmacy,
+          icon: HeartPulse,
+          order: 40,
+        },
+      ],
       start: stores.pharmacy.start,
       reset: stores.pharmacy.reset,
     },
@@ -67,7 +111,9 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           Component: GroceriesListScreen,
         },
       ],
-      nav: { path: GROCERIES_PATH, label: uk.nav.groceries, icon: Apple, order: 20 },
+      nav: [
+        { page: "stocks", path: GROCERIES_PATH, label: uk.nav.groceries, icon: Apple, order: 20 },
+      ],
       start: stores.groceries.start,
       reset: stores.groceries.reset,
     },
@@ -81,14 +127,36 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           Component: ChemicalsListScreen,
         },
       ],
-      nav: { path: CHEMICALS_PATH, label: uk.nav.chemicals, icon: SprayCan, order: 30 },
+      nav: [
+        {
+          page: "stocks",
+          path: CHEMICALS_PATH,
+          label: uk.nav.chemicals,
+          icon: SprayCan,
+          order: 30,
+        },
+      ],
       start: stores.chemicals.start,
       reset: stores.chemicals.reset,
     },
-    // Речі: поки лише дані; сторінка й розділи — BEL-02.
+    // Речі: один екран на всі розділи, розділ — параметр адреси; панель — у порядку Q-25.
     {
       id: "belongings",
-      routes: [],
+      routes: [
+        {
+          path: BELONGINGS_ROUTE,
+          access: "member",
+          page: "belongings",
+          Component: BelongingsSectionScreen,
+        },
+      ],
+      nav: BELONGING_SECTIONS.map((section, order): NavEntry => ({
+        page: "belongings",
+        path: BELONGING_SECTION_PATHS[section],
+        label: uk.belongings.sections[section],
+        icon: BELONGING_ICONS[section],
+        order,
+      })),
       start: stores.belongings.start,
       reset: stores.belongings.reset,
     },

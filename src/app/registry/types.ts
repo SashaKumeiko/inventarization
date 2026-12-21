@@ -14,8 +14,8 @@ export type AccessLevel = "public" | "signedIn" | "member";
 export type ModulePageId = (typeof MODULE_PAGE_IDS)[number];
 
 /**
- * Сторінка меню екранів учасника (ADR-030): сторінки модулів — «Запаси» (з нижньою панеллю) і
- * «Валіза» — та «Налаштування», що належать оболонці.
+ * Сторінка меню екранів учасника (ADR-030): сторінки модулів — «Запаси», «Речі» (обидві з нижньою
+ * панеллю) і «Валіза» — та «Налаштування», що належать оболонці.
  */
 export type PageId = ModulePageId | "settings";
 
@@ -28,9 +28,13 @@ export type ModuleRoute = {
   Component: ComponentType;
 } & ({ access: Exclude<AccessLevel, "member"> } | { access: "member"; page: ModulePageId });
 
-/** Розділ — пункт нижньої навігації сторінки «Запаси». */
+/**
+ * Розділ — пункт нижньої панелі сторінки `page` (ADR-033). Панель є лише на сторінках, у яких є
+ * розділи, і показує розділи лише поточної сторінки.
+ */
 export interface NavEntry {
-  /** Адреса маршруту рівня `member` сторінки `stocks`. */
+  page: ModulePageId;
+  /** Адреса маршруту рівня `member` тієї самої сторінки `page`. */
   path: string;
   /** Підпис з `shared/i18n/uk.ts`. */
   label: string;
@@ -64,7 +68,8 @@ export interface ModuleContext {
 export interface AppModule {
   id: string;
   routes: ModuleRoute[];
-  nav?: NavEntry;
+  /** Розділи модуля на нижніх панелях сторінок; модуль може мати кілька розділів. */
+  nav?: readonly NavEntry[];
   /** Секція екрана «Налаштування» з власним заголовком; секції йдуть у порядку реєстрації. */
   settingsSection?: ComponentType;
   /**

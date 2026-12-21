@@ -9,7 +9,8 @@ import { AppLayoutViewModel } from "../viewmodels/AppLayoutViewModel.ts";
 
 /**
  * Макет екранів учасника домогосподарства: шапка з бургером і бічне меню сторінок, вміст
- * поточного екрана і нижня навігація — лише на сторінці «Запаси» (ADR-030). Відкрите меню — стан
+ * поточного екрана і нижня панель з розділами поточної сторінки, якщо вони в неї є (ADR-033). Панель
+ * перемонтовується з новою сторінкою, тож показана група не переходить на чужу панель. Відкрите меню — стан
  * інтерфейсу компонента; будь-яка зміна адреси закриває його, зокрема без пункту меню (кнопка
  * «Назад» Android, жест назад). Поки меню відкрите, вміст і нижня панель під ним недоступні
  * (`inert`). Область `aria-live` існує завжди, щоб читач екрана оголосив офлайн, коли зникне
@@ -28,7 +29,8 @@ export function AppLayout(): React.JSX.Element {
   }
   const burgerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
-  const hasBottomNav = vm.hasBottomNav(matches);
+  const activePage = vm.activePage(matches);
+  const nav = activePage === null ? undefined : view.nav[activePage];
 
   const closeMenu = (): void => {
     setMenuOpen(false);
@@ -65,19 +67,20 @@ export function AppLayout(): React.JSX.Element {
         open={menuOpen}
         ariaLabel={view.menu.ariaLabel}
         items={view.menu.items}
-        activePage={vm.activePage(matches)}
+        activePage={activePage}
         onClose={closeMenu}
       />
       <main
-        className={hasBottomNav ? `${styles.main} ${styles.aboveBottomNav}` : styles.main}
+        className={nav ? `${styles.main} ${styles.aboveBottomNav}` : styles.main}
         inert={menuOpen}
       >
         <Outlet />
       </main>
-      {hasBottomNav && (
+      {activePage !== null && nav && (
         <BottomNav
-          nav={view.nav}
-          activeGroup={vm.activeNavGroup(location.pathname)}
+          key={activePage}
+          nav={nav}
+          activeGroup={vm.activeNavGroup(activePage, location.pathname)}
           locationKey={location.key}
           inert={menuOpen}
         />

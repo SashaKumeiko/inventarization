@@ -1,10 +1,10 @@
 import { List } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import { buildNavItems } from "../navigation.ts";
-import type { NavEntry } from "../types.ts";
+import { buildNavItems, pageSections } from "../navigation.ts";
+import type { ModulePageId, NavEntry } from "../types.ts";
 
-function entry(path: string, order: number): NavEntry {
-  return { path, label: path, icon: List, order };
+function entry(path: string, order: number, page: ModulePageId = "stocks"): NavEntry {
+  return { page, path, label: path, icon: List, order };
 }
 
 describe("buildNavItems", (): void => {
@@ -22,5 +22,21 @@ describe("buildNavItems", (): void => {
     ]);
 
     expect(items.map((item): string => item.path)).toEqual(["/pinned", "/a", "/b"]);
+  });
+});
+
+describe("pageSections", (): void => {
+  it("групує розділи модулів за сторінками; сторінки без розділів немає", (): void => {
+    const sections = pageSections([
+      { id: "a", routes: [], nav: [entry("/s2", 20), entry("/b1", 1, "belongings")] },
+      { id: "b", routes: [] },
+      { id: "c", routes: [], nav: [entry("/s1", 10), entry("/b0", 0, "belongings")] },
+    ]);
+
+    const paths = (page: ModulePageId): string[] | undefined =>
+      sections.get(page)?.map((section): string => section.path);
+    expect(paths("stocks")).toEqual(["/s1", "/s2"]);
+    expect(paths("belongings")).toEqual(["/b0", "/b1"]);
+    expect(sections.has("trip")).toBe(false);
   });
 });

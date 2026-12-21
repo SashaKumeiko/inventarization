@@ -1,6 +1,6 @@
 # Модуль: Речі (`belongings`)
 
-**Статус модуля:** 🔄 в роботі (BEL-01 — модель і правила; сторінки ще немає)
+**Статус модуля:** 🔄 в роботі (BEL-01 — модель і правила; BEL-02 — сторінка з розділами, без додавання й редагування)
 **Вимоги:** REQ-BEL-01…06, REQ-DATA-02, REQ-DATA-05, REQ-DATA-09
 **Тікети:** BEL-01 … BEL-04 ([TICKETS.md](../TICKETS.md), виконані — [TICKETS-DONE.md](../TICKETS-DONE.md))
 
@@ -22,19 +22,30 @@
 
 `BelongingsApi extends ItemsApi<NewBelongingDto, BelongingChangesDto>` — один запит `module in BELONGING_SECTIONS` на всі розділи; додавання, зміна лише змінених полів — назви й категорії (`updateItem`, ADR-009), видалення й очікування записів — у базовому `ItemsApi`.
 
-`BelongingsStore` — речі всіх розділів, завантаження й помилки; розділ — фільтр майбутнього viewmodel (BEL-02). Підписку відкриває `start` з реєстру модулів (запис `belongings` у `appModules.ts`, поки без маршрутів), закриває `reset`. Поведінка завантаження — як в `InventoryStore`: порожній кеш — `awaitingServer`, 10 с без сервера — `loadFailed`, після першої відмови підписки — повтор після `waitForPendingWrites`. Додавання повертає, чи підтвердив сервер, і після відмови зберігає назву (`rejectedName`); зміна й видалення не чекають сервера, відмова — `editFailed`.
+`BelongingsStore` — речі всіх розділів, завантаження й помилки; розділ — фільтр viewmodel екрана. Підписку відкриває `start` з реєстру модулів (запис `belongings` у `appModules.ts`), закриває `reset`. Поведінка завантаження — як в `InventoryStore`: порожній кеш — `awaitingServer`, 10 с без сервера — `loadFailed`, після першої відмови підписки — повтор після `waitForPendingWrites`. Додавання повертає, чи підтвердив сервер, і після відмови зберігає назву (`rejectedName`); зміна й видалення не чекають сервера, відмова — `editFailed`.
+
+## Сторінка «Речі» (BEL-02)
+
+- Сторінка `belongings` у реєстрі (ADR-030) і пункт меню між «Запасами» й «Валізою»; пункт веде на перший розділ. Нижня панель — шість розділів у порядку Q-25, двома групами зі стрілками (ADR-031); розділи модуль дає записом `nav` зі сторінкою `belongings` (ADR-033), іконки розділів — в `appModules.ts`.
+- Один маршрут `BELONGINGS_ROUTE` (`/belongings/:section?`) і один екран `BelongingsSectionScreen` на всі розділи: компонент бере розділ з адреси й передає в `useViewModel`, тож новий розділ — новий екземпляр viewmodel і порожній пошук. Адреси розділів — `BELONGING_SECTION_PATHS`, побудовані з `BELONGING_SECTIONS`; перший розділ — `BELONGINGS_START_PATH`: на нього ведуть пункт меню і адреса без розділу чи з невідомим.
+- `BelongingsSectionViewModel` фільтрує речі спільного store за розділом, сортує й рахує стан екрана (завантаження, офлайн без кешу, помилка з повтором, порожній розділ) так само, як списки запасів. Пошук за назвою — спільна частина `ListSearch` (REQ-UX-09).
+- Сортування — заголовками «Назва» і «Категорія» (як REQ-CHEM-07): новий стовпець — за зростанням, повторний дотик міняє напрям; категорії — у порядку розділу (Q-23), за рівності — за назвою. Типово — за назвою. Вибір один на всі розділи й зберігається на телефоні (`BelongingsListSettingsStore`, `persist`); невідоме збережене значення замінюється типовим. Кнопки «Сортувати» немає: рядки не змінюються на місці, тож порядок завжди актуальний.
+- Таблиця — власна `BelongingsTable` (назва й плашка категорії) зі спільними `SortableHeader`, `ItemName`, `Badge` і стилями `ItemTable` через `composes`: `ItemTable` вимагає статус, пріоритет і кількість у рядку. Підписи розділів і категорій — `uk.belongings.sections`, `uk.categories.belongings`; кольори плашок — `BELONGING_CATEGORY_TONES`.
+- Порожній розділ лише пояснює, що речей ще немає: кнопка додавання з'явиться з формою (BEL-03).
 
 ## Особливі випадки і обмеження
 
 - Видалення речі зі списків валізи (REQ-BEL-06) — TRIP-05.
-- Підписів розділів і категорій у `uk.ts` ще немає — з'являться разом з екранами (BEL-02).
+- Додавання, картка й видалення речі — BEL-03; поле «Чиє» — BEL-04.
 
 ## Тести
 
 - `schemas/__tests__/belonging.test.ts`, `mappers/__tests__/BelongingMapper.test.ts`, `stores/__tests__/BelongingsStore.test.ts` (`npm run test`).
+- `viewmodels/__tests__/BelongingsSectionViewModel.test.ts` (фільтр розділу, сортування, пошук, стани), `components/__tests__/BelongingsSectionScreen.test.tsx` (сортування заголовком, порожній розділ, невідомий розділ); сторінка й панель — `app/layout/viewmodels/__tests__/AppLayoutViewModel.test.ts`, `app/__tests__/routes.test.tsx`, `app/composition/__tests__/appModules.test.ts` (`npm run test`).
 - Речі не потрапляють у покупки: `shopping/mappers/__tests__/ShoppingMapper.test.ts`, `shopping/stores/__tests__/ShoppingStore.test.ts` (`npm run test`).
 - `api/__tests__/BelongingsApi.emulator.test.ts`, `tests/rules/belongings.test.ts` (`npm run test:rules`).
 
 ## Історія змін
 
 - BEL-01 — модель, правила, api, маппер і store.
+- BEL-02 — сторінка «Речі»: пункт меню, нижня панель з шістьма розділами, таблиця розділу з сортуванням і пошуком.

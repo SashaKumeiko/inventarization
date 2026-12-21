@@ -1,6 +1,7 @@
 import { PharmacyListViewModel } from "../../modules/pharmacy/composition.ts";
 import { GroceriesListViewModel } from "../../modules/groceries/composition.ts";
 import { LoginViewModel } from "../../modules/auth/composition.ts";
+import { BelongingsSectionViewModel } from "../../modules/belongings/composition.ts";
 import { ChemicalsListViewModel } from "../../modules/chemicals/composition.ts";
 import {
   InviteSectionViewModel,
@@ -21,7 +22,7 @@ import type { AppStores } from "./appStores.ts";
 
 /**
  * Контейнер viewmodels (ADR-028): для кожного класу — фабрика з уже створеними stores, роутером
- * і реєстром модулів; параметри екрана (`access`) фабрика отримує від `useViewModel`. Новий
+ * і реєстром модулів; параметри екрана (`access`, `section`) фабрика отримує від `useViewModel`. Новий
  * екран — рядок тут.
  */
 export function createAppContainer(
@@ -83,6 +84,16 @@ export function createAppContainer(
         ),
     ),
     provide(
+      BelongingsSectionViewModel,
+      (section): BelongingsSectionViewModel =>
+        new BelongingsSectionViewModel(
+          stores.belongings,
+          stores.belongingsListSettings,
+          stores.connectivity.state,
+          section,
+        ),
+    ),
+    provide(
       UpdatePromptViewModel,
       (): UpdatePromptViewModel => new UpdatePromptViewModel(stores.update),
     ),
@@ -92,7 +103,7 @@ export function createAppContainer(
         new AccessGateViewModel(stores.auth, stores.household, stores.connectivity, access),
     ),
     provide(ErrorScreenViewModel, (): ErrorScreenViewModel => new ErrorScreenViewModel(router)),
-    provide(RootLayoutViewModel, (): RootLayoutViewModel => new RootLayoutViewModel()),
+    provide(RootLayoutViewModel, (): RootLayoutViewModel => new RootLayoutViewModel(modules)),
     provide(
       AppLayoutViewModel,
       (): AppLayoutViewModel =>

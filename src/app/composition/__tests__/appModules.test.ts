@@ -1,14 +1,19 @@
+import { matchPath } from "react-router";
 import { describe, expect, it } from "vitest";
+import { BELONGINGS_START_PATH } from "../../../modules/belongings/index.ts";
+import { MENU_ITEMS } from "../../layout/consts/menu.ts";
 import { LOGIN_PATH, SETTINGS_PATH, TRIP_PATH } from "../../paths.ts";
+import { pageSections } from "../../registry/navigation.ts";
 import { createAppModules } from "../appModules.ts";
 import { createFakeAppStores } from "./fakeAppStores.ts";
-import type { ModuleRoute } from "../../registry/types.ts";
+import type { ModuleRoute, NavEntry } from "../../registry/types.ts";
 
 // Помилки реєстру ловить цей тест, а не перевірки під час роботи застосунку (ADR-018).
 describe("реєстр застосунку", (): void => {
   const appModules = createAppModules(createFakeAppStores().stores);
   const routes = appModules.flatMap((module): ModuleRoute[] => module.routes);
   const paths = routes.map((route): string => route.path);
+  const sections = appModules.flatMap((module): readonly NavEntry[] => module.nav ?? []);
 
   it("адреси модулів унікальні й не займають / та адрес оболонки", (): void => {
     expect(new Set(paths).size).toBe(paths.length);
@@ -20,21 +25,46 @@ describe("реєстр застосунку", (): void => {
     expect(routes).toContainEqual(expect.objectContaining({ path: LOGIN_PATH, access: "public" }));
   });
 
-  it("кожен розділ веде на екран учасника сторінки «Запаси»", (): void => {
-    const stocksPaths = routes
-      .filter((route): boolean => route.access === "member" && route.page === "stocks")
-      .map((route): string => route.path);
-    const navPaths = appModules.flatMap((module): string[] =>
-      module.nav ? [module.nav.path] : [],
+  it("кожен розділ веде на екран учасника своєї сторінки", (): void => {
+    // Адреса розділу може підходити під маршрут з параметром (`/belongings/:section?`).
+    const withoutScreen = sections.filter(
+      (section): boolean =>
+        !routes.some(
+          (route): boolean =>
+            route.access === "member" &&
+            route.page === section.page &&
+            matchPath(route.path, section.path) !== null,
+        ),
     );
 
-    expect(stocksPaths).toEqual(expect.arrayContaining(navPaths));
+    expect(withoutScreen).toEqual([]);
   });
 
-  it("закріплений розділ на нижній панелі — не більше одного (ADR-031)", (): void => {
-    const pinned = appModules.filter((module): boolean => module.nav?.pinned === true);
+  it("адреси розділів унікальні", (): void => {
+    const navPaths = sections.map((section): string => section.path);
 
-    expect(pinned.length).toBeLessThanOrEqual(1);
+    expect(new Set(navPaths).size).toBe(navPaths.length);
+  });
+
+  it("закріплений розділ на нижній панелі сторінки — не більше одного (ADR-031)", (): void => {
+    for (const page of pageSections(appModules).values()) {
+      expect(page.filter((section): boolean => section.pinned === true).length).toBeLessThanOrEqual(
+        1,
+      );
+    }
+  });
+
+  it("нижня панель — на «Запасах» і «Речах», на «Валізі» поки немає", (): void => {
+    expect([...pageSections(appModules).keys()]).toEqual(["stocks", "belongings"]);
+  });
+
+  it("пункт меню «Речі» веде на перший розділ сторінки belongings", (): void => {
+    const belongings = MENU_ITEMS.find((item): boolean => item.page === "belongings");
+
+    expect(belongings?.path).toBe(BELONGINGS_START_PATH);
+    expect(sections.find((section): boolean => section.path === belongings?.path)?.page).toBe(
+      "belongings",
+    );
   });
 
   it("пункт меню «Валіза» веде на екран учасника сторінки trip", (): void => {

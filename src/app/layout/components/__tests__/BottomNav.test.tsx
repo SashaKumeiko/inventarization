@@ -3,17 +3,24 @@ import { List } from "lucide-react";
 import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
-import type { NavItem } from "../../types/nav.ts";
-import type { AppLayoutView } from "../../viewmodels/AppLayoutViewModel.ts";
+import type { NavItem, PageNav } from "../../types/nav.ts";
 import { BottomNav } from "../BottomNav.tsx";
 
 function item(index: number): NavItem {
   const label = `Розділ ${index}`;
-  return { path: `/s${index}`, label, icon: List, order: index, count: null, ariaLabel: label };
+  return {
+    page: "belongings",
+    path: `/s${index}`,
+    label,
+    icon: List,
+    order: index,
+    count: null,
+    ariaLabel: label,
+  };
 }
 
 // Знімок, як його дає `AppLayoutViewModel` для шести розділів: групи по 4 і 2.
-const nav: AppLayoutView["nav"] = {
+const nav: PageNav = {
   ariaLabel: uk.nav.ariaLabel,
   previousLabel: uk.nav.previous,
   nextLabel: uk.nav.next,
@@ -26,7 +33,7 @@ const nav: AppLayoutView["nav"] = {
 };
 
 // Знімок для чотирьох розділів: одна група, гортати нічого.
-const singleGroupNav: AppLayoutView["nav"] = {
+const singleGroupNav: PageNav = {
   ...nav,
   groups: [{ items: [1, 2, 3, 4].map(item), hasPrevious: false, hasNext: false }],
   paged: false,
@@ -34,7 +41,7 @@ const singleGroupNav: AppLayoutView["nav"] = {
 
 function renderNav(
   activeGroup = 0,
-  shownNav: AppLayoutView["nav"] = nav,
+  shownNav: PageNav = nav,
 ): ReturnType<typeof createMemoryRouter> {
   const router = createMemoryRouter(
     [

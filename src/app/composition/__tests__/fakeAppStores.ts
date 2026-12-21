@@ -9,7 +9,11 @@ import {
   GroceriesListSettingsStore,
 } from "../../../modules/groceries/composition.ts";
 import { type AuthApi, AuthMapper, AuthStore } from "../../../modules/auth/composition.ts";
-import { BelongingMapper, BelongingsStore } from "../../../modules/belongings/composition.ts";
+import {
+  BelongingMapper,
+  BelongingsListSettingsStore,
+  BelongingsStore,
+} from "../../../modules/belongings/composition.ts";
 import {
   ChemicalMapper,
   ChemicalsStore,
@@ -198,6 +202,7 @@ export function createFakeAppStores(
       },
       new BelongingMapper(),
     ),
+    belongingsListSettings: new BelongingsListSettingsStore(),
     connectivity: new ConnectivityStore({
       isOnline: (): boolean => true,
       subscribe: (onChange): (() => void) => {

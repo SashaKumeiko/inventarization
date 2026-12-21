@@ -1,7 +1,10 @@
 import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import type { FieldValue } from "firebase/firestore";
 import { beforeEach, describe, it } from "vitest";
-import { BELONGING_CATEGORIES, BELONGING_SECTIONS } from "../../src/modules/belongings/index.ts";
+// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
+import { BELONGING_CATEGORIES } from "../../src/modules/belongings/consts/categories.ts";
+// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
+import { BELONGING_SECTIONS } from "../../src/modules/belongings/consts/sections.ts";
 import { ITEM_NAME_MAX_LENGTH } from "../../src/shared/consts/item.ts";
 import { db, household, past, seed, setupTestEnv, stamp } from "./helpers.ts";
 

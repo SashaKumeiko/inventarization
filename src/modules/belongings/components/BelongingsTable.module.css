@@ -1,0 +1,8 @@
+/* Ті самі рядки, заголовки й підсвітка збігів пошуку, що й у таблиці позицій. */
+.table {
+  composes: table from "../../../shared/ui/ItemTable.module.css";
+}
+
+.badgeCell {
+  composes: badgeCell from "../../../shared/ui/ItemTable.module.css";
+}

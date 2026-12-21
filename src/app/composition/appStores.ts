@@ -14,6 +14,7 @@ import { AuthApi, AuthMapper, AuthStore } from "../../modules/auth/composition.t
 import {
   BelongingMapper,
   BelongingsApi,
+  BelongingsListSettingsStore,
   BelongingsStore,
 } from "../../modules/belongings/composition.ts";
 import {
@@ -56,6 +57,7 @@ export interface AppStores {
   inventoryColumns: InventoryColumnsStore;
   shopping: ShoppingStore;
   belongings: BelongingsStore;
+  belongingsListSettings: BelongingsListSettingsStore;
   shoppingListSettings: ShoppingListSettingsStore;
   connectivity: ConnectivityStore;
   update: UpdateStore;
@@ -88,6 +90,7 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
     shopping: new ShoppingStore(new ShoppingApi(firebase.db), new ShoppingMapper()),
     shoppingListSettings: new ShoppingListSettingsStore(),
     belongings: new BelongingsStore(new BelongingsApi(firebase.db), new BelongingMapper()),
+    belongingsListSettings: new BelongingsListSettingsStore(),
     connectivity: new ConnectivityStore(new ConnectivityApi()),
     update: new UpdateStore(new ServiceWorkerApi()),
   };

@@ -12,12 +12,15 @@ function createVm(count: number, pinned = false): AppLayoutViewModel {
   const modules = Array.from({ length: count }, (_, index): AppModule => ({
     id: `s${index + 1}`,
     routes: [],
-    nav: {
-      path: `/s${index + 1}`,
-      label: `Розділ ${index + 1}`,
-      icon: List,
-      ...(pinned && index === 0 ? { order: 1000, pinned: true } : { order: index }),
-    },
+    nav: [
+      {
+        page: "belongings",
+        path: `/s${index + 1}`,
+        label: `Розділ ${index + 1}`,
+        icon: List,
+        ...(pinned && index === 0 ? { order: 1000, pinned: true } : { order: index }),
+      },
+    ],
   }));
   const { stores } = createFakeAppStores();
   return new AppLayoutViewModel(stores.connectivity, modules, stores.shopping.state);
@@ -31,7 +34,11 @@ interface NavShape {
 }
 
 function navShape(vm: AppLayoutViewModel): NavShape {
-  const { pinned, groups, paged } = vm.getSnapshot().nav;
+  const nav = vm.getSnapshot().nav.belongings;
+  if (nav === undefined) {
+    throw new Error("Панелі сторінки немає");
+  }
+  const { pinned, groups, paged } = nav;
   return {
     pinned: pinned?.path ?? null,
     groups: groups.map((group): string[] => group.items.map((item): string => item.path)),
@@ -112,7 +119,7 @@ describe("AppLayoutViewModel: групи нижньої панелі", (): void 
     { pathname: "/s1x", group: null },
     { pathname: "/elsewhere", group: null },
   ])("без закріпленого: адреса $pathname — група $group", ({ pathname, group }): void => {
-    expect(createVm(10).activeNavGroup(pathname)).toBe(group);
+    expect(createVm(10).activeNavGroup("belongings", pathname)).toBe(group);
   });
 
   it.each([
@@ -123,6 +130,6 @@ describe("AppLayoutViewModel: групи нижньої панелі", (): void 
     { pathname: "/s5", group: 1 },
     { pathname: "/s10/item-1", group: 2 },
   ])("із закріпленим: адреса $pathname — група $group", ({ pathname, group }): void => {
-    expect(createVm(10, true).activeNavGroup(pathname)).toBe(group);
+    expect(createVm(10, true).activeNavGroup("belongings", pathname)).toBe(group);
   });
 });
