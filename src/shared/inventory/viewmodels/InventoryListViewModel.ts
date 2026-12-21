@@ -11,9 +11,6 @@ import { ITEM_NAME_MAX_LENGTH, NEW_ITEM_QUANTITY } from "../../../shared/consts/
 import { PRIORITIES, PRIORITY_NECESSARY } from "../../consts/priority.ts";
 import { nextPriority } from "../../utils/nextPriority.ts";
 import { byName, byPriority, byStatus } from "../../utils/compareItems.ts";
-import { ADD_SERVER_TIMEOUT_MS } from "../../consts/timeouts.ts";
-import { INITIAL_ADD_FEEDBACK } from "../consts/addFeedback.ts";
-import type { AddFeedback } from "../types/addFeedback.ts";
 import type { ColumnsSource, FrozenOrder, SettingsSource } from "../types/listInternals.ts";
 import { STATUSES } from "../../../shared/consts/status.ts";
 import type { Status } from "../../../shared/types/status.ts";
@@ -22,6 +19,7 @@ import type { SortColumn } from "../../../shared/types/tableSort.ts";
 import { nextStatus } from "../../../shared/utils/nextStatus.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
+import { AddFeedback } from "../../../shared/viewmodel/AddFeedback.ts";
 import type { ListSearchActions } from "../../../shared/types/listSearch.ts";
 import type { InventoryStore } from "../stores/InventoryStore.ts";
 import type {
@@ -50,7 +48,7 @@ export class InventoryListViewModel<
   private readonly config: InventoryListConfig<Category>;
   private readonly frozenOrder: StoreApi<FrozenOrder>;
   private readonly selection: StoreApi<{ id: string | null; original: ItemEditorValues | null }>;
-  private readonly addFeedback: StoreApi<AddFeedback>;
+  private readonly addFeedback: AddFeedback;
   /** Пошук за назвою в шапці: прокручує до збігу серед рядків у порядку таблиці. */
   private readonly listSearch: ListSearch;
   /** Дії пошуку для компонента. */
@@ -73,7 +71,7 @@ export class InventoryListViewModel<
         original: null,
       }),
     );
-    const addFeedback = createStore<AddFeedback>()((): AddFeedback => INITIAL_ADD_FEEDBACK);
+    const addFeedback = new AddFeedback();
     const search = new ListSearch(
       (): InventoryListView<Category>["rows"] => this.getSnapshot().rows,
     );
@@ -84,7 +82,7 @@ export class InventoryListViewModel<
       connectivity,
       frozenOrder,
       selection,
-      addFeedback,
+      addFeedback.state,
       search.state,
     ]);
     this.listSearch = search;
@@ -116,7 +114,7 @@ export class InventoryListViewModel<
     const { online } = this.connectivity.getState();
     const failed = loadFailed && online;
     const offline = !online && (awaitingServer || loadFailed);
-    const addFeedback = this.addFeedback.getState();
+    const addFeedback = this.addFeedback.view(this.config.texts);
     const selected = items.find((item): boolean => item.id === this.selection.getState().id);
     const rows = ordered.map((item): InventoryListView<Category>["rows"][number] => this.row(item));
     const content = this.content(items.length > 0, failed, offline, loading);
@@ -139,8 +137,8 @@ export class InventoryListViewModel<
       content,
       search: content === "table" ? this.listSearch.view(rows) : null,
       loadError: failed ? this.config.texts.loadFailed : null,
-      adding: addFeedback.status === "adding",
-      addSuccess: this.addSuccess(addFeedback),
+      adding: addFeedback.adding,
+      addSuccess: addFeedback.success,
       addError: rejectedName === null ? null : this.config.texts.addFailed(rejectedName),
       statusError: rejectedItem ? this.config.texts.statusFailed(rejectedItem.name) : null,
       settings,
@@ -203,14 +201,6 @@ export class InventoryListViewModel<
     return loading ? "loading" : "empty";
   }
 
-  private addSuccess({ addedName, status }: AddFeedback): string | null {
-    if (addedName === null) return null;
-    const { texts } = this.config;
-    if (status === "offline") return texts.addQueued(addedName);
-    if (status === "syncing") return texts.addSyncing(addedName);
-    return texts.addSucceeded(addedName);
-  }
-
   private canSort(items: readonly Item[], compare: (a: Item, b: Item) => number): boolean {
     return items.some((item, index): boolean => {
       const previous = items[index - 1];
@@ -227,61 +217,15 @@ export class InventoryListViewModel<
     if (typeof item === "string") {
       return item;
     }
-    const trimmed = item.name;
-    const requestId = this.addFeedback.getState().requestId + 1;
-    const saved = this.store.add(item);
-    if (!this.connectivity.getState().online) {
-      this.addFeedback.setState({
-        status: "offline",
-        addedName: trimmed,
-        requestId,
-      });
-      return null;
-    }
-    this.addFeedback.setState({
-      status: "adding",
-      addedName: null,
-      requestId,
-    });
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const outcome = await Promise.race<"saved" | "failed" | "syncing">([
-      saved.then((ok): "saved" | "failed" => (ok ? "saved" : "failed")),
-      new Promise<"syncing">((resolve): void => {
-        timer = setTimeout((): void => resolve("syncing"), ADD_SERVER_TIMEOUT_MS);
-      }),
-    ]);
-    clearTimeout(timer);
-    if (this.addFeedback.getState().requestId === requestId) {
-      this.addFeedback.setState({
-        status: outcome === "failed" ? "idle" : outcome,
-        addedName: outcome === "failed" ? null : trimmed,
-        requestId,
-      });
-    }
-    if (outcome === "syncing") {
-      void saved.then((ok): void => {
-        if (this.addFeedback.getState().requestId === requestId) {
-          this.addFeedback.setState({
-            status: ok ? "saved" : "idle",
-            addedName: ok ? trimmed : null,
-            requestId,
-          });
-        }
-      });
-    }
-    return outcome === "failed" ? this.config.texts.addFailed(trimmed) : null;
+    const saved = await this.addFeedback.track(
+      item.name,
+      this.store.add(item),
+      this.connectivity.getState().online,
+    );
+    return saved ? null : this.config.texts.addFailed(item.name);
   };
 
-  readonly clearAddFeedback = (): void => {
-    const { status, addedName, requestId } = this.addFeedback.getState();
-    if (status !== "idle" || addedName !== null) {
-      this.addFeedback.setState({
-        status: "idle",
-        addedName: null,
-        requestId: requestId + 1,
-      });
-    }
-  };
+  readonly clearAddFeedback = (): void => this.addFeedback.clear();
 
   readonly toggleStatus = (id: string): void => {
     const item = this.store.state.getState().items.find((known): boolean => known.id === id);

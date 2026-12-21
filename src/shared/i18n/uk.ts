@@ -272,9 +272,25 @@ export const uk = {
     documentTitle: (section: string): string => `${section} · Речі · Домашні запаси`,
     loading: "Завантажуємо речі…",
     loadFailed: "Не вдалося завантажити речі.",
-    offlineMessage: "Немає мережі. Збережені речі з'являться, коли вона повернеться.",
+    offlineMessage:
+      "Немає мережі. Збережені речі з'являться, коли вона повернеться. Нові можна додавати вже зараз.",
     retry: "Спробувати ще",
     emptyMessage: (section: string): string => `У розділі «${section}» ще немає речей.`,
+    /** Додавання, картка й видалення речі (BEL-03). */
+    namePlaceholder: "Нова річ",
+    add: "Додати",
+    addOpen: "Додати річ",
+    addFirst: "Додати першу річ",
+    nameRequired: "Введіть назву.",
+    nameTooLong: "Назва має містити не більше 80 символів.",
+    addSucceeded: (name: string): string => `Додано «${name}».`,
+    addSyncing: (name: string): string => `«${name}» збережено — синхронізується…`,
+    addQueued: (name: string): string =>
+      `«${name}» додано офлайн — збережеться, коли з'явиться мережа.`,
+    addFailed: (name: string): string => `Не вдалося зберегти «${name}». Додайте ще раз.`,
+    editorTitle: "Картка речі",
+    deleteQuestion: (name: string): string => `Видалити «${name}» назавжди?`,
+    editFailed: "Не вдалося зберегти зміни або видалити річ. Спробуйте ще раз.",
   },
   trip: {
     title: "Валіза",

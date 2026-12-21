@@ -1,11 +1,10 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { BELONGING_CATEGORIES } from "../consts/categories.ts";
 import type { NewBelongingDto } from "../dto/belonging.ts";
 import type { Belonging } from "../entities/belonging.ts";
 import { BelongingSchema } from "../schemas/belonging.ts";
 import type { NewBelonging } from "../types/belonging.ts";
-import type { BelongingCategory, BelongingSection } from "../types/sections.ts";
+import { findSectionCategory } from "../utils/sectionCategories.ts";
 
 const decodeBelonging = Schema.decodeUnknownResult(BelongingSchema);
 
@@ -22,7 +21,7 @@ export class BelongingMapper {
       return null;
     }
     const { module, category } = result.success;
-    return { id, ...result.success, category: this.sectionCategory(module, category) };
+    return { id, ...result.success, category: findSectionCategory(module, category) ?? "other" };
   }
 
   /** Документ нової речі: лише поля речі, `updatedAt` ставить api (`serverTimestamp()`). */
@@ -33,10 +32,5 @@ export class BelongingMapper {
       category: item.category,
       updatedBy: item.updatedBy,
     };
-  }
-
-  private sectionCategory(section: BelongingSection, category: string): BelongingCategory {
-    const categories: readonly BelongingCategory[] = BELONGING_CATEGORIES[section];
-    return categories.find((known): boolean => known === category) ?? "other";
   }
 }

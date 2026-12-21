@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { uk } from "../../i18n/uk.ts";
-import { validateItemFields, validateItemInput } from "../itemValidators.ts";
+import { itemNameError, validateItemFields, validateItemInput } from "../itemValidators.ts";
 
 const input = {
   name: " Мило ",
@@ -36,5 +36,13 @@ describe("validateItemInput", (): void => {
     expect(
       validateItemFields({ ...input, name: "а".repeat(81), quantity: "-1" }, uk.chemicals),
     ).toBe(uk.chemicals.nameTooLong);
+  });
+});
+
+describe("itemNameError", (): void => {
+  it("вимагає назву не довшу за 80 символів", (): void => {
+    expect(itemNameError("", uk.chemicals)).toBe(uk.chemicals.nameRequired);
+    expect(itemNameError("а".repeat(81), uk.chemicals)).toBe(uk.chemicals.nameTooLong);
+    expect(itemNameError("а".repeat(80), uk.chemicals)).toBeNull();
   });
 });

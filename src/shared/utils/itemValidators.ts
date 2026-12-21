@@ -8,6 +8,13 @@ interface NameMessages {
   nameTooLong: string;
 }
 
+/** Помилка назви, уже без пробілів по краях: обов'язкова й не довша за межу; інакше `null`. */
+export function itemNameError(name: string, messages: NameMessages): string | null {
+  if (!name) return messages.nameRequired;
+  if (Array.from(name).length > ITEM_NAME_MAX_LENGTH) return messages.nameTooLong;
+  return null;
+}
+
 /**
  * Спільні правила картки й форми додавання: назва (обов'язкова, не довша за межу), потім кількість.
  * Повертає текст помилки або підготовлені значення.
@@ -17,8 +24,8 @@ export function validateItemFields<Category extends string>(
   messages: NameMessages,
 ): ItemEditorValues<Category> | string {
   const name = values.name.trim();
-  if (!name) return messages.nameRequired;
-  if (Array.from(name).length > ITEM_NAME_MAX_LENGTH) return messages.nameTooLong;
+  const nameError = itemNameError(name, messages);
+  if (nameError !== null) return nameError;
   const quantity = parseQuantity(values.quantity);
   if (quantity === undefined) return uk.itemEditor.quantityInvalid;
   return { ...values, name, quantity };

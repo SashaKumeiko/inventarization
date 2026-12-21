@@ -1,0 +1,23 @@
+/* Форма додавання й картка речі: поля одне під одним, як у формах запасів. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.form p {
+  margin: 0;
+}
+
+/* Нижній рядок картки: «Зберегти» на всю ширину, поруч кошик. */
+.actions {
+  composes: actions from "../../../shared/ui/ItemEditorSheet.module.css";
+}
+
+.save {
+  composes: save from "../../../shared/ui/ItemEditorSheet.module.css";
+}
+
+.delete {
+  composes: delete from "../../../shared/ui/ItemEditorSheet.module.css";
+}

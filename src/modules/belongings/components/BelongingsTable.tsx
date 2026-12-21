@@ -19,6 +19,8 @@ interface BelongingsTableProps {
   /** Збіги пошуку (REQ-UX-09): рядки підсвічено, поточний — сильніше. */
   search: Pick<ListSearchView, "matchIds" | "currentId"> | null;
   onSort: (column: BelongingsSortColumn) => void;
+  /** Дотик до назви відкриває картку речі. */
+  onOpenItem: (id: string) => void;
 }
 
 /**
@@ -35,6 +37,7 @@ export function BelongingsTable({
   rows,
   search,
   onSort,
+  onOpenItem,
 }: BelongingsTableProps): React.JSX.Element {
   return (
     <table className={styles.table} aria-label={label}>
@@ -67,7 +70,7 @@ export function BelongingsTable({
             aria-current={row.id === search?.currentId ? "true" : undefined}
           >
             <th scope="row">
-              <ItemName name={row.name} />
+              <ItemName name={row.name} onOpen={(): void => onOpenItem(row.id)} />
             </th>
             <td className={styles.badgeCell}>
               <Badge tone={row.categoryTone}>{row.categoryLabel}</Badge>
