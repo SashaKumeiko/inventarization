@@ -1,9 +1,9 @@
 import { List } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { buildNavItems, pageSections } from "../navigation.ts";
-import type { ModulePageId, NavEntry } from "../types.ts";
+import type { PageId, NavEntry } from "../types.ts";
 
-function entry(path: string, order: number, page: ModulePageId = "stocks"): NavEntry {
+function entry(path: string, order: number, page: PageId = "stocks"): NavEntry {
   return { page, path, label: path, icon: List, order };
 }
 
@@ -33,7 +33,7 @@ describe("pageSections", (): void => {
       { id: "c", routes: [], nav: [entry("/s1", 10), entry("/b0", 0, "belongings")] },
     ]);
 
-    const paths = (page: ModulePageId): string[] | undefined =>
+    const paths = (page: PageId): string[] | undefined =>
       sections.get(page)?.map((section): string => section.path);
     expect(paths("stocks")).toEqual(["/s1", "/s2"]);
     expect(paths("belongings")).toEqual(["/b0", "/b1"]);

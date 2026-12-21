@@ -3,13 +3,14 @@ import styles from "./Button.module.css";
 import { Spinner } from "./Spinner.tsx";
 
 interface ButtonProps extends ComponentProps<"button"> {
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "danger";
   /** Дія триває: кнопка заблокована, замість підпису — спінер. */
   loading?: boolean;
 }
 
 /**
- * Кнопка із зоною дотику не менше 44×44 px. `primary` — основна дія, `secondary` — додаткова.
+ * Кнопка із зоною дотику не менше 44×44 px. `primary` — основна дія, `secondary` — додаткова,
+ * `danger` — другорядна руйнівна (червоний підпис і рамка без заливки).
  * Під час `loading` прозорий підпис лишається: він тримає ширину й назву для читача екрана.
  * `type` за замовчуванням `button`, щоб кнопка всередині форми випадково її не відправляла.
  */

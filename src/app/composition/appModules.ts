@@ -4,12 +4,14 @@ import {
   Bath,
   FileText,
   HeartPulse,
+  House,
   type LucideIcon,
   Shirt,
   ShoppingCart,
   Smartphone,
   SprayCan,
   ToyBrick,
+  UserRound,
 } from "lucide-react";
 import { PharmacyListScreen } from "../../modules/pharmacy/index.ts";
 import { GroceriesListScreen } from "../../modules/groceries/index.ts";
@@ -24,7 +26,7 @@ import {
 } from "../../modules/belongings/index.ts";
 import { ChemicalsListScreen } from "../../modules/chemicals/index.ts";
 import {
-  InviteSection,
+  HouseholdSettingsScreen,
   JOIN_PATH,
   JoinScreen,
   ONBOARDING_PATH,
@@ -33,7 +35,15 @@ import {
 import { ShoppingListScreen } from "../../modules/shopping/index.ts";
 import { TripScreen } from "../../modules/trip/index.ts";
 import { uk } from "../../shared/i18n/uk.ts";
-import { CHEMICALS_PATH, LOGIN_PATH, SHOPPING_PATH, TRIP_PATH } from "../paths.ts";
+import {
+  CHEMICALS_PATH,
+  LOGIN_PATH,
+  SETTINGS_ACCOUNT_PATH,
+  SETTINGS_HOUSEHOLD_PATH,
+  SHOPPING_PATH,
+  TRIP_PATH,
+} from "../paths.ts";
+import { AccountScreen } from "../settings/index.ts";
 import type { AppModule, NavEntry } from "../registry/types.ts";
 import type { AppStores } from "./appStores.ts";
 
@@ -63,8 +73,22 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       routes: [
         { path: ONBOARDING_PATH, access: "signedIn", Component: OnboardingScreen },
         { path: JOIN_PATH, access: "signedIn", Component: JoinScreen },
+        {
+          path: SETTINGS_HOUSEHOLD_PATH,
+          access: "member",
+          page: "settings",
+          Component: HouseholdSettingsScreen,
+        },
       ],
-      settingsSection: InviteSection,
+      nav: [
+        {
+          page: "settings",
+          path: SETTINGS_HOUSEHOLD_PATH,
+          label: uk.household.settingsTitle,
+          icon: House,
+          order: 10,
+        },
+      ],
       reset: stores.household.reset,
     },
     {
@@ -165,6 +189,27 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       routes: [{ path: TRIP_PATH, access: "member", page: "trip", Component: TripScreen }],
       start: stores.trip.start,
       reset: stores.trip.reset,
+    },
+    // Розділ «Акаунт» — оболонки (`app/settings`): розділи всіх сторінок з одного реєстру (ADR-035); без `start`/`reset`.
+    {
+      id: "settings",
+      routes: [
+        {
+          path: SETTINGS_ACCOUNT_PATH,
+          access: "member",
+          page: "settings",
+          Component: AccountScreen,
+        },
+      ],
+      nav: [
+        {
+          page: "settings",
+          path: SETTINGS_ACCOUNT_PATH,
+          label: uk.settings.account,
+          icon: UserRound,
+          order: 20,
+        },
+      ],
     },
   ];
 }

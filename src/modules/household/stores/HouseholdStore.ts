@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { SERVER_ANSWER_TIMEOUT_MS } from "../../../shared/consts/timeouts.ts";
+import type { UserProfile } from "../../../shared/entities/userProfile.ts";
 import type { Public } from "../../../shared/types/public.ts";
 import type { HouseholdApi } from "../api/HouseholdApi.ts";
 import { INITIAL_HOUSEHOLD_STATE } from "../consts/initialHouseholdState.ts";
@@ -128,26 +129,36 @@ export class HouseholdStore {
       this.#profileMissing ||= !snapshot.fromCache;
       this.setLoadState(
         this.#profileMissing
-          ? { household: null, loading: false, awaitingServer: false, loadError: null }
-          : { household: null, loading: true, awaitingServer: true },
+          ? {
+              household: null,
+              displayName: null,
+              loading: false,
+              awaitingServer: false,
+              loadError: null,
+            }
+          : { household: null, displayName: null, loading: true, awaitingServer: true },
       );
       return;
     }
 
-    let householdId: string;
+    let profile: UserProfile;
     try {
-      householdId = this.mapper.toProfile(uid, snapshot.raw).householdId;
+      profile = this.mapper.toProfile(uid, snapshot.raw);
     } catch (error) {
       this.unsubscribeHousehold();
-      this.showLoadError(error, { household: null });
+      this.showLoadError(error, { household: null, displayName: null });
       return;
     }
+    const { householdId, displayName } = profile;
     if (this.#householdId === householdId && this.#unsubscribeHousehold) {
+      this.#store.setState({ displayName });
       return;
     }
     this.unsubscribeHousehold();
-    if (this.#store.getState().household?.id !== householdId) {
-      this.setLoadState({ household: null, loading: true, loadError: null });
+    if (this.#store.getState().household?.id === householdId) {
+      this.#store.setState({ displayName });
+    } else {
+      this.setLoadState({ household: null, displayName, loading: true, loadError: null });
     }
     this.subscribeHousehold(uid, householdId);
   }

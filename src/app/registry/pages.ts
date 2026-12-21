@@ -1,13 +1,10 @@
 import type { PageId } from "./types.ts";
 
 /**
- * Сторінки, у які модулі додають екрани, у порядку пунктів меню; «Налаштування» — екран оболонки.
- * Звідси виводяться типи `ModulePageId` і `PageId` (ADR-030).
+ * Сторінки меню в порядку пунктів; на кожну модулі й оболонка додають екрани учасника (ADR-030).
+ * Звідси виводиться тип `PageId`.
  */
-export const MODULE_PAGE_IDS = ["stocks", "belongings", "trip"] as const;
-
-/** Усі сторінки меню в порядку пунктів (ADR-030). */
-export const PAGE_IDS: readonly PageId[] = [...MODULE_PAGE_IDS, "settings"];
+export const PAGE_IDS = ["stocks", "belongings", "trip", "settings"] as const;
 
 /** `id` маршруту-сторінки в дереві `composition/appRoutes.tsx`. */
 export function pageRouteId(page: PageId): string {

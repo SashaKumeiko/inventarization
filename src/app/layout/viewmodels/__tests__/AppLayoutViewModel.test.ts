@@ -12,7 +12,9 @@ import {
   CHEMICALS_PATH,
   GROCERIES_PATH,
   PHARMACY_PATH,
-  SETTINGS_PATH,
+  SETTINGS_ACCOUNT_PATH,
+  SETTINGS_HOUSEHOLD_PATH,
+  SETTINGS_START_PATH,
   SHOPPING_PATH,
   START_PATH,
   TRIP_PATH,
@@ -44,7 +46,7 @@ function groupPaths(nav: PageNav | undefined): string[][] | undefined {
 }
 
 describe("AppLayoutViewModel", (): void => {
-  it("меню сторінок: «Запаси», «Речі», «Валіза», налаштування — пункт меню, а не панелі", (): void => {
+  it("меню сторінок: «Запаси», «Речі», «Валіза», «Налаштування» — на перший розділ", (): void => {
     const { stores } = createFakeAppStores();
     const vm = new AppLayoutViewModel(stores.connectivity, [shoppingModule], stores.shopping.state);
     const { menu, nav } = vm.getSnapshot();
@@ -53,7 +55,7 @@ describe("AppLayoutViewModel", (): void => {
       { page: "stocks", path: START_PATH, label: uk.menu.stocks },
       { page: "belongings", path: BELONGINGS_START_PATH, label: uk.menu.belongings },
       { page: "trip", path: TRIP_PATH, label: uk.menu.trip },
-      { page: "settings", path: SETTINGS_PATH, label: uk.menu.settings },
+      { page: "settings", path: SETTINGS_START_PATH, label: uk.menu.settings },
     ]);
     expect(nav.stocks?.pinned).toBeNull();
     expect(groupPaths(nav.stocks)).toEqual([[SHOPPING_PATH]]);
@@ -111,6 +113,9 @@ describe("AppLayoutViewModel", (): void => {
       [uk.belongings.sections.toys, uk.belongings.sections.otherBelongings],
     ]);
     expect(vm.activeNavGroup("belongings", BELONGING_SECTION_PATHS.toys)).toBe(1);
+    expect(nav.settings).toMatchObject({ pinned: null, paged: false });
+    expect(groupPaths(nav.settings)).toEqual([[SETTINGS_HOUSEHOLD_PATH, SETTINGS_ACCOUNT_PATH]]);
+    expect(vm.activeNavGroup("settings", SETTINGS_ACCOUNT_PATH)).toBe(0);
     expect(nav.trip).toBeUndefined();
   });
 

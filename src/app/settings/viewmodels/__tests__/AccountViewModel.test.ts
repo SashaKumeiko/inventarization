@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import type { RouterNavigation } from "../../../../shared/types/router.ts";
-import { createFakeAppStores } from "../../../composition/__tests__/fakeAppStores.ts";
+import {
+  createFakeAppStores,
+  type FakeAppStores,
+} from "../../../composition/__tests__/fakeAppStores.ts";
 import { LOGIN_PATH } from "../../../paths.ts";
 import type { AppModule } from "../../../registry/types.ts";
-import { SettingsViewModel } from "../SettingsViewModel.ts";
+import { AccountViewModel } from "../AccountViewModel.ts";
 
 // Без React: viewmodel над справжнім store з підміненим api, роутер — підмінений (ADR-028).
 const calls: string[] = [];
 const signOut = vi.fn<() => Promise<void>>();
 const router = { navigate: vi.fn<RouterNavigation["navigate"]>() };
 const modules: AppModule[] = [
-  { id: "profile", routes: [], settingsSection: (): string => "Секція профілю" },
   {
     id: "items",
     routes: [],
@@ -20,7 +22,8 @@ const modules: AppModule[] = [
     },
   },
 ];
-let vm: SettingsViewModel;
+let fake: FakeAppStores;
+let vm: AccountViewModel;
 
 beforeEach((): void => {
   calls.length = 0;
@@ -31,12 +34,22 @@ beforeEach((): void => {
   router.navigate.mockImplementation(async (): Promise<void> => {
     calls.push("navigate");
   });
-  vm = new SettingsViewModel(createFakeAppStores({ signOut }).stores.auth, router, modules);
+  fake = createFakeAppStores({ signOut });
+  vm = new AccountViewModel(fake.stores.auth, fake.stores.household, router, modules);
 });
 
-describe("SettingsViewModel", (): void => {
-  it("секції — лише модулів, що їх оголосили, у порядку реєстрації", (): void => {
-    expect(vm.getSnapshot().sections.map(({ id }): string => id)).toEqual(["profile"]);
+describe("AccountViewModel", (): void => {
+  it("показує, хто увійшов: ім'я з профілю й пошту облікового запису", (): void => {
+    expect(vm.getSnapshot()).toMatchObject({ displayName: null, email: null });
+
+    fake.setSignedIn(true);
+
+    expect(vm.getSnapshot()).toMatchObject({
+      title: uk.settings.account,
+      signedInAsLabel: uk.settings.signedInAs,
+      displayName: "Оля",
+      email: "olia@example.com",
+    });
   });
 
   it("вихід: спершу скидання модулів, потім signOut, потім /login із заміною історії", async (): Promise<void> => {

@@ -3,11 +3,14 @@ import type { Public } from "../../../shared/types/public.ts";
 import type { ShareApi } from "../api/ShareApi.ts";
 
 export interface InviteShareState {
-  /** Підсумок останнього натискання «Поділитися», який треба показати; `null` — нічого. */
-  result: "copied" | "failed" | null;
+  /**
+   * Підсумок останнього «Копіювати» чи «Поділитися», який треба показати; `null` — нічого.
+   * `shareFailed` — не вдалося ні системне меню, ні копіювання замість нього.
+   */
+  result: "copied" | "copyFailed" | "shareFailed" | null;
 }
 
-/** Надсилання запрошення: системне меню або, якщо воно недоступне, копіювання коду. */
+/** Код запрошення: копіювання в буфер обміну й надсилання системним меню (з копіюванням замість нього). */
 export class InviteShareStore {
   readonly #store = createStore<InviteShareState>()((): InviteShareState => ({ result: null }));
   readonly state: Pick<StoreApi<InviteShareState>, "getState" | "subscribe"> = this.#store;
@@ -17,7 +20,12 @@ export class InviteShareStore {
     this.api = api;
   }
 
-  /** `text` — для системного меню, `code` — для буфера обміну. */
+  readonly copy = async (code: string): Promise<void> => {
+    this.clear();
+    await this.copyCode(code, "copyFailed");
+  };
+
+  /** `text` — для системного меню, `code` — для буфера обміну, якщо меню недоступне. */
   readonly share = async (text: string, code: string): Promise<void> => {
     this.clear();
     if (this.api.canShare()) {
@@ -32,16 +40,20 @@ export class InviteShareStore {
         console.error(error);
       }
     }
-    try {
-      await this.api.copyText(code);
-      this.#store.setState({ result: "copied" });
-    } catch (error) {
-      console.error(error);
-      this.#store.setState({ result: "failed" });
-    }
+    await this.copyCode(code, "shareFailed");
   };
 
   readonly clear = (): void => {
     this.#store.setState({ result: null });
   };
+
+  private async copyCode(code: string, failure: "copyFailed" | "shareFailed"): Promise<void> {
+    try {
+      await this.api.copyText(code);
+      this.#store.setState({ result: "copied" });
+    } catch (error) {
+      console.error(error);
+      this.#store.setState({ result: failure });
+    }
+  }
 }

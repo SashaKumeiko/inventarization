@@ -14,19 +14,27 @@ import { createAppContainer } from "../composition/appContainer.ts";
 import { createAppRoutes } from "../composition/appRoutes.tsx";
 import { createFakeAppStores, type FakeAppStores } from "../composition/__tests__/fakeAppStores.ts";
 import menuStyles from "../layout/components/SideMenu.module.css";
-import { LOGIN_PATH, SETTINGS_PATH, START_PATH, TRIP_PATH } from "../paths.ts";
+import {
+  LOGIN_PATH,
+  SETTINGS_ACCOUNT_PATH,
+  SETTINGS_HOUSEHOLD_PATH,
+  SETTINGS_PATH,
+  START_PATH,
+  TRIP_PATH,
+} from "../paths.ts";
 import promptStyles from "../pwa/components/UpdatePrompt.module.css";
 import type { AppModule, NavEntry } from "../registry/types.ts";
+import { AccountScreen } from "../settings/index.ts";
 
 // Оболонку перевіряємо на тестових модулях: екран входу без нижньої панелі, екрани учасника
 // сторінки «Запаси» з пунктом на панелі, сторінка «Речі» з шістьма розділами (дві групи панелі),
-// екран сторінки «Валіза» й екран, що падає. `calls` записує скидання модулів і вихід.
+// екран сторінки «Валіза», два розділи «Налаштувань» (зі справжнім «Акаунтом») й екран, що
+// падає. `calls` записує скидання модулів і вихід.
 const calls: string[] = [];
 const modules: AppModule[] = [
   {
     id: "auth",
     routes: [{ path: "/login", access: "public", Component: (): string => "Екран входу" }],
-    settingsSection: (): string => "Секція профілю",
   },
   {
     id: "household",
@@ -52,7 +60,6 @@ const modules: AppModule[] = [
       },
     ],
     nav: [{ page: "stocks", path: "/items", label: "Позиції", icon: List, order: 10 }],
-    settingsSection: (): string => "Секція коду",
     reset: (): void => {
       calls.push("reset items");
     },
@@ -97,6 +104,22 @@ const modules: AppModule[] = [
         page: "trip",
         Component: (): string => "Екран речей",
       },
+    ],
+  },
+  {
+    id: "settings",
+    routes: [
+      {
+        path: SETTINGS_HOUSEHOLD_PATH,
+        access: "member",
+        page: "settings",
+        Component: (): string => "Розділ домогосподарства",
+      },
+      { path: SETTINGS_ACCOUNT_PATH, access: "member", page: "settings", Component: AccountScreen },
+    ],
+    nav: [
+      { page: "settings", path: SETTINGS_ACCOUNT_PATH, label: "Акаунт", icon: List, order: 20 },
+      { page: "settings", path: SETTINGS_HOUSEHOLD_PATH, label: "Дім", icon: List, order: 10 },
     ],
   },
 ];
@@ -359,11 +382,32 @@ describe("оболонка застосунку", (): void => {
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: label }).value).toBe("ABCD");
   });
 
-  it("«Налаштування» складаються із секцій модулів у порядку реєстрації", (): void => {
-    renderAt(SETTINGS_PATH);
+  it("/settings веде на перший розділ; «Налаштування» мають нижню панель зі своїми розділами", (): void => {
+    const router = renderAt(SETTINGS_PATH);
 
-    screen.getByRole("heading", { level: 1, name: uk.settings.title });
-    expect(document.body.textContent).toMatch(/Секція профілю.*Секція коду/);
+    expect(router.state.location.pathname).toBe(SETTINGS_HOUSEHOLD_PATH);
+    screen.getByText("Розділ домогосподарства");
+    const bottomNav = screen.getByRole("navigation", { name: uk.nav.ariaLabel });
+    expect(
+      within(bottomNav)
+        .getAllByRole("link")
+        .map((link): string | null => link.textContent),
+    ).toEqual(["Дім", "Акаунт"]);
+    expect(within(bottomNav).getByRole("link", { name: "Дім" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(within(bottomNav).queryByRole("button")).toBeNull();
+
+    fireEvent.click(within(bottomNav).getByRole("link", { name: "Акаунт" }));
+
+    expect(router.state.location.pathname).toBe(SETTINGS_ACCOUNT_PATH);
+    screen.getByRole("heading", { level: 1, name: uk.settings.account });
+    screen.getByText("Оля");
+    screen.getByText("olia@example.com");
+    fireEvent.click(screen.getByRole("button", { name: uk.menu.open }));
+    expect(screen.getByRole("link", { name: uk.menu.settings }).getAttribute("aria-current")).toBe(
+      "page",
+    );
   });
 
   it("«Вийти» з підтвердженням скидає модулі, потім виходить; «Назад» не повертає до даних", async (): Promise<void> => {
@@ -375,7 +419,7 @@ describe("оболонка застосунку", (): void => {
       },
     });
     fake.setSignedIn(true);
-    const router = renderAt(["/items", "/settings"]);
+    const router = renderAt(["/items", SETTINGS_ACCOUNT_PATH]);
 
     fireEvent.click(screen.getByRole("button", { name: uk.settings.signOut }));
     screen.getByText(uk.settings.signOutQuestion);
@@ -434,7 +478,7 @@ describe("оболонка застосунку", (): void => {
     expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
   });
 
-  it.each(["/items", "/things/1"])(
+  it.each(["/items", "/things/1", SETTINGS_ACCOUNT_PATH])(
     "%s — на екрані з нижньою панеллю підказка стоїть над нею",
     (path): void => {
       fake.announceUpdate();
@@ -444,15 +488,12 @@ describe("оболонка застосунку", (): void => {
     },
   );
 
-  it.each([TRIP_PATH, SETTINGS_PATH])(
-    "%s — з шапкою, але без нижньої панелі й відступу підказки",
-    (path): void => {
-      fake.announceUpdate();
-      renderAt(path);
+  it(`${TRIP_PATH} — з шапкою, але без нижньої панелі й відступу підказки`, (): void => {
+    fake.announceUpdate();
+    renderAt(TRIP_PATH);
 
-      screen.getByRole("button", { name: uk.menu.open });
-      expect(screen.queryByRole("navigation", { name: uk.nav.ariaLabel })).toBeNull();
-      expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
-    },
-  );
+    screen.getByRole("button", { name: uk.menu.open });
+    expect(screen.queryByRole("navigation", { name: uk.nav.ariaLabel })).toBeNull();
+    expect(updatePromptRegion()?.classList.contains(promptStyles.aboveBottomNav)).toBe(false);
+  });
 });

@@ -1,4 +1,4 @@
-import type { AppModule, ModulePageId, NavEntry, SectionGroups } from "./types.ts";
+import type { AppModule, PageId, NavEntry, SectionGroups } from "./types.ts";
 
 /**
  * Розділи нижньої навігації: закріплений — першим, решта — за зростанням `order` (за однакового
@@ -15,11 +15,11 @@ export function buildNavItems(entries: readonly NavEntry[]): NavEntry[] {
  * Розділи кожної сторінки в порядку панелі (`buildNavItems`). У переліку лише сторінки, що мають
  * розділи: саме на них є нижня панель (ADR-033).
  */
-export function pageSections(modules: readonly AppModule[]): ReadonlyMap<ModulePageId, NavEntry[]> {
+export function pageSections(modules: readonly AppModule[]): ReadonlyMap<PageId, NavEntry[]> {
   const entries = modules.flatMap((module): readonly NavEntry[] => module.nav ?? []);
-  const pages = new Set(entries.map((entry): ModulePageId => entry.page));
+  const pages = new Set(entries.map((entry): PageId => entry.page));
   return new Map(
-    [...pages].map((page): [ModulePageId, NavEntry[]] => [
+    [...pages].map((page): [PageId, NavEntry[]] => [
       page,
       buildNavItems(entries.filter((entry): boolean => entry.page === page)),
     ]),

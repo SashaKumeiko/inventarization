@@ -2,7 +2,7 @@ import { matchPath } from "react-router";
 import { describe, expect, it } from "vitest";
 import { BELONGINGS_START_PATH } from "../../../modules/belongings/index.ts";
 import { MENU_ITEMS } from "../../layout/consts/menu.ts";
-import { LOGIN_PATH, SETTINGS_PATH, TRIP_PATH } from "../../paths.ts";
+import { LOGIN_PATH, SETTINGS_PATH, SETTINGS_START_PATH, TRIP_PATH } from "../../paths.ts";
 import { pageSections } from "../../registry/navigation.ts";
 import { createAppModules } from "../appModules.ts";
 import { createFakeAppStores } from "./fakeAppStores.ts";
@@ -54,8 +54,19 @@ describe("реєстр застосунку", (): void => {
     }
   });
 
-  it("нижня панель — на «Запасах» і «Речах», на «Валізі» поки немає", (): void => {
-    expect([...pageSections(appModules).keys()]).toEqual(["stocks", "belongings"]);
+  it("нижня панель — на «Запасах», «Речах» і «Налаштуваннях», на «Валізі» поки немає", (): void => {
+    expect([...pageSections(appModules).keys()].toSorted()).toEqual([
+      "belongings",
+      "settings",
+      "stocks",
+    ]);
+  });
+
+  it("пункт меню «Налаштування» й адреса /settings ведуть на перший розділ сторінки settings", (): void => {
+    const settings = MENU_ITEMS.find((item): boolean => item.page === "settings");
+
+    expect(settings?.path).toBe(SETTINGS_START_PATH);
+    expect(pageSections(appModules).get("settings")?.[0]?.path).toBe(SETTINGS_START_PATH);
   });
 
   it("пункт меню «Речі» веде на перший розділ сторінки belongings", (): void => {

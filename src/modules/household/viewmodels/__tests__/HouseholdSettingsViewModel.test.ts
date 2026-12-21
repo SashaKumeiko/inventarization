@@ -1,42 +1,49 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
-import {
-  createTestHouseholdStore,
-  householdDocument,
-  profileDocument,
-} from "../../stores/__tests__/fakeHouseholdApi.ts";
-import { createTestInviteShareStore } from "../../stores/__tests__/fakeShareApi.ts";
-import { InviteSectionViewModel } from "../InviteSectionViewModel.ts";
-
-function createInvite(canShare: boolean): ReturnType<typeof createTestInviteShareStore> & {
-  household: ReturnType<typeof createTestHouseholdStore>;
-  vm: InviteSectionViewModel;
-} {
-  const household = createTestHouseholdStore();
-  household.store.start("u1");
-  household.notifyProfile(profileDocument);
-  household.notifyHousehold(householdDocument);
-  const inviteShare = createTestInviteShareStore(canShare);
-  const vm = new InviteSectionViewModel(household.store, inviteShare.store);
-  return { ...inviteShare, household, vm };
-}
+import { createTestHouseholdSettings } from "./testHouseholdSettings.ts";
 
 afterEach((): void => {
   vi.restoreAllMocks();
 });
 
-describe("InviteSectionViewModel", (): void => {
-  it("показує назву й код, а без домогосподарства — нічого", (): void => {
-    const { household, vm } = createInvite(true);
+describe("HouseholdSettingsViewModel", (): void => {
+  it("показує назву й код двома групами по 4, а без домогосподарства — нічого", (): void => {
+    const { household, vm } = createTestHouseholdSettings(true);
 
-    expect(vm.getSnapshot().household).toEqual({ name: "Наш дім", inviteCode: "ABCD2345" });
+    expect(vm.getSnapshot().household).toEqual({
+      name: "Наш дім",
+      inviteCodeGroups: ["ABCD", "2345"],
+    });
 
     household.store.reset();
     expect(vm.getSnapshot().household).toBeNull();
   });
 
+  it("«Копіювати» копіює код без пробілу й показує «Скопійовано», доки розділ не відкрито знову", async (): Promise<void> => {
+    const { share, copyText, vm } = createTestHouseholdSettings(true);
+
+    await vm.copy();
+
+    expect(share).not.toHaveBeenCalled();
+    expect(copyText).toHaveBeenCalledExactlyOnceWith("ABCD2345");
+    expect(vm.getSnapshot()).toMatchObject({ notice: uk.household.inviteCopied, error: null });
+
+    vm.clearResult();
+    expect(vm.getSnapshot().notice).toBeNull();
+  });
+
+  it("невдале копіювання — помилка копіювання, а не «Скопійовано»", async (): Promise<void> => {
+    vi.spyOn(console, "error").mockImplementation((): void => {});
+    const { copyText, vm } = createTestHouseholdSettings(true);
+    copyText.mockRejectedValue(new DOMException("Denied", "NotAllowedError"));
+
+    await vm.copy();
+
+    expect(vm.getSnapshot()).toMatchObject({ notice: null, error: uk.household.copyFailed });
+  });
+
   it("передає системному меню текст запрошення з назвою й кодом", async (): Promise<void> => {
-    const { share, copyText, vm } = createInvite(true);
+    const { share, copyText, vm } = createTestHouseholdSettings(true);
 
     await vm.share();
 
@@ -47,8 +54,8 @@ describe("InviteSectionViewModel", (): void => {
     expect(vm.getSnapshot()).toMatchObject({ notice: null, error: null });
   });
 
-  it("без Web Share копіює лише код і показує «Скопійовано», доки секцію не відкрито знову", async (): Promise<void> => {
-    const { share, copyText, vm } = createInvite(false);
+  it("без Web Share копіює лише код і показує «Скопійовано», доки розділ не відкрито знову", async (): Promise<void> => {
+    const { share, copyText, vm } = createTestHouseholdSettings(false);
 
     await vm.share();
 
@@ -61,7 +68,7 @@ describe("InviteSectionViewModel", (): void => {
   });
 
   it("меню, закрите користувачем, — не помилка й не копіювання", async (): Promise<void> => {
-    const { share, copyText, vm } = createInvite(true);
+    const { share, copyText, vm } = createTestHouseholdSettings(true);
     share.mockRejectedValue(new DOMException("Share canceled", "AbortError"));
 
     await vm.share();
@@ -72,7 +79,7 @@ describe("InviteSectionViewModel", (): void => {
 
   it("інша відмова меню — копіювання, а якщо й воно не вдалося — помилка", async (): Promise<void> => {
     vi.spyOn(console, "error").mockImplementation((): void => {});
-    const { share, copyText, vm } = createInvite(true);
+    const { share, copyText, vm } = createTestHouseholdSettings(true);
     share.mockRejectedValue(new DOMException("Denied", "NotAllowedError"));
 
     await vm.share();

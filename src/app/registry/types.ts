@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
-import type { MODULE_PAGE_IDS } from "./pages.ts";
+import type { PAGE_IDS } from "./pages.ts";
 
 /**
  * Стан користувача, якому показується маршрут: `public` — гість, що не увійшов (вхід);
@@ -10,14 +10,11 @@ import type { MODULE_PAGE_IDS } from "./pages.ts";
  */
 export type AccessLevel = "public" | "signedIn" | "member";
 
-/** Сторінка, на яку модуль додає екрани учасника (`MODULE_PAGE_IDS`, ADR-030). */
-export type ModulePageId = (typeof MODULE_PAGE_IDS)[number];
-
 /**
- * Сторінка меню екранів учасника (ADR-030): сторінки модулів — «Запаси», «Речі» (обидві з нижньою
- * панеллю) і «Валіза» — та «Налаштування», що належать оболонці.
+ * Сторінка меню екранів учасника (`PAGE_IDS`, ADR-030): «Запаси», «Речі», «Валіза» й
+ * «Налаштування». Нижня панель є на кожній, що має розділи (ADR-033).
  */
-export type PageId = ModulePageId | "settings";
+export type PageId = (typeof PAGE_IDS)[number];
 
 /**
  * Екран модуля за абсолютною адресою `path` (наприклад, `/chemicals/:itemId`). Екран учасника
@@ -26,14 +23,14 @@ export type PageId = ModulePageId | "settings";
 export type ModuleRoute = {
   path: string;
   Component: ComponentType;
-} & ({ access: Exclude<AccessLevel, "member"> } | { access: "member"; page: ModulePageId });
+} & ({ access: Exclude<AccessLevel, "member"> } | { access: "member"; page: PageId });
 
 /**
  * Розділ — пункт нижньої панелі сторінки `page` (ADR-033). Панель є лише на сторінках, у яких є
  * розділи, і показує розділи лише поточної сторінки.
  */
 export interface NavEntry {
-  page: ModulePageId;
+  page: PageId;
   /** Адреса маршруту рівня `member` тієї самої сторінки `page`. */
   path: string;
   /** Підпис з `shared/i18n/uk.ts`. */
@@ -70,8 +67,6 @@ export interface AppModule {
   routes: ModuleRoute[];
   /** Розділи модуля на нижніх панелях сторінок; модуль може мати кілька розділів. */
   nav?: readonly NavEntry[];
-  /** Секція екрана «Налаштування» з власним заголовком; секції йдуть у порядку реєстрації. */
-  settingsSection?: ComponentType;
   /**
    * Запуск підписок, коли відомий `householdId`. Модуль зі `start` — модуль даних: його `reset`
    * викликається й без виходу, коли домогосподарство зникло чи змінилося.

@@ -45,6 +45,22 @@ describe("HouseholdStore", (): void => {
       });
     });
 
+    it("ім'я з профілю оновлюється з кожним знімком, без повторної підписки на домогосподарство", (): void => {
+      test.store.start("u1");
+      expect(test.store.state.getState().displayName).toBeNull();
+
+      test.notifyProfile(profileDocument);
+      test.notifyHousehold(householdDocument);
+      expect(test.store.state.getState().displayName).toBe(profileDocument.displayName);
+
+      test.notifyProfile({ ...profileDocument, displayName: "Олена" });
+      expect(test.store.state.getState().displayName).toBe("Олена");
+      expect(test.api.subscribeHousehold).toHaveBeenCalledTimes(1);
+
+      test.notifyProfile(null);
+      expect(test.store.state.getState().displayName).toBeNull();
+    });
+
     it("відсутній профіль, підтверджений сервером, завершує завантаження без домогосподарства", (): void => {
       test.store.start("u1");
       test.notifyProfile(null);

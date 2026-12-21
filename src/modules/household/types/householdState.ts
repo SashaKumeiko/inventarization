@@ -4,6 +4,8 @@ import type { JoinStatus } from "./joinStatus.ts";
 
 export interface HouseholdState {
   household: Household | null;
+  /** Коротке ім'я з профілю `users/{uid}` (Q-09); `null`, поки профіль не відомий. */
+  displayName: string | null;
   /**
    * Профіль і домогосподарство ще не відомі. Разом із `loadError` — сервер не відповів вчасно.
    */

@@ -38,11 +38,18 @@
   border-color: var(--color-border);
 }
 
+.danger {
+  background: transparent;
+  color: var(--color-status-urgent-text);
+  border-color: var(--color-status-urgent);
+}
+
 /* Стан дотику замість hover, якого немає на телефоні. */
 .primary:active:not(:disabled) {
   filter: brightness(0.9);
 }
 
-.secondary:active:not(:disabled) {
+.secondary:active:not(:disabled),
+.danger:active:not(:disabled) {
   background: var(--color-pressed);
 }

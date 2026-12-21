@@ -5,6 +5,6 @@ export { HouseholdCreationService } from "./services/HouseholdCreationService.ts
 export { HouseholdJoiningService } from "./services/HouseholdJoiningService.ts";
 export { HouseholdStore } from "./stores/HouseholdStore.ts";
 export { InviteShareStore } from "./stores/InviteShareStore.ts";
-export { InviteSectionViewModel } from "./viewmodels/InviteSectionViewModel.ts";
+export { HouseholdSettingsViewModel } from "./viewmodels/HouseholdSettingsViewModel.ts";
 export { OnboardingViewModel } from "./viewmodels/OnboardingViewModel.ts";
 export { JoinViewModel } from "./viewmodels/JoinViewModel.ts";

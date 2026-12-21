@@ -121,7 +121,7 @@ export function createFakeAppStores(
   };
   const householdMapper = new HouseholdMapper();
   const setSignedIn = (signedIn: boolean): void => {
-    onAuthChange?.(signedIn ? { uid: "u1", email: null, displayName: "Оля" } : null);
+    onAuthChange?.(signedIn ? { uid: "u1", email: "olia@example.com", displayName: "Оля" } : null);
     if (signedIn) {
       stores.household.start("u1");
     } else {

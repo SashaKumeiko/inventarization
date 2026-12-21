@@ -1,5 +1,5 @@
-import type { ComponentType } from "react";
 import type { AuthStore } from "../../../modules/auth/index.ts";
+import type { HouseholdStore } from "../../../modules/household/index.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
 import type { RouterNavigation } from "../../../shared/types/router.ts";
 import { ViewModel } from "../../../shared/viewmodel/ViewModel.ts";
@@ -18,41 +18,48 @@ export interface SignOutView {
   error: string | null;
 }
 
-/** Секція модуля на екрані «Налаштування». */
-export interface SettingsSection {
-  id: string;
-  Component: ComponentType;
-}
-
-export interface SettingsView {
+export interface AccountView {
   title: string;
   documentTitle: string;
-  /** Секції модулів у порядку реєстрації. */
-  sections: readonly SettingsSection[];
+  signedInAsLabel: string;
+  /** Ім'я з профілю домогосподарства; `null`, поки профіль не відомий. */
+  displayName: string | null;
+  /** Пошта облікового запису Google, якщо Firebase її повідомив. */
+  email: string | null;
   signOut: SignOutView;
 }
 
-/** Екран «Налаштування»: секції модулів і вихід з акаунта (ADR-018, AUTH-05). */
-export class SettingsViewModel extends ViewModel<SettingsView> {
+/**
+ * Розділ «Акаунт» сторінки «Налаштування» (ADR-035): хто увійшов і вихід з акаунта
+ * (ADR-018, AUTH-05).
+ */
+export class AccountViewModel extends ViewModel<AccountView> {
   private readonly auth: AuthStore;
+  private readonly household: HouseholdStore;
   private readonly router: RouterNavigation;
   private readonly modules: readonly AppModule[];
 
-  constructor(auth: AuthStore, router: RouterNavigation, modules: readonly AppModule[]) {
-    super([auth.state]);
+  constructor(
+    auth: AuthStore,
+    household: HouseholdStore,
+    router: RouterNavigation,
+    modules: readonly AppModule[],
+  ) {
+    super([auth.state, household.state]);
     this.auth = auth;
+    this.household = household;
     this.router = router;
     this.modules = modules;
   }
 
-  protected createView(): SettingsView {
-    const { signingOut, signOutFailed } = this.auth.state.getState();
+  protected createView(): AccountView {
+    const { user, signingOut, signOutFailed } = this.auth.state.getState();
     return {
-      title: uk.settings.title,
-      documentTitle: uk.settings.documentTitle,
-      sections: this.modules.flatMap(({ id, settingsSection }): SettingsSection[] =>
-        settingsSection ? [{ id, Component: settingsSection }] : [],
-      ),
+      title: uk.settings.account,
+      documentTitle: uk.settings.accountDocumentTitle,
+      signedInAsLabel: uk.settings.signedInAs,
+      displayName: this.household.state.getState().displayName,
+      email: user?.email ?? null,
       signOut: {
         label: uk.settings.signOut,
         question: uk.settings.signOutQuestion,

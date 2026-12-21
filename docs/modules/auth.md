@@ -50,8 +50,8 @@
 
 ## Вихід (AUTH-05)
 
-- Кнопка «Вийти» — на екрані `/settings` оболонки (`app/settings`, ADR-018), бо лише `app/` знає реєстр модулів. Модуль `auth` дає лише дію store `signOut` → `AuthApi.signOut()`.
-- `SettingsViewModel.signOut` спочатку викликає `resetModules(modules)` (реєстр з кореня композиції) (відписки від Firestore й очищення stores у зворотному порядку реєстрації), потім `signOut`. Навпаки підписки, що ще працюють, отримали б `permission-denied`.
+- Кнопка «Вийти» (другорядна червона, `Button variant="danger"`) — у розділі «Акаунт» `/settings/account` оболонки (`app/settings`, ADR-018, ADR-035), бо лише `app/` знає реєстр модулів. Модуль `auth` дає лише дію store `signOut` → `AuthApi.signOut()`.
+- `AccountViewModel.signOut` (розділ «Акаунт» сторінки «Налаштування», `app/settings/`, ADR-035) спочатку викликає `resetModules(modules)` (реєстр з кореня композиції) (відписки від Firestore й очищення stores у зворотному порядку реєстрації), потім `signOut`. Навпаки підписки, що ще працюють, отримали б `permission-denied`.
 - Підтвердження — власне, на місці: перше натискання показує питання й кнопки «Так, вийти» / «Скасувати». Не `window.confirm`: системний діалог не в стилі застосунку, показує адресу сайту, а в тестах його треба підміняти. Поки вихід триває, «Так, вийти» неактивна.
 - Після виходу viewmodel переходить на `/login` (`router.navigate`, роутер — з конструктора) без `from` (із заміною запису історії), тож після наступного входу відкривається стартова сторінка, а не «Налаштування». «Назад» веде на попередній екран учасника, а той знову перенаправляє на вхід, тож даних не видно.
 - Якщо `signOut` не вдався, під кнопкою — «Не вдалося вийти. Спробуйте ще раз.» Модулі на цей момент уже скинуті, тож дані порожні до перезапуску; на практиці це майже неможливо — `signOut` Firebase локальний.
@@ -70,7 +70,7 @@
 
 ## Тести
 
-- `new AuthStore(fakeApi, new AuthMapper())` (`stores/__tests__/fakeAuthApi.ts`, без `vi.mock`; зокрема гонка помилки redirect з новою спробою і невдалий вихід), `AccessGateViewModel.decide`, `SettingsViewModel` (порядок скидання, виходу й переходу, помилка виходу) і дерево маршрутів (`app/__tests__/routes.test.tsx`: `<App>` над тестовими модулями, `createFakeAppStores()` і memory-роутером) — у `npm run test`. Стан входу тести задають так, як його повідомив би api.
+- `new AuthStore(fakeApi, new AuthMapper())` (`stores/__tests__/fakeAuthApi.ts`, без `vi.mock`; зокрема гонка помилки redirect з новою спробою і невдалий вихід), `AccessGateViewModel.decide`, `AccountViewModel` (хто увійшов, порядок скидання, виходу й переходу, помилка виходу) і дерево маршрутів (`app/__tests__/routes.test.tsx`: `<App>` над тестовими модулями, `createFakeAppStores()` і memory-роутером) — у `npm run test`. Стан входу тести задають так, як його повідомив би api.
 - `AuthMapper` і `LoginViewModel` без React (`new LoginViewModel(store)`, `getSnapshot()`: стан завантаження, тексти помилок, скасування, помилка з результату redirect) — у `npm run test`.
 - `signInWithGoogle` і `completeRedirect` на емуляторі в `npm run test:rules` не тестуються: redirect — це навігація браузера, а тести на емуляторах ідуть у node. Вхід з емулятором перевіряється вручну за docs/GUIDE.md.
 - `api/__tests__/AuthApi.emulator.test.ts` (`new AuthApi(auth)` над емулятором Auth, сирий Firebase `User` без маппера) — у `npm run test:rules`, а не в `npm run test`.
@@ -86,3 +86,4 @@
 | SETUP-13 | Api лише над SDK, `AuthMapper` (користувач, коди помилок), `createAuthStore({ api, mapper })` і контекст store (ADR-027)                                                                                     |
 | SETUP-15 | Класи `AuthApi`, `AuthStore`, `LoginViewModel`; стан виходу перенесено з `useState` хука налаштувань у store; `index.ts` — лише екран і типи, класи — у `composition.ts`; `SignInError` — у модулі (ADR-028) |
 | AUTH-02  | Перевірку на пристроях пройдено (2026-12-17): Android і iPhone у встановленому застосунку — вхід, сесія після перезапуску, скасування, вихід                                                                 |
+| SET-01   | «Вийти» — у розділі «Акаунт» `/settings/account` оболонки (`AccountViewModel`, ADR-035), `Button variant="danger"` у кінці розділу; підтвердження на місці — як раніше                                       |

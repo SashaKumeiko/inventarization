@@ -4,7 +4,7 @@ import { LoginViewModel } from "../../modules/auth/composition.ts";
 import { BelongingsSectionViewModel } from "../../modules/belongings/composition.ts";
 import { ChemicalsListViewModel } from "../../modules/chemicals/composition.ts";
 import {
-  InviteSectionViewModel,
+  HouseholdSettingsViewModel,
   JoinViewModel,
   OnboardingViewModel,
 } from "../../modules/household/composition.ts";
@@ -17,7 +17,7 @@ import { AppLayoutViewModel, RootLayoutViewModel } from "../layout/composition.t
 import { CHEMICALS_PATH } from "../paths.ts";
 import { UpdatePromptViewModel } from "../pwa/composition.ts";
 import type { AppModule } from "../registry/types.ts";
-import { SettingsViewModel } from "../settings/composition.ts";
+import { AccountViewModel } from "../settings/composition.ts";
 import type { AppStores } from "./appStores.ts";
 
 /**
@@ -38,9 +38,9 @@ export function createAppContainer(
     ),
     provide(JoinViewModel, (): JoinViewModel => new JoinViewModel(stores.household, router)),
     provide(
-      InviteSectionViewModel,
-      (): InviteSectionViewModel =>
-        new InviteSectionViewModel(stores.household, stores.inviteShare),
+      HouseholdSettingsViewModel,
+      (): HouseholdSettingsViewModel =>
+        new HouseholdSettingsViewModel(stores.household, stores.inviteShare),
     ),
     provide(
       ChemicalsListViewModel,
@@ -110,8 +110,8 @@ export function createAppContainer(
         new AppLayoutViewModel(stores.connectivity, modules, stores.shopping.state),
     ),
     provide(
-      SettingsViewModel,
-      (): SettingsViewModel => new SettingsViewModel(stores.auth, router, modules),
+      AccountViewModel,
+      (): AccountViewModel => new AccountViewModel(stores.auth, stores.household, router, modules),
     ),
   ]);
 }

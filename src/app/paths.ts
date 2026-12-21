@@ -1,5 +1,17 @@
-/** Екран «Налаштування» належить оболонці: його складають секції модулів (ADR-018). */
+/**
+ * Сторінка «Налаштування»: адреса без розділу веде на перший розділ `SETTINGS_START_PATH`
+ * (ADR-035).
+ */
 export const SETTINGS_PATH = "/settings";
+
+/** Розділ «Домогосподарство» модуля `household` — перший розділ «Налаштувань». */
+export const SETTINGS_HOUSEHOLD_PATH = `${SETTINGS_PATH}/household`;
+
+/** Розділ «Акаунт» оболонки (`app/settings`): хто увійшов і вихід. */
+export const SETTINGS_ACCOUNT_PATH = `${SETTINGS_PATH}/account`;
+
+/** Перший розділ «Налаштувань»: на нього веде пункт меню й адреса `SETTINGS_PATH`. */
+export const SETTINGS_START_PATH = SETTINGS_HOUSEHOLD_PATH;
 
 /** Список побутової хімії модуля `chemicals`. */
 export const CHEMICALS_PATH = "/chemicals";

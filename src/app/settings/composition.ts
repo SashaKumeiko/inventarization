@@ -1,1 +1,1 @@
-export { SettingsViewModel } from "./viewmodels/SettingsViewModel.ts";
+export { AccountViewModel } from "./viewmodels/AccountViewModel.ts";

@@ -1,1 +1,1 @@
-export { SettingsScreen } from "./components/SettingsScreen.tsx";
+export { AccountScreen } from "./components/AccountScreen.tsx";
