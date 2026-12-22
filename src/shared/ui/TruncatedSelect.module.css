@@ -3,6 +3,7 @@
   --field-padding-end: calc(var(--space-4) + 20px + var(--space-2));
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 
@@ -57,16 +58,28 @@
   }
 
   .select {
-    display: block;
-    align-content: center;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
-    padding-right: var(--field-padding-end);
+    padding-inline: var(--space-2) var(--space-4);
     overflow: hidden;
     white-space: nowrap;
-    text-overflow: ellipsis;
   }
 
+  /* У base-select стрілка йде окремим слотом після тексту — наповзання фізично неможливе. */
   .select::picker-icon {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+    transition: rotate 0.15s ease;
+  }
+
+  .select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  .select + .chevron {
     display: none;
   }
 
