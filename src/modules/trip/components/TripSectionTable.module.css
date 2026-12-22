@@ -12,8 +12,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: 0;
   min-width: 0;
+}
+
+/* StatusBadge має min-width 44px навколо іконки 24px (10px повітря зліва) — наближаємо до тексту. */
+.name > :nth-child(2) {
+  margin-inline-start: -6px;
 }
 
 .statusCell {

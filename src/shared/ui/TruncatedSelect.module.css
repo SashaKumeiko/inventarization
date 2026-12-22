@@ -11,8 +11,12 @@
   grid-area: 1 / 1;
   appearance: none;
   width: 100%;
+  min-width: 0;
+  padding-right: var(--field-padding-end);
   font-family: var(--font-family);
   line-height: 1.25;
+  overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
   -webkit-touch-callout: none;
 }
@@ -53,10 +57,13 @@
   }
 
   .select {
-    display: flex;
-    align-items: center;
+    display: block;
+    align-content: center;
+    min-width: 0;
+    padding-right: var(--field-padding-end);
     overflow: hidden;
     white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .select::picker-icon {
