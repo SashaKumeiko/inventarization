@@ -410,6 +410,27 @@ describe("TripStore", (): void => {
       expect(test.api.setEntriesStatus).not.toHaveBeenCalled();
     });
 
+    it("копіює архівний список у новий активний зі статусом toTake і тими самими кількостями", (): void => {
+      test.notify("entries", {
+        a0_i1: tripEntryDocument("a0", "i1", { status: "packed", quantity: 3 }),
+        a0_b1: tripEntryDocument("a0", "b1", { status: "toTake", quantity: 2 }),
+        a0_gone: tripEntryDocument("a0", "gone", { status: "packed", quantity: 1 }),
+      });
+
+      expect(test.store.copyList("a0", "  Нова копія  ")).toBe("new");
+      expect(test.api.copyList).toHaveBeenCalledWith(
+        "h1",
+        "new",
+        { name: "Нова копія", archivedAt: null, updatedBy: "u1" },
+        [
+          { listId: "new", itemId: "i1", status: "toTake", quantity: 3, updatedBy: "u1" },
+          { listId: "new", itemId: "b1", status: "toTake", quantity: 2, updatedBy: "u1" },
+        ],
+      );
+      expect(test.store.copyList("missing", "Копія")).toBeNull();
+      expect(test.store.copyList("a0", "  ")).toBeNull();
+    });
+
     it("відмова сервера — writeFailed; наступна зміна його знімає", async (): Promise<void> => {
       test.api.deleteEntry.mockRejectedValueOnce(new Error("permission-denied"));
 

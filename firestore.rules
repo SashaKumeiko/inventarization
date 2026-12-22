@@ -436,7 +436,7 @@ service cloud.firestore {
       }
 
       function isInActiveList() {
-        return exists(tripListPath()) && get(tripListPath()).data.archivedAt == null;
+        return existsAfter(tripListPath()) && getAfter(tripListPath()).data.archivedAt == null;
       }
 
       function isExistingItem() {

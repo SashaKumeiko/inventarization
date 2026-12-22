@@ -51,13 +51,14 @@ export function TripListDialog({
 
   return (
     <Sheet ref={ref} title={dialog.title} closable onClose={onClose}>
-      {(dialog.kind === "create" || dialog.kind === "rename") && (
+      {(dialog.kind === "create" || dialog.kind === "copy" || dialog.kind === "rename") && (
         <TripListNameForm
           key={dialog.kind}
           texts={texts}
           initialName={dialog.name}
-          submitLabel={dialog.kind === "create" ? texts.create : texts.save}
+          submitLabel={dialog.kind === "rename" ? texts.save : texts.create}
           nameMaxLength={nameMaxLength}
+          allowUnchanged={dialog.kind === "copy"}
           onSave={onSave}
         />
       )}

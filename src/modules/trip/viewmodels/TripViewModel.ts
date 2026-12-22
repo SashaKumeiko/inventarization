@@ -30,7 +30,14 @@ interface Connectivity extends ViewSource {
 
 type Store = Pick<
   TripStore,
-  "state" | "retry" | "createList" | "renameList" | "archiveList" | "unarchiveList" | "deleteList"
+  | "state"
+  | "retry"
+  | "createList"
+  | "copyList"
+  | "renameList"
+  | "archiveList"
+  | "unarchiveList"
+  | "deleteList"
 >;
 
 const CLOSED: TripDialogState = { kind: null, listId: null, refused: false };
@@ -101,6 +108,7 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
         rename: t.rename,
         archive: t.archive,
         unarchive: t.unarchive,
+        copyList: t.copyList,
         delete: t.delete,
         confirm: t.confirm,
         archivedBanner: t.archivedBanner,
@@ -146,6 +154,13 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
 
   readonly openCreate = (): void => this.dialog.setState({ ...CLOSED, kind: "create" });
 
+  /** Панель копіювання списку в новий активний; оригінал лишається в архіві. */
+  readonly openCopy = (listId: string): void => {
+    if (this.store.state.getState().lists.some(({ id }): boolean => id === listId)) {
+      this.dialog.setState({ kind: "copy", listId, refused: false });
+    }
+  };
+
   /** Меню [⋯] вибраного списку; панель пам'ятає саме цей список, навіть якщо вибір зміниться. */
   readonly openMenu = (): void => {
     const { lists } = this.store.state.getState();
@@ -185,6 +200,10 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
     const { kind, listId } = this.dialog.getState();
     if (kind === "create") {
       const created = this.store.createList(name);
+      if (created === null) return uk.trip.refused;
+      this.selection.select(created);
+    } else if (kind === "copy" && listId !== null) {
+      const created = this.store.copyList(listId, name);
       if (created === null) return uk.trip.refused;
       this.selection.select(created);
     } else if (listId !== null && !this.store.renameList(listId, name)) {
@@ -332,6 +351,7 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
     const full = groups.archived.length >= ARCHIVED_TRIP_LISTS_MAX;
     const titles: Record<TripDialogKind, string> = {
       create: t.newList,
+      copy: t.copyTitle,
       menu: list?.name ?? "",
       rename: t.rename,
       confirmDelete: t.deleteTitle,
@@ -346,7 +366,12 @@ export class TripViewModel extends ViewModel<TripScreenView, [section: string | 
     return {
       kind,
       title: titles[kind],
-      name: kind === "rename" ? (list?.name ?? "") : "",
+      name:
+        kind === "rename"
+          ? (list?.name ?? "")
+          : kind === "copy" && list
+            ? copyListName(list.name)
+            : "",
       archived: list !== undefined && list.archivedAt !== null,
       archive:
         list && this.isPacked(list.id, entries) ? ENABLED : { enabled: false, hint: t.archiveHint },
@@ -373,4 +398,12 @@ function option({ id, name }: TripList): TripListOption {
 
 function selectOption({ id, name }: TripList): SelectOption<string> {
   return { value: id, label: name };
+}
+
+/** Назва копії списку з суфіксом « (копія)», обрізана до `TRIP_LIST_NAME_MAX_LENGTH` символів. */
+function copyListName(sourceName: string): string {
+  const suffix = uk.trip.copySuffix;
+  const maxBase = TRIP_LIST_NAME_MAX_LENGTH - Array.from(suffix).length;
+  const base = Array.from(sourceName).slice(0, maxBase).join("").trimEnd();
+  return `${base}${suffix}`;
 }

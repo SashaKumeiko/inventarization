@@ -35,6 +35,7 @@ type TripStoreApi = Pick<
   | "waitForPendingWrites"
   | "newListId"
   | "createList"
+  | "copyList"
   | "renameList"
   | "archiveList"
   | "unarchiveList"
@@ -109,6 +110,43 @@ export class TripStore {
         member.householdId,
         listId,
         this.mapper.toListDto({ name: trimmed, updatedBy: member.uid }),
+      ),
+    );
+    return listId;
+  };
+
+  /**
+   * Копіює список (зазвичай архівний) у новий активний одним batch: усі наявні позиції отримують
+   * статус «взяти» і ті самі кількості; оригінал не змінюється. Повертає id нового списку або `null`.
+   */
+  readonly copyList = (sourceListId: string, name: string): string | null => {
+    const member = this.#member;
+    const trimmed = name.trim();
+    if (
+      !member ||
+      !this.list(sourceListId) ||
+      !this.#ready.includes("entries") ||
+      !isValidName(trimmed) ||
+      this.activeCount() >= ACTIVE_TRIP_LISTS_MAX
+    ) {
+      return null;
+    }
+    const listId = this.api.newListId(member.householdId);
+    const entries = this.entriesOf(sourceListId)
+      .map(({ itemId, quantity }): NewTripEntry => ({
+        listId,
+        itemId,
+        quantity,
+        updatedBy: member.uid,
+      }))
+      .map(this.mapper.toEntryDto);
+    this.write(
+      member,
+      this.api.copyList(
+        member.householdId,
+        listId,
+        this.mapper.toListDto({ name: trimmed, updatedBy: member.uid }),
+        entries,
       ),
     );
     return listId;

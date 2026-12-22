@@ -1,5 +1,11 @@
-/** Відкрита панель сторінки «Валіза»: новий список, меню [⋯] чи крок меню. */
-export type TripDialogKind = "create" | "menu" | "rename" | "confirmDelete" | "confirmArchive";
+/** Відкрита панель сторінки «Валіза»: новий список, копія, меню [⋯] чи крок меню. */
+export type TripDialogKind =
+  | "create"
+  | "copy"
+  | "menu"
+  | "rename"
+  | "confirmDelete"
+  | "confirmArchive";
 
 /** Стан панелі viewmodel: список, до якого вона відкрита, і чи store відхилив останню дію. */
 export interface TripDialogState {

@@ -10,6 +10,8 @@ interface TripListNameFormProps {
   initialName: string;
   submitLabel: string;
   nameMaxLength: number;
+  /** Дозволити зберегти незмінене початкове значення (наприклад, для копії з готовою назвою). */
+  allowUnchanged?: boolean;
   /** Повертає текст помилки або `null`, і тоді панель закривається. */
   onSave: (name: string) => string | null;
 }
@@ -20,6 +22,7 @@ export function TripListNameForm({
   initialName,
   submitLabel,
   nameMaxLength,
+  allowUnchanged = false,
   onSave,
 }: TripListNameFormProps): React.JSX.Element {
   const [name, setName] = useState(initialName);
@@ -47,7 +50,10 @@ export function TripListNameForm({
         />
       </label>
       <FormFeedback error={error} />
-      <Button type="submit" disabled={name === initialName && initialName !== ""}>
+      <Button
+        type="submit"
+        disabled={!allowUnchanged && name === initialName && initialName !== ""}
+      >
         {submitLabel}
       </Button>
     </form>

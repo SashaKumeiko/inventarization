@@ -69,6 +69,30 @@ export class TripApi extends ItemsReadApi {
     });
   }
 
+  /**
+   * Створює новий активний список і копіює в нього передані записи одним batch (працює й офлайн).
+   * Потребує `existsAfter`/`getAfter` у `firestore.rules`.
+   */
+  async copyList(
+    householdId: string,
+    listId: string,
+    list: NewTripListDto,
+    entries: readonly NewTripEntryDto[],
+  ): Promise<void> {
+    const batch = writeBatch(this.db);
+    batch.set(doc(this.lists(householdId), listId), {
+      ...list,
+      updatedAt: serverTimestamp(),
+    });
+    for (const entry of entries) {
+      batch.set(this.entry(householdId, tripEntryId(entry.listId, entry.itemId)), {
+        ...entry,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  }
+
   async renameList(householdId: string, listId: string, name: string, uid: string): Promise<void> {
     await updateDoc(doc(this.lists(householdId), listId), {
       name,

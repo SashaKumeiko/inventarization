@@ -125,6 +125,31 @@ describe("TripApi на емуляторах", (): void => {
     expect((await read("tripLists"))[listId]).toMatchObject({ archivedAt: null });
   });
 
+  it("копіює список разом із записами одним batch", async (): Promise<void> => {
+    const api = new TripApi(db);
+    await addItem("i1");
+    const copyId = api.newListId(householdId);
+    await api.copyList(
+      householdId,
+      copyId,
+      { name: "Море (копія)", archivedAt: null, updatedBy: uid },
+      [{ listId: copyId, itemId: "i1", status: "toTake", quantity: 3, updatedBy: uid }],
+    );
+
+    expect((await read("tripLists"))[copyId]).toMatchObject({
+      name: "Море (копія)",
+      archivedAt: null,
+      updatedBy: uid,
+    });
+    expect((await read("tripEntries"))[`${copyId}_i1`]).toMatchObject({
+      listId: copyId,
+      itemId: "i1",
+      status: "toTake",
+      quantity: 3,
+      updatedBy: uid,
+    });
+  });
+
   it("додає позицію в кілька списків, змінює статус, кількість, «очищає» й прибирає", async (): Promise<void> => {
     const api = new TripApi(db);
     await addItem("i1");

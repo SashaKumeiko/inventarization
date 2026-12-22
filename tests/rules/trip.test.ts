@@ -163,6 +163,25 @@ describe("позиції списків валізи", (): void => {
     await assertSucceeds(batch.commit());
   });
 
+  it("копіювання списку з його записами одним batch (existsAfter/getAfter)", async (): Promise<void> => {
+    const client = db("alice");
+    const batch = client.batch();
+    batch.set(client.doc(`${lists}/copy1`), { ...newList("alice"), name: "Море (копія)" });
+    batch.set(client.doc(`${entries}/copy1_i1`), {
+      ...newEntry("alice", "copy1", "i1"),
+      quantity: 3,
+    });
+    await assertSucceeds(batch.commit());
+  });
+
+  it("не можна створити запис у списку, який у тому ж batch архівується", async (): Promise<void> => {
+    const client = db("alice");
+    const batch = client.batch();
+    batch.update(client.doc(`${lists}/l1`), { archivedAt: serverTimestamp(), ...stamp("alice") });
+    batch.set(client.doc(`${entries}/l1_i2`), newEntry("alice", "l1", "i2"));
+    await assertFails(batch.commit());
+  });
+
   it("id документа — `${listId}_${itemId}`", async (): Promise<void> => {
     await assertFails(entry("alice", "l1_x").set(newEntry("alice", "l1", "i2")));
     await assertFails(entry("alice", "i2").set(newEntry("alice", "l1", "i2")));

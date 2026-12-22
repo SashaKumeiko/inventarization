@@ -47,6 +47,7 @@ export interface TripScreenView {
     rename: string;
     archive: string;
     unarchive: string;
+    copyList: string;
     delete: string;
     confirm: string;
     archivedBanner: string;

@@ -49,6 +49,7 @@ export function createTestTripStore(): {
     waitForPendingWrites: vi.fn<TripApi["waitForPendingWrites"]>().mockResolvedValue(undefined),
     newListId: vi.fn<TripApi["newListId"]>().mockReturnValue("new"),
     createList: vi.fn<TripApi["createList"]>().mockResolvedValue(undefined),
+    copyList: vi.fn<TripApi["copyList"]>().mockResolvedValue(undefined),
     renameList: vi.fn<TripApi["renameList"]>().mockResolvedValue(undefined),
     archiveList: vi.fn<TripApi["archiveList"]>().mockResolvedValue(undefined),
     unarchiveList: vi.fn<TripApi["unarchiveList"]>().mockResolvedValue(undefined),
@@ -81,6 +82,7 @@ interface TripApiMocks {
   waitForPendingWrites: Mock<TripApi["waitForPendingWrites"]>;
   newListId: Mock<TripApi["newListId"]>;
   createList: Mock<TripApi["createList"]>;
+  copyList: Mock<TripApi["copyList"]>;
   renameList: Mock<TripApi["renameList"]>;
   archiveList: Mock<TripApi["archiveList"]>;
   unarchiveList: Mock<TripApi["unarchiveList"]>;

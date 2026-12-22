@@ -5,6 +5,7 @@ import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
 import { TRIP_ROAD_SECTION } from "../consts/sections.ts";
 import { TripViewModel } from "../viewmodels/TripViewModel.ts";
 import { TripActionButton } from "./TripActionButton.tsx";
+import { TripCopyButton } from "./TripCopyButton.tsx";
 import { TripListDialog } from "./TripListDialog.tsx";
 import { TripListHeader } from "./TripListHeader.tsx";
 import { TripRoad } from "./TripRoad.tsx";
@@ -99,13 +100,21 @@ export function TripScreen(): React.JSX.Element {
       {view.content === "list" && selected?.archived && (
         <div className={styles.banner}>
           <span className={styles.bannerText}>{texts.archivedBanner}</span>
-          <TripActionButton
-            variant="secondary"
-            action={view.activeLimit}
-            onClick={(): void => vm.unarchive(selected.id)}
-          >
-            {texts.unarchive}
-          </TripActionButton>
+          <div className={styles.bannerActions}>
+            <TripActionButton
+              variant="secondary"
+              action={view.activeLimit}
+              onClick={(): void => vm.unarchive(selected.id)}
+            >
+              {texts.unarchive}
+            </TripActionButton>
+            <TripCopyButton
+              label={texts.copyList}
+              action={view.activeLimit}
+              className={styles.iconButton}
+              onClick={(): void => vm.openCopy(selected.id)}
+            />
+          </div>
         </div>
       )}
       {view.content === "list" && view.allPacked && (

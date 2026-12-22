@@ -219,6 +219,7 @@ export function createFakeAppStores(
         waitForPendingWrites: async (): Promise<void> => {},
         newListId: (): string => "l1",
         createList: async (): Promise<void> => {},
+        copyList: async (): Promise<void> => {},
         renameList: async (): Promise<void> => {},
         archiveList: async (): Promise<void> => {},
         unarchiveList: async (): Promise<void> => {},

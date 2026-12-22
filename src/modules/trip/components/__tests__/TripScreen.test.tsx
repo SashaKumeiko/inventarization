@@ -309,4 +309,36 @@ describe("TripScreen", (): void => {
     expect(checkbox.checked).toBe(true);
     expect(test.selection.state.getState().addOnlyToSelected).toBe(true);
   });
+
+  it("архівний список: кнопка копіювання відкриває діалог із підставленою назвою й копіює список", (): void => {
+    const test = renderScreen();
+    act((): void => {
+      test.load(
+        { a1: archivedTripListDocument("2026-12-01T00:00:00Z", "Море") },
+        { a1_i1: tripEntryDocument("a1", "i1", { status: "packed", quantity: 2 }) },
+        { i1: belongingItemDocument },
+      );
+      test.selection.select("a1");
+    });
+
+    const copyButton = screen.getByRole("button", { name: uk.trip.copyList });
+    fireEvent.click(copyButton);
+    const panel = within(screen.getByRole("dialog", { name: uk.trip.copyTitle }));
+    const input = panel.getByRole<HTMLInputElement>("textbox", { name: uk.trip.nameLabel });
+    expect(input.value).toBe(`Море${uk.trip.copySuffix}`);
+    const submit = panel.getByRole<HTMLButtonElement>("button", { name: uk.trip.create });
+    expect(submit.disabled).toBe(false);
+
+    fireEvent.change(input, { target: { value: "Море 2027" } });
+    fireEvent.click(submit);
+
+    expect(test.api.copyList).toHaveBeenCalledWith(
+      "h1",
+      "new",
+      { name: "Море 2027", archivedAt: null, updatedBy: "u1" },
+      [{ listId: "new", itemId: "i1", status: "toTake", quantity: 2, updatedBy: "u1" }],
+    );
+    expect(test.selection.state.getState().listId).toBe("new");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });
