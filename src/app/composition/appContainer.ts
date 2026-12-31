@@ -1,6 +1,7 @@
 import { LoginViewModel } from "../../modules/auth/composition.ts";
 import { BelongingsSectionViewModel } from "../../modules/belongings/composition.ts";
 import { belongingSectionPath } from "../../modules/belongings/index.ts";
+import type { CatalogSection } from "../../modules/catalog/index.ts";
 import {
   HouseholdSettingsViewModel,
   JoinViewModel,
@@ -14,7 +15,6 @@ import {
   TripSectionViewModel,
   TripViewModel,
 } from "../../modules/trip/composition.ts";
-import type { TripItemSection } from "../../modules/trip/index.ts";
 import type { RouterNavigation } from "../../shared/types/router.ts";
 import { provide, ViewModelContainer } from "../../shared/viewmodel/ViewModelContainer.ts";
 import { AccessGateViewModel } from "../access/composition.ts";
@@ -25,18 +25,10 @@ import type { AppModule } from "../registry/types.ts";
 import { AccountViewModel } from "../settings/composition.ts";
 import type { AppStores } from "./appStores.ts";
 
-/** Розділи «Запасів» і «Речей» з тими самими позиціями, що й розділи «Валізи»: туди веде порожній розділ. */
-const TRIP_SOURCE_PATHS: Record<TripItemSection, string> = {
-  clothes: belongingSectionPath("clothes"),
-  hygiene: belongingSectionPath("hygiene"),
-  electronics: belongingSectionPath("electronics"),
-  documents: belongingSectionPath("documents"),
-  toys: belongingSectionPath("toys"),
-  otherBelongings: belongingSectionPath("otherBelongings"),
-  pharmacy: stockSectionPath("pharmacy"),
-  chemicals: stockSectionPath("chemicals"),
-  groceries: stockSectionPath("groceries"),
-};
+/** Адреса розділу на його сторінці — «Запаси» чи «Речі»: туди веде порожній розділ «Валізи». */
+function sourceSectionPath({ page, id }: CatalogSection): string {
+  return page === "stocks" ? stockSectionPath(id) : belongingSectionPath(id);
+}
 
 /**
  * Контейнер viewmodels (ADR-028): для кожного класу — фабрика з уже створеними stores, роутером
@@ -80,7 +72,8 @@ export function createAppContainer(
           stores.shoppingListSettings,
           stores.connectivity.state,
           router,
-          stockSectionPath("chemicals"),
+          stores.catalog.state,
+          stockSectionPath,
         ),
     ),
     provide(
@@ -97,12 +90,24 @@ export function createAppContainer(
     provide(
       TripViewModel,
       (section): TripViewModel =>
-        new TripViewModel(stores.trip, stores.tripSelection, stores.connectivity.state, section),
+        new TripViewModel(
+          stores.trip,
+          stores.tripSelection,
+          stores.connectivity.state,
+          stores.catalog.state,
+          section,
+        ),
     ),
     provide(
       TripRoadViewModel,
       (): TripRoadViewModel =>
-        new TripRoadViewModel(stores.trip, stores.tripSelection, stores.tripRoadSettings, router),
+        new TripRoadViewModel(
+          stores.trip,
+          stores.tripSelection,
+          stores.tripRoadSettings,
+          router,
+          stores.catalog.state,
+        ),
     ),
     provide(
       TripSectionViewModel,
@@ -112,7 +117,8 @@ export function createAppContainer(
           stores.tripSelection,
           stores.tripListSettings,
           router,
-          TRIP_SOURCE_PATHS,
+          stores.catalog.state,
+          sourceSectionPath,
           section,
         ),
     ),

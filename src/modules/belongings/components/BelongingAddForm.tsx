@@ -5,7 +5,7 @@ import { FormFeedback } from "../../../shared/ui/FormFeedback.tsx";
 import { TruncatedSelect } from "../../../shared/ui/TruncatedSelect.tsx";
 import type { BelongingInput } from "../types/belonging.ts";
 import type { BelongingsSectionView } from "../types/sectionView.ts";
-import { selectedCategory } from "../utils/selectedCategory.ts";
+import { selectedCategory } from "../../../shared/utils/selectedCategory.ts";
 import styles from "./BelongingForm.module.css";
 
 interface BelongingAddFormProps extends Pick<

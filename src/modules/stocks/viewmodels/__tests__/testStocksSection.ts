@@ -60,3 +60,13 @@ export function createTestStocksSection(): ReturnType<typeof createTestStocksSto
       })),
   };
 }
+
+/** Розділи з прихованою категорією «Кухня». */
+export const withoutKitchen = (sections: readonly CatalogSection[]): readonly CatalogSection[] =>
+  sections.map((section): CatalogSection => ({
+    ...section,
+    categories: section.categories.map((category): (typeof section.categories)[number] => ({
+      ...category,
+      hidden: category.id === "kitchen",
+    })),
+  }));

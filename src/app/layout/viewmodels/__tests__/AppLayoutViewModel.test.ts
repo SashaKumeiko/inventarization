@@ -16,11 +16,7 @@ import {
   SHOPPING_PATH,
   START_PATH,
 } from "../../../paths.ts";
-import {
-  TRIP_SECTION_LABELS,
-  TRIP_SECTION_PATHS,
-  TRIP_START_PATH,
-} from "../../../../modules/trip/index.ts";
+import { TRIP_START_PATH, tripSectionPath } from "../../../../modules/trip/index.ts";
 import { pageRouteId } from "../../../registry/pages.ts";
 import type { AppModule, PageId } from "../../../registry/types.ts";
 import type { NavItem, PageNav } from "../../types/nav.ts";
@@ -120,7 +116,7 @@ describe("AppLayoutViewModel", (): void => {
     expect(activeGroup(vm, "stocks", "/things")).toBeNull();
   });
 
-  it("справжній реєстр: «Запаси» без змін, «Речі» — шість розділів у двох групах, «Валіза» — «В дорогу» закріплений (Q-25)", (): void => {
+  it("справжній реєстр: «Запаси» без змін, «Речі» — шість розділів у двох групах, «Валіза» — «В дорогу» закріплений, далі «Речі» й «Запаси» (REQ-TRIP-03)", (): void => {
     const { stores } = createFakeAppStores();
     const vm = createVm(stores, createAppModules(stores));
     const { nav } = vm.getSnapshot();
@@ -152,15 +148,11 @@ describe("AppLayoutViewModel", (): void => {
     expect(
       nav.trip?.groups.map((group): string[] => group.items.map((item): string => item.label)),
     ).toEqual([
-      [TRIP_SECTION_LABELS.clothes, TRIP_SECTION_LABELS.hygiene, TRIP_SECTION_LABELS.pharmacy],
-      [TRIP_SECTION_LABELS.electronics, TRIP_SECTION_LABELS.documents, TRIP_SECTION_LABELS.toys],
-      [
-        TRIP_SECTION_LABELS.otherBelongings,
-        TRIP_SECTION_LABELS.chemicals,
-        TRIP_SECTION_LABELS.groceries,
-      ],
+      ["Одяг і взуття", "Гігієна", "Техніка"],
+      ["Документи", "Іграшки", "Інші речі"],
+      ["Продукти", "Хімія", "Аптечка"],
     ]);
-    expect(activeGroup(vm, "trip", TRIP_SECTION_PATHS.groceries)).toBe(2);
+    expect(activeGroup(vm, "trip", tripSectionPath("groceries"))).toBe(2);
     expect(activeGroup(vm, "trip", TRIP_START_PATH)).toBeNull();
   });
 
@@ -239,7 +231,7 @@ describe("AppLayoutViewModel", (): void => {
       expect(onChange).toHaveBeenCalled();
       expect(labels("belongings")).toEqual([
         ["Іграшки", "Гардероб", "Книжки", "Гігієна"],
-        ["Техніка", "Інше"],
+        ["Техніка", "Інші речі"],
       ]);
       const items = vm.getSnapshot().nav.belongings?.groups[0]?.items ?? [];
       expect(items[1]?.icon).toBe(Gem);
@@ -251,14 +243,14 @@ describe("AppLayoutViewModel", (): void => {
       expect(activeGroup(vm, "belongings", belongingSectionPath("documents"))).toBeNull();
     });
 
-    it("«Запаси»: «Покупки» завжди перші, решта — з каталогу; власний розділ запасів без екрана не показано", (): void => {
+    it("«Запаси»: «Покупки» завжди перші, решта, зокрема власний розділ, — з каталогу", (): void => {
       fake.notifyCatalog({
         [OWN_STOCKS]: ownSection("stocks", "Дача", -5),
         pharmacy: { name: "Ліки", order: -10, ...stamp },
         chemicals: { hidden: true, ...stamp },
       });
 
-      expect(labels("stocks")).toEqual([[uk.nav.shopping, "Ліки", uk.nav.groceries]]);
+      expect(labels("stocks")).toEqual([[uk.nav.shopping, "Ліки", "Дача", uk.nav.groceries]]);
       expect(firstNavItem(vm)?.path).toBe(SHOPPING_PATH);
     });
 
@@ -273,12 +265,27 @@ describe("AppLayoutViewModel", (): void => {
       ]);
     });
 
-    it("панелі «Валізи» й «Налаштувань» каталог не змінює", (): void => {
-      const { trip, settings } = vm.getSnapshot().nav;
+    it("«Валіза»: видимі розділи «Речей», потім «Запасів» — зі змінами каталогу; «В дорогу» закріплений", (): void => {
+      const { settings } = vm.getSnapshot().nav;
 
-      fake.notifyCatalog({ clothes: { name: "Гардероб", hidden: true, order: 9, ...stamp } });
+      fake.notifyCatalog({
+        [OWN_STOCKS]: ownSection("stocks", "Дача", -5),
+        [OWN_BELONGINGS]: ownSection("belongings", "Книжки", 0.5),
+        clothes: { name: "Гардероб", ...stamp },
+        hygiene: { hidden: true, ...stamp },
+        chemicals: { hidden: true, ...stamp },
+      });
 
-      expect(vm.getSnapshot().nav.trip).toEqual(trip);
+      expect(vm.getSnapshot().nav.trip?.pinned?.path).toBe(TRIP_START_PATH);
+      expect(labels("trip")).toEqual([
+        ["Гардероб", "Книжки", "Техніка"],
+        ["Документи", "Іграшки", "Інші речі"],
+        ["Дача", "Продукти", "Аптечка"],
+      ]);
+      expect(vm.getSnapshot().nav.trip?.groups[2]?.items[0]).toMatchObject({
+        path: tripSectionPath(OWN_STOCKS),
+        icon: BookOpen,
+      });
       expect(vm.getSnapshot().nav.settings).toEqual(settings);
     });
 

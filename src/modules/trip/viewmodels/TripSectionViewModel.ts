@@ -4,12 +4,19 @@ import { Column, SortDirection } from "../../../shared/consts/tableSort.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
 import type { ListSearchActions } from "../../../shared/types/listSearch.ts";
 import type { RouterNavigation } from "../../../shared/types/router.ts";
-import { byName, compareText } from "../../../shared/utils/compareItems.ts";
+import { byName } from "../../../shared/utils/compareItems.ts";
 import { formatQuantity } from "../../../shared/utils/quantity.ts";
 import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
 import { ViewModel } from "../../../shared/viewmodel/ViewModel.ts";
+import {
+  type CatalogSection,
+  type CatalogStore,
+  categoryPosition,
+  shownCategory,
+  type ShownSection,
+  shownSection,
+} from "../../catalog/index.ts";
 import { TRIP_ENTRY_QUANTITY_MAX } from "../consts/limits.ts";
-import { TRIP_SECTION_LABELS } from "../consts/sections.ts";
 import type { TripEntry } from "../entities/tripEntry.ts";
 import type { TripItem } from "../entities/tripItem.ts";
 import type { TripList } from "../entities/tripList.ts";
@@ -17,7 +24,6 @@ import type { TripListSettingsStore } from "../stores/TripListSettingsStore.ts";
 import type { TripSelectionStore } from "../stores/TripSelectionStore.ts";
 import type { TripStore } from "../stores/TripStore.ts";
 import type { TripSortColumn, TripSortSettings } from "../types/listSettings.ts";
-import type { TripItemSection } from "../types/sections.ts";
 import type {
   TripAddListOption,
   TripAddView,
@@ -25,10 +31,10 @@ import type {
   TripSectionRow,
   TripSectionView,
 } from "../types/tripSectionView.ts";
-import { categoryLabel } from "../utils/categoryLabel.ts";
 import { tripEntryId } from "../utils/entryId.ts";
 import { parseTripQuantity } from "../utils/quantity.ts";
 import { activeListsByName, findSelectedList } from "../utils/selectedList.ts";
+import { tripSections } from "../utils/tripSections.ts";
 
 type Store = Pick<TripStore, "state" | "addToLists" | "removeEntry">;
 
@@ -55,16 +61,18 @@ const TAKE_QUANTITY = 1;
  * позначка запасу «немає», сортування заголовками й пошук за назвою (REQ-TRIP-10, 11). Дотик
  * «Не беремо» → «Беремо» додає позицію в список одразу, а навпаки — лише після «Точно не
  * беремо?». «Додати в списки» додає позицію в кілька активних списків одним batch. В архівному
- * списку статуси лише для перегляду (REQ-TRIP-13). Розділ — параметр адреси.
+ * списку статуси лише для перегляду (REQ-TRIP-13). Розділ — параметр адреси, його назва й категорії —
+ * з каталогу (ADR-041).
  */
-export class TripSectionViewModel extends ViewModel<TripSectionView, [section: TripItemSection]> {
+export class TripSectionViewModel extends ViewModel<TripSectionView, [section: string]> {
   private readonly store: Store;
   private readonly selection: Pick<TripSelectionStore, "state">;
   private readonly settings: Pick<TripListSettingsStore, "state" | "update">;
   private readonly router: RouterNavigation;
-  /** Розділи «Запасів» і «Речей» з тими самими позиціями: порожній розділ веде туди додавати. */
-  private readonly sourcePaths: Readonly<Record<TripItemSection, string>>;
-  private readonly section: TripItemSection;
+  private readonly catalog: CatalogStore["state"];
+  /** Адреса розділу в «Запасах» чи «Речах»: порожній розділ веде туди додавати. */
+  private readonly sourcePath: (section: CatalogSection) => string;
+  private readonly sectionId: string;
   private readonly listSearch: ListSearch;
   private readonly dialog: DialogWatcher<Dialog>;
   /** Дії пошуку для компонента. */
@@ -75,18 +83,20 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
     selection: Pick<TripSelectionStore, "state">,
     settings: Pick<TripListSettingsStore, "state" | "update">,
     router: RouterNavigation,
-    sourcePaths: Readonly<Record<TripItemSection, string>>,
-    section: TripItemSection,
+    catalog: CatalogStore["state"],
+    sourcePath: (section: CatalogSection) => string,
+    sectionId: string,
   ) {
     const search = new ListSearch((): readonly TripSectionRow[] => this.getSnapshot().rows);
     const dialog = new DialogWatcher<Dialog>(CLOSED, [store.state, selection.state]);
-    super([store.state, selection.state, settings.state, search.state, dialog.state]);
+    super([store.state, selection.state, settings.state, catalog, search.state, dialog.state]);
     this.store = store;
     this.selection = selection;
     this.settings = settings;
     this.router = router;
-    this.sourcePaths = sourcePaths;
-    this.section = section;
+    this.catalog = catalog;
+    this.sourcePath = sourcePath;
+    this.sectionId = sectionId;
     this.listSearch = search;
     this.search = search.actions;
     this.dialog = dialog;
@@ -101,13 +111,14 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
         .map(({ itemId }): string => itemId),
     );
     const sort = this.settings.state.getState();
+    const section = shownSection(this.sections(), this.sectionId);
     const rows = items
-      .filter(({ module }): boolean => module === this.section)
-      .map((item): TripSectionRow => this.row(item, inSelected.has(item.id)))
-      .toSorted(comparator(sort));
+      .filter(({ module }): boolean => module === section.id)
+      .toSorted(comparator(section, inSelected, sort))
+      .map((item): TripSectionRow => this.row(section, item, inSelected.has(item.id)));
     const content = rows.length > 0 ? "table" : "empty";
     const t = uk.trip;
-    const title = TRIP_SECTION_LABELS[this.section];
+    const title = section.name;
     return {
       texts: {
         title,
@@ -211,8 +222,15 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
 
   /** Порожній розділ: перейти туди, де такі позиції додають. */
   readonly openSource = (): void => {
-    void this.router.navigate(this.sourcePaths[this.section]);
+    const section = this.sections().find(({ id }): boolean => id === this.sectionId);
+    if (section) {
+      void this.router.navigate(this.sourcePath(section));
+    }
   };
+
+  private sections(): readonly CatalogSection[] {
+    return tripSections(this.catalog.getState().sections);
+  }
 
   /**
    * Відкриває вікно й стежить за stores, поки воно відкрите: вікно, якого вже не показати (позицію
@@ -246,15 +264,15 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
     return this.store.state.getState().entries.some((entry): boolean => entry.id === id);
   }
 
-  private row(item: TripItem, taking: boolean): TripSectionRow {
+  private row(section: ShownSection, item: TripItem, taking: boolean): TripSectionRow {
     const t = uk.trip;
+    const category = shownCategory(section, item.category);
     const statusLabel = taking ? t.taking : t.notTaking;
     return {
       id: item.id,
       name: item.name,
-      categoryLabel: categoryLabel(this.section, item.category),
-      // Кольори категорій належать модулям запасів і речей; «Валіза» їх не знає (як покупки).
-      categoryTone: "neutral",
+      categoryLabel: category.name,
+      categoryTone: category.tone,
       taking,
       statusLabel,
       toggleLabel: t.toggleTaking(item.name),
@@ -307,17 +325,18 @@ export class TripSectionViewModel extends ViewModel<TripSectionView, [section: T
   }
 }
 
-/** Категорія — за підписом; статус — «Беремо» вище; за рівності — за назвою. */
-function comparator({
-  sortBy,
-  sortDirection,
-}: TripSortSettings): (a: TripSectionRow, b: TripSectionRow) => number {
+/** Категорія — у порядку розділу; статус — «Беремо» вище; за рівності — за назвою. */
+function comparator(
+  section: ShownSection,
+  taken: ReadonlySet<string>,
+  { sortBy, sortDirection }: TripSortSettings,
+): (a: TripItem, b: TripItem) => number {
   const selected = {
     [Column.Name]: byName,
-    [Column.Category]: (a: TripSectionRow, b: TripSectionRow): number =>
-      compareText(a.categoryLabel, b.categoryLabel),
-    [Column.Status]: (a: TripSectionRow, b: TripSectionRow): number =>
-      Number(b.taking) - Number(a.taking),
+    [Column.Category]: (a: TripItem, b: TripItem): number =>
+      categoryPosition(section, a.category) - categoryPosition(section, b.category),
+    [Column.Status]: (a: TripItem, b: TripItem): number =>
+      Number(taken.has(b.id)) - Number(taken.has(a.id)),
   }[sortBy];
   const sign = sortDirection === SortDirection.Descending ? -1 : 1;
   return (a, b): number => sign * selected(a, b) || byName(a, b);

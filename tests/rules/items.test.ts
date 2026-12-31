@@ -3,7 +3,9 @@ import { deleteField, type FieldValue } from "firebase/firestore";
 import { beforeEach, describe, it } from "vitest";
 // oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне іконки (React), а тут потрібна лише константа.
 import { DEFAULT_CATEGORY_IDS } from "../../src/modules/catalog/consts/defaultCategories.ts";
-import { ITEM_NAME_MAX_LENGTH, MODULE_IDS } from "../../src/shared/consts/item.ts";
+// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне іконки (React), а тут потрібна лише константа.
+import { DEFAULT_SECTION_IDS } from "../../src/modules/catalog/consts/defaultSections.ts";
+import { ITEM_NAME_MAX_LENGTH } from "../../src/shared/consts/item.ts";
 import { PRIORITIES } from "../../src/shared/consts/priority.ts";
 import { STATUSES } from "../../src/shared/consts/status.ts";
 import { db, household, past, seed, setupTestEnv, stamp } from "./helpers.ts";
@@ -93,7 +95,7 @@ describe("items: створення", (): void => {
     await assertFails(create({ ...newItem("alice"), status: 1 }));
   });
 
-  it.each(MODULE_IDS)("модуль %s дозволений", async (module): Promise<void> => {
+  it.each(DEFAULT_SECTION_IDS.stocks)("модуль %s дозволений", async (module): Promise<void> => {
     await assertSucceeds(create({ ...newItem("alice"), module, category: "other" }));
   });
 

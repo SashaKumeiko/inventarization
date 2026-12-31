@@ -143,8 +143,9 @@ export const uk = {
     noMatches: "Нічого не знайдено",
     counter: (current: number, total: number): string => `${current} з ${total}`,
   },
-  /** Сторінка «Запаси»: тексти, спільні для розділів, і свої тексти кожного розділу. */
+  /** Сторінка «Запаси»: тексти, спільні для розділів, і свої тексти вбудованих розділів. */
   stocks: {
+    /** Лише поки розділ має типову назву; власному й перейменованому — назва з каталогу й `emptyMessage`. */
     sections: {
       chemicals: {
         title: "Побутова хімія",
@@ -159,6 +160,8 @@ export const uk = {
         emptyMessage: "Продуктів ще немає. Додайте першу позицію.",
       },
     },
+    emptyMessage: (section: string): string =>
+      `У розділі «${section}» ще немає позицій. Додайте першу.`,
     documentTitle: (section: string): string => `${section} · Домашні запаси`,
     /** Усі розділи запасів приховано: лише коли двоє сховали останні одночасно. */
     noSections: "Усі розділи цієї сторінки приховано.",
@@ -184,10 +187,7 @@ export const uk = {
     addFirst: "Додати першу позицію",
     sort: "Сортувати",
   },
-  /**
-   * Типові назви вбудованих категорій для каталогу (modules/catalog). «Покупки» й «Валіза» до
-   * CAT-05 і CAT-06 беруть підписи звідси напряму.
-   */
+  /** Типові назви вбудованих категорій для каталогу (modules/catalog); екрани беруть їх з нього. */
   categories: {
     pharmacy: {
       pain: "Знеболювальні",
@@ -256,6 +256,8 @@ export const uk = {
   catalog: {
     /** «Інше» власного розділу; у вбудованих — підписи з `categories`. */
     otherCategory: "Інше",
+    /** Розділ позиції, якого немає в каталозі: видалений або ще не завантажений. */
+    unknownSection: "Інше",
     /** Назви іконок розділів для читача екрана; ключі — `SECTION_ICONS` (modules/catalog). */
     icons: {
       apple: "Яблуко",
@@ -320,14 +322,14 @@ export const uk = {
     finishFailed: "Не вдалося завершити покупки. Спробуйте ще раз.",
     title: "Список покупок",
     documentTitle: "Список покупок · Домашні запаси",
-    /** Категорія, якої не знає ця версія застосунку. */
-    unknownCategory: "Інше",
     loading: "Завантажуємо список…",
     loadFailed: "Не вдалося завантажити список покупок.",
     offlineMessage: "Немає мережі. Список з'явиться, коли вона повернеться.",
     retry: "Спробувати ще",
     emptyMessage: "Усе є — купувати нічого",
     openChemicals: "Перейти до хімії",
+    /** Коли хімію перейменовано чи сховано. */
+    openSection: (section: string): string => `Перейти до «${section}»`,
   },
   /** Сторінка «Речі» (BEL-02): розділи — пункти її нижньої панелі й заголовки екранів. */
   belongings: {
@@ -337,7 +339,7 @@ export const uk = {
       electronics: "Техніка",
       documents: "Документи",
       toys: "Іграшки",
-      otherBelongings: "Інше",
+      otherBelongings: "Інші речі",
     },
     documentTitle: (section: string): string => `${section} · Речі · Домашні запаси`,
     loading: "Завантажуємо речі…",
@@ -367,7 +369,7 @@ export const uk = {
   trip: {
     title: "Валіза",
     documentTitle: (section: string): string => `${section} · Валіза · Домашні запаси`,
-    /** Закріплений розділ «Валізи»; решта підписів — з «Запасів» і «Речей» (TRIP-03). */
+    /** Закріплений розділ «Валізи»; решта підписів — з каталогу. */
     sections: {
       road: "В дорогу",
     },
@@ -419,7 +421,6 @@ export const uk = {
     outOfStock: "Немає вдома",
     sectionEmpty: (section: string): string => `У розділі «${section}» ще немає позицій.`,
     openSource: (section: string): string => `Додати в «${section}»`,
-    unknownCategory: "Інше",
     addToLists: "Додати в списки",
     addToListsOf: (name: string): string => `Додати «${name}» у списки`,
     listsLabel: "Списки",

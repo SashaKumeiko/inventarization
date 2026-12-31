@@ -1,15 +1,16 @@
 import { matchPath } from "react-router";
 import { describe, expect, it } from "vitest";
 import { BELONGINGS_PATH } from "../../../modules/belongings/index.ts";
-import { DEFAULT_SECTION_IDS } from "../../../modules/catalog/index.ts";
-import { TRIP_ITEM_SECTIONS, TRIP_ROUTE, TRIP_START_PATH } from "../../../modules/trip/index.ts";
-import { MODULE_IDS } from "../../../shared/consts/item.ts";
+import { TRIP_ROUTE, TRIP_START_PATH } from "../../../modules/trip/index.ts";
 import { MENU_ITEMS } from "../../layout/consts/menu.ts";
 import { LOGIN_PATH, SETTINGS_PATH, SETTINGS_START_PATH } from "../../paths.ts";
 import { pageSections } from "../../registry/navigation.ts";
 import { createAppModules } from "../appModules.ts";
 import { createFakeAppStores } from "./fakeAppStores.ts";
-import type { ModuleRoute } from "../../registry/types.ts";
+import type { ModuleRoute, NavEntry } from "../../registry/types.ts";
+
+/** Те, що видно на панелі. */
+const shown = ({ label, icon }: NavEntry): Pick<NavEntry, "label" | "icon"> => ({ label, icon });
 
 // Помилки реєстру ловить цей тест, а не перевірки під час роботи застосунку (ADR-018).
 describe("реєстр застосунку", (): void => {
@@ -63,28 +64,15 @@ describe("реєстр застосунку", (): void => {
     expect([...pages.keys()].toSorted()).toEqual(["belongings", "settings", "stocks", "trip"]);
   });
 
-  it("розділи «Валізи»: «В дорогу» закріплений першим, далі — усі розділи запасів і речей", (): void => {
-    const trip = pages.get("trip") ?? [];
+  it("розділи «Валізи»: «В дорогу» закріплений першим, далі — розділи «Речей», потім «Запасів» (REQ-TRIP-03)", (): void => {
+    const [road, ...trip] = pages.get("trip") ?? [];
 
-    expect(trip[0]).toMatchObject({ path: TRIP_START_PATH, pinned: true });
-    expect(trip.filter((section): boolean => section.pinned === true)).toHaveLength(1);
-    // Розділ «Валізи» показує позиції з тим самим `module`: переліки мають збігатися (ADR-032).
-    expect([...TRIP_ITEM_SECTIONS].toSorted()).toEqual(
-      [...MODULE_IDS, ...DEFAULT_SECTION_IDS.belongings].toSorted(),
+    expect(road).toMatchObject({ path: TRIP_START_PATH, pinned: true });
+    expect(trip.filter((section): boolean => section.pinned === true)).toEqual([]);
+    // Ті самі назви, іконки й порядок, що на панелях «Речей» і «Запасів» (без «Покупок»).
+    expect(trip.map(shown)).toEqual(
+      [...(pages.get("belongings") ?? []), ...(pages.get("stocks") ?? []).slice(1)].map(shown),
     );
-  });
-
-  it("розділи «Валізи» з позиціями мають ті самі іконки, що в «Запасах» і «Речах» (ADR-037)", (): void => {
-    const sources = [...(pages.get("stocks") ?? []), ...(pages.get("belongings") ?? [])];
-    const trip = (pages.get("trip") ?? []).filter((section): boolean => section.pinned !== true);
-    // Підписи розділів «Валізи» — ті самі, що в «Запасах» і «Речах» (TRIP_SECTION_LABELS).
-    const mismatched = trip.filter(
-      (section): boolean =>
-        sources.find((source): boolean => source.label === section.label)?.icon !== section.icon,
-    );
-
-    expect(trip).toHaveLength(TRIP_ITEM_SECTIONS.length);
-    expect(mismatched).toEqual([]);
   });
 
   it("пункт меню «Налаштування» й адреса /settings ведуть на перший розділ сторінки settings", (): void => {

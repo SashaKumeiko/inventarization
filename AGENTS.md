@@ -79,8 +79,8 @@ src/
     firebase/       # лише ініціалізація Firebase (getFirebase() → db, auth) і snapshotOptions
     api/            # базові класи api, спільні для модулів (ItemsApi — позиції в households/{id}/items, ADR-028)
     entities/       # сутності застосунку, лише типи (Item, Household, UserProfile, AuthUser)
-    types/          # типи запитів і допоміжні, лише типи (Status, ModuleId, Public)
-    consts/         # константи, без типів (STATUSES, MODULE_IDS)
+    types/          # типи запитів і допоміжні, лише типи (Status, ItemModuleView, Public)
+    consts/         # константи, без типів (STATUSES, ITEM_NAME_MAX_LENGTH)
     schemas/        # Effect Schema документів Firestore з простими перетвореннями (ItemSchema, TimestampToDate)
     dto/            # типи DTO, похідні від схем, без значень (ItemDto = ItemSchema["Encoded"])
     ui/             # спільні компоненти (Button, Spinner, Badge, ItemTable)

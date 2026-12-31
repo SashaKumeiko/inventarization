@@ -1,5 +1,4 @@
 import type { SelectGroup } from "../../../shared/types/select.ts";
-import type { TripSection } from "./sections.ts";
 import type { TripDialogKind } from "./tripDialog.ts";
 
 /** Список у шапці й на плашці. */
@@ -30,10 +29,13 @@ export interface TripDialogView {
 }
 
 export interface TripScreenView {
-  /** «В дорогу», якщо в адресі сторінки розділу немає чи він невідомий. */
+  /** «В дорогу», якщо в адресі сторінки розділу немає або він прихований чи невідомий. */
   redirect: string | null;
-  /** Розділ з адреси (без розділу — «В дорогу»): під шапкою його вміст. */
-  section: TripSection;
+  /**
+   * Розділ, вміст якого під шапкою: «В дорогу» чи id розділу каталогу; `null` — перехід або
+   * невідомий розділ, поки каталог завантажується (`content` — «loading»).
+   */
+  section: string | null;
   texts: {
     title: string;
     documentTitle: string;

@@ -5,22 +5,17 @@ import { uk } from "../../../../shared/i18n/uk.ts";
 import type { CatalogSection } from "../../../catalog/index.ts";
 import type { ItemEditorInput } from "../../../../shared/types/itemChanges.ts";
 import type { StocksSectionView } from "../../types/sectionView.ts";
-import { belongingDocument, createTestStocksSection, itemDocument } from "./testStocksSection.ts";
+import {
+  belongingDocument,
+  createTestStocksSection,
+  itemDocument,
+  withoutKitchen,
+} from "./testStocksSection.ts";
 
 const bread = { ...itemDocument, name: "Хліб", module: "groceries", category: "bread" };
 const pills = { ...itemDocument, name: "Пігулки", module: "pharmacy", category: "pain" };
 
 const OWN_SECTION_ID = "Garage00000000000000";
-
-/** Розділи з прихованою категорією «Кухня». */
-const withoutKitchen = (sections: readonly CatalogSection[]): readonly CatalogSection[] =>
-  sections.map((section): CatalogSection => ({
-    ...section,
-    categories: section.categories.map((category): (typeof section.categories)[number] => ({
-      ...category,
-      hidden: category.id === "kitchen",
-    })),
-  }));
 
 // Розділи над одним store: що в кожного своє, а що спільне. Таблиця, форма й картка одного
 // розділу — у StocksSectionViewModel.test.ts.
@@ -316,7 +311,16 @@ describe("розділи «Запасів»", (): void => {
       icon: "car",
       order: 0,
       hidden: false,
-      categories: [],
+      categories: [
+        {
+          id: "Tools000000000000000",
+          sectionId: OWN_SECTION_ID,
+          name: "Інструменти",
+          tone: "brown",
+          order: 0,
+          hidden: false,
+        },
+      ],
     };
 
     it.each(["", "unknown"])("адреса з розділом «%s» веде на перший розділ", (section): void => {
@@ -361,11 +365,46 @@ describe("розділи «Запасів»", (): void => {
       });
     });
 
-    it("власний розділ ще не показуємо (CAT-05): перехід на перший вбудований", (): void => {
+    it("власний розділ: назва, нейтральні тексти, категорії, позиції й запис", async (): Promise<void> => {
       test.setSections((sections): readonly CatalogSection[] => [own, ...sections]);
+      expect(view("").redirect).toBe(`/stocks/${OWN_SECTION_ID}`);
 
-      expect(view(OWN_SECTION_ID).redirect).toBe("/stocks/groceries");
-      expect(view("").redirect).toBe("/stocks/groceries");
+      test.notify({ i1: itemDocument });
+      const vm = test.createViewModel(OWN_SECTION_ID);
+      expect(vm.getSnapshot()).toMatchObject({
+        redirect: null,
+        content: "empty",
+        texts: {
+          title: "Гараж",
+          documentTitle: "Гараж · Домашні запаси",
+          emptyMessage: uk.stocks.emptyMessage("Гараж"),
+          namePlaceholder: "Нова позиція",
+        },
+        addDefaults: { category: "Tools000000000000000" },
+      });
+
+      await vm.add({ ...vm.getSnapshot().addDefaults, name: "Свердло" });
+      const added = { module: OWN_SECTION_ID, category: "Tools000000000000000" };
+      expect(test.add.mock.calls[0]?.[1]).toMatchObject(added);
+
+      test.notify({ i1: itemDocument, i2: { ...itemDocument, ...added, name: "Свердло" } });
+      expect(vm.getSnapshot().rows).toMatchObject([
+        { id: "i2", categoryLabel: "Інструменти", categoryTone: "brown" },
+      ]);
+      expect(names("chemicals")).toEqual(["Порошок"]);
+    });
+
+    it("перейменований вбудований: тексти з новою назвою, а після повернення типової — свої", (): void => {
+      test.notify({});
+      patchSection("chemicals", { name: "Побут" });
+      expect(test.vm.getSnapshot().texts).toMatchObject({
+        title: "Побут",
+        documentTitle: "Побут · Домашні запаси",
+        emptyMessage: uk.stocks.emptyMessage("Побут"),
+      });
+
+      patchSection("chemicals", { name: uk.nav.chemicals });
+      expect(test.vm.getSnapshot().texts).toMatchObject(uk.stocks.sections.chemicals);
     });
 
     it("усі розділи приховано — пояснення без переходу, «+» і запису", async (): Promise<void> => {

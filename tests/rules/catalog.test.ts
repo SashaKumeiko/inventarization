@@ -9,7 +9,6 @@ import { CATEGORY_TONES } from "../../src/modules/catalog/consts/categoryTones.t
 import * as limits from "../../src/modules/catalog/consts/limits.ts";
 // oxlint-disable-next-line no-restricted-imports -- константа внутрішня для модуля: index.ts її не віддає.
 import { CATALOG_PAGES } from "../../src/modules/catalog/consts/pages.ts";
-import { MODULE_IDS } from "../../src/shared/consts/item.ts";
 import {
   autoId,
   BELONGING_SECTION,
@@ -106,7 +105,7 @@ describe("sections: власний розділ", (): void => {
 });
 
 describe("sections: вбудований розділ", (): void => {
-  it.each([...MODULE_IDS, ...DEFAULT_SECTION_IDS.belongings])(
+  it.each([...DEFAULT_SECTION_IDS.stocks, ...DEFAULT_SECTION_IDS.belongings])(
     "%s: кожне поле записується окремо, починаючи без документа",
     async (id): Promise<void> => {
       for (const changes of [{ hidden: true }, { name: "Нова" }, { icon: "tree" }, { order: 2 }]) {

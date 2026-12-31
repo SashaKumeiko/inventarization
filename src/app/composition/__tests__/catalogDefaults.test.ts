@@ -15,11 +15,9 @@ import { BelongingsSectionViewModel } from "../../../modules/belongings/composit
 import {
   type CatalogPage,
   type CatalogSection,
-  DEFAULT_SECTION_IDS,
   sectionIcon,
 } from "../../../modules/catalog/index.ts";
 import { StocksSectionViewModel } from "../../../modules/stocks/composition.ts";
-import { MODULE_IDS } from "../../../shared/consts/item.ts";
 import { SHOPPING_PATH } from "../../paths.ts";
 import { pageSections } from "../../registry/navigation.ts";
 import type { NavEntry } from "../../registry/types.ts";
@@ -35,7 +33,11 @@ interface ExpectedSection {
   categories: readonly (readonly [id: string, name: string, tone: string])[];
 }
 
-/** Розділи й категорії, якими вони були до каталогу (CAT-02): без змін користувача такими й лишаються. */
+/**
+ * Розділи й категорії, якими вони були до каталогу (CAT-02): без змін користувача такими й
+ * лишаються. Виняток — назва `otherBelongings`: була «Інше», «Інші речі» — рішення власника
+ * (2026-12-31); id той самий, тож речі розділу на місці.
+ */
 const BEFORE_CATALOG: Record<CatalogPage, readonly ExpectedSection[]> = {
   stocks: [
     {
@@ -151,7 +153,7 @@ const BEFORE_CATALOG: Record<CatalogPage, readonly ExpectedSection[]> = {
     },
     {
       id: "otherBelongings",
-      name: "Інше",
+      name: "Інші речі",
       icon: Backpack,
       categories: [
         ["bags", "Сумки й рюкзаки", "blue"],
@@ -224,10 +226,6 @@ describe("каталог без змін користувача", (): void => {
       );
     },
   );
-
-  it("вбудовані розділи запасів — ті самі, що MODULE_IDS у shared/", (): void => {
-    expect([...DEFAULT_SECTION_IDS.stocks].toSorted()).toEqual([...MODULE_IDS].toSorted());
-  });
 
   it("форми розділів пропонують ті самі категорії в тому самому порядку", (): void => {
     const offered = {

@@ -13,6 +13,7 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
+  color: var(--color-text-muted);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-touch-callout: none;

@@ -1,4 +1,4 @@
-import type { BelongingCategoryOption } from "../types/sectionView.ts";
+import type { SelectOption } from "../types/select.ts";
 
 /**
  * Значення списку категорій у формі: вибране користувачем (`null` — ще не вибирав), поки така
@@ -6,7 +6,7 @@ import type { BelongingCategoryOption } from "../types/sectionView.ts";
  * `<select>` зі значенням поза варіантами показав би перший із них.
  */
 export function selectedCategory(
-  options: readonly BelongingCategoryOption[],
+  options: readonly SelectOption<string>[],
   chosen: string | null,
   fallback: string,
 ): string {

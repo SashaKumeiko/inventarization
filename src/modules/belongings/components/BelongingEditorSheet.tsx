@@ -7,7 +7,7 @@ import { Sheet } from "../../../shared/ui/Sheet.tsx";
 import { TruncatedSelect } from "../../../shared/ui/TruncatedSelect.tsx";
 import type { BelongingInput } from "../types/belonging.ts";
 import type { BelongingEditorView, BelongingsSectionView } from "../types/sectionView.ts";
-import { selectedCategory } from "../utils/selectedCategory.ts";
+import { selectedCategory } from "../../../shared/utils/selectedCategory.ts";
 import styles from "./BelongingForm.module.css";
 
 interface BelongingEditorSheetProps extends Pick<

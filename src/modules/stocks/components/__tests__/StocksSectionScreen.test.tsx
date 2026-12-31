@@ -6,6 +6,7 @@ import { ViewModelContainerContext } from "../../../../shared/viewmodel/ViewMode
 import {
   createTestStocksSection,
   itemDocument,
+  withoutKitchen,
 } from "../../viewmodels/__tests__/testStocksSection.ts";
 import { STOCKS_ROUTE } from "../../consts/paths.ts";
 import { StocksSectionScreen } from "../StocksSectionScreen.tsx";
@@ -29,6 +30,14 @@ function closeButton(panel: HTMLElement): HTMLElement {
 /** Рядок таблиці за назвою позиції. */
 function row(name: string): HTMLElement | null {
   return screen.getByRole("rowheader", { name }).closest("tr");
+}
+
+function categoryField(): HTMLSelectElement {
+  return screen.getByRole<HTMLSelectElement>("combobox", { name: uk.itemTable.categoryLabel });
+}
+
+function saveButton(): HTMLButtonElement {
+  return screen.getByRole<HTMLButtonElement>("button", { name: uk.itemEditor.save });
 }
 
 type TestScreen = ReturnType<typeof createTestStocksSection> & {
@@ -251,6 +260,27 @@ describe("StocksSectionScreen", (): void => {
     expect(deleteItem).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: uk.itemEditor.confirmDelete }));
     expect(deleteItem).toHaveBeenCalledWith("h1", "i1");
+  });
+
+  it("категорію сховали, поки картка відкрита: показано «Інше», її не записано; першу категорію можна вибрати", (): void => {
+    const { notify, setSections, updateItem } = renderScreen();
+    act((): void => notify({ i1: { ...itemDocument, category: "kitchen" } }));
+    fireEvent.click(screen.getByRole("button", { name: "Порошок" }));
+    act((): void => setSections(withoutKitchen));
+
+    expect(categoryField().value).toBe("other");
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "Гель" },
+    });
+    fireEvent.click(saveButton());
+    expect(updateItem).toHaveBeenLastCalledWith("h1", "i1", { name: "Гель" }, "u1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Порошок" }));
+    fireEvent.change(categoryField(), { target: { value: "laundry" } });
+    expect(categoryField().value).toBe("laundry");
+    fireEvent.click(saveButton());
+    expect(updateItem).toHaveBeenLastCalledWith("h1", "i1", { category: "laundry" }, "u1");
   });
 
   it("перемикає чекбокси колонок у налаштуваннях таблиці", (): void => {

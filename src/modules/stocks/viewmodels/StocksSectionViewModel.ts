@@ -25,12 +25,17 @@ import { AddFeedback } from "../../../shared/viewmodel/AddFeedback.ts";
 import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import {
+  type CatalogSection,
   type CatalogStore,
+  categoryOptions,
+  categoryPosition,
+  chosenCategory,
+  hasDefaultName,
+  isOffered,
   OTHER_CATEGORY_ID,
   type PickedSection,
   pickSection,
   shownCategory,
-  visibleCategories,
 } from "../../catalog/index.ts";
 import { NO_FAILURES } from "../consts/initialStocksState.ts";
 import type { StocksColumnsStore } from "../stores/StocksColumnsStore.ts";
@@ -42,7 +47,6 @@ import type {
   StocksTexts,
 } from "../types/sectionView.ts";
 import { stockSectionPath } from "../utils/sectionPath.ts";
-import { type StockSection, stockSections } from "../utils/stockSections.ts";
 
 interface Connectivity extends ViewSource {
   getState: () => { online: boolean };
@@ -58,7 +62,10 @@ interface FrozenOrder {
   ids: readonly string[];
 }
 
-/** Відкрита картка: значення на момент відкриття — з ними порівнюються зміни (ADR-009). */
+/**
+ * Відкрита картка: значення на момент відкриття — з ними порівнюються зміни (ADR-009). Категорія —
+ * як у базі; показану за поточним каталогом рахує знімок.
+ */
 interface Selection {
   id: string | null;
   original: ItemEditorValues | null;
@@ -169,13 +176,13 @@ export class StocksSectionViewModel extends ViewModel<StocksSectionView, [sectio
     };
   }
 
-  private pick(): PickedSection<StockSection> {
+  private pick(): PickedSection {
     const { sections, loading } = this.catalog.getState();
-    return pickSection(stockSections(sections), loading, this.sectionId);
+    return pickSection(sections.stocks, loading, this.sectionId);
   }
 
   private sectionPart(
-    section: StockSection,
+    section: CatalogSection,
     items: readonly Item[],
     settings: StocksListSettings,
   ): SectionPart {
@@ -184,24 +191,26 @@ export class StocksSectionViewModel extends ViewModel<StocksSectionView, [sectio
       items.filter((item): boolean => item.module === section.id),
       compare,
     );
-    const categories = visibleCategories(section).map(
-      ({ id, name }): { value: string; label: string } => ({ value: id, label: name }),
-    );
-    const selected = ordered.find(({ id }): boolean => id === this.selection.getState().id);
+    const categories = categoryOptions(section);
+    const { id: selectedId, original } = this.selection.getState();
+    const selected = ordered.find(({ id }): boolean => id === selectedId);
     return {
       rows: ordered.map((item): StockRow => this.row(section, item)),
       categories,
-      editor: selected
-        ? createItemEditorView(this.editorValues(section, selected), categories)
-        : null,
+      editor:
+        selected && original
+          ? createItemEditorView(
+              { ...selected, category: shownCategory(section, original.category).id },
+              categories,
+            )
+          : null,
       canSort: this.canSort(ordered, compare),
     };
   }
 
-  /** Заголовок довший за назву на панелі («Побутова хімія» — «Хімія»), тож він не з каталогу. */
-  private texts(section: StockSection | undefined): StocksTexts {
+  private texts(section: CatalogSection | undefined): StocksTexts {
     const { title, emptyMessage } = section
-      ? uk.stocks.sections[section.id]
+      ? this.sectionTexts(section)
       : { title: uk.menu.stocks, emptyMessage: uk.stocks.noSections };
     return {
       title,
@@ -225,6 +234,22 @@ export class StocksSectionViewModel extends ViewModel<StocksSectionView, [sectio
     };
   }
 
+  /**
+   * Заголовок і порожній стан — з назвою розділу в каталозі. Вбудований, поки його не
+   * перейменовано, має власні тексти: вони називають розділ інакше («Побутова хімія» — «Хімія» на
+   * панелі), тож новій назві суперечили б.
+   */
+  private sectionTexts(section: CatalogSection): Pick<StocksTexts, "title" | "emptyMessage"> {
+    const builtIn: Partial<Record<string, Pick<StocksTexts, "title" | "emptyMessage">>> =
+      uk.stocks.sections;
+    return (
+      (hasDefaultName(section) ? builtIn[section.id] : undefined) ?? {
+        title: section.name,
+        emptyMessage: uk.stocks.emptyMessage(section.name),
+      }
+    );
+  }
+
   /** Початкові значення форми додавання: статус «є» (Q-22), кількість 1, «необхідно». */
   private addDefaults(category: string): ItemFieldsValues {
     return {
@@ -235,20 +260,8 @@ export class StocksSectionViewModel extends ViewModel<StocksSectionView, [sectio
     };
   }
 
-  /** Значення картки: невідома категорія — «Інше», як у таблиці. */
-  private editorValues(section: StockSection, item: Item): ItemEditorValues & { id: string } {
-    return {
-      id: item.id,
-      name: item.name,
-      category: shownCategory(section, item.category).id,
-      status: item.status,
-      priority: item.priority,
-      quantity: item.quantity,
-    };
-  }
-
   private row(
-    section: StockSection,
+    section: CatalogSection,
     { id, name, status, priority, category, quantity }: Item,
   ): StockRow {
     const shown = shownCategory(section, category);
@@ -282,10 +295,6 @@ export class StocksSectionViewModel extends ViewModel<StocksSectionView, [sectio
     return loading ? "loading" : "empty";
   }
 
-  private isOffered(section: StockSection, category: string): boolean {
-    return visibleCategories(section).some(({ id }): boolean => id === category);
-  }
-
   private canSort(items: readonly Item[], compare: (a: Item, b: Item) => number): boolean {
     return items.some((item, index): boolean => {
       const previous = items[index - 1];
@@ -301,7 +310,7 @@ export class StocksSectionViewModel extends ViewModel<StocksSectionView, [sectio
     const { section } = this.pick();
     // Форма пропонує лише видимі категорії розділу, тож інтерфейс сюди не доходить: це лише захист
     // запису.
-    if (!section || !this.isOffered(section, item.category)) {
+    if (!section || !isOffered(section, item.category)) {
       return uk.stocks.addFailed(item.name);
     }
     const saved = await this.addFeedback.track(
@@ -330,10 +339,9 @@ export class StocksSectionViewModel extends ViewModel<StocksSectionView, [sectio
   };
 
   readonly openItem = (id: string): void => {
-    const item = this.find(id);
-    const { section } = this.pick();
-    if (item && section) {
-      this.selection.setState({ id, original: this.editorValues(section, item) });
+    const original = this.find(id);
+    if (original) {
+      this.selection.setState({ id, original });
     }
   };
 
@@ -351,10 +359,7 @@ export class StocksSectionViewModel extends ViewModel<StocksSectionView, [sectio
     const { id, original } = this.selection.getState();
     const { section } = this.pick();
     if (section && id !== null && original && this.find(id)) {
-      const chosen =
-        this.isOffered(section, values.category) &&
-        values.category !== shownCategory(section, original.category).id;
-      const category = chosen ? values.category : original.category;
+      const category = chosenCategory(section, original.category, values.category);
       this.store.updateItem(id, changedItemFields(original, { ...values, category }));
     }
     this.closeItem();
@@ -435,15 +440,14 @@ export class StocksSectionViewModel extends ViewModel<StocksSectionView, [sectio
 
   /** Категорії — у порядку розділу, невідома — разом з «Інше». */
   private comparator(
-    section: StockSection,
+    section: CatalogSection,
     { sortBy, sortDirection }: StocksListSettings,
   ): (a: Item, b: Item) => number {
-    const position = ({ category }: Item): number =>
-      section.categories.indexOf(shownCategory(section, category));
     const comparators: Record<SortColumn, (a: Item, b: Item) => number> = {
       [Column.Name]: byName,
       [Column.Status]: byStatus,
-      [Column.Category]: (a, b): number => position(a) - position(b),
+      [Column.Category]: (a, b): number =>
+        categoryPosition(section, a.category) - categoryPosition(section, b.category),
       [Column.Priority]: byPriority,
       // Стовпця розділу в запасах немає, він лише в «Покупках».
       [Column.Module]: byStatus,

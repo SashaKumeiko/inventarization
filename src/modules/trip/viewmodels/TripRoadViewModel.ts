@@ -4,13 +4,21 @@ import { Column, SortDirection } from "../../../shared/consts/tableSort.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
 import type { ListSearchActions } from "../../../shared/types/listSearch.ts";
 import type { RouterNavigation } from "../../../shared/types/router.ts";
-import { byName, compareText } from "../../../shared/utils/compareItems.ts";
+import { byName } from "../../../shared/utils/compareItems.ts";
 import { formatQuantity } from "../../../shared/utils/quantity.ts";
 import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
 import { ViewModel } from "../../../shared/viewmodel/ViewModel.ts";
+import {
+  type CatalogSection,
+  type CatalogStore,
+  categoryPosition,
+  sectionIcon,
+  sectionPosition,
+  shownCategory,
+  shownSection,
+  visibleSections,
+} from "../../catalog/index.ts";
 import { TRIP_ENTRY_QUANTITY_MAX } from "../consts/limits.ts";
-import { TRIP_SECTION_PATHS } from "../consts/paths.ts";
-import { TRIP_ITEM_SECTIONS, TRIP_ROAD_SECTION, TRIP_SECTION_LABELS } from "../consts/sections.ts";
 import type { TripEntry } from "../entities/tripEntry.ts";
 import type { TripItem } from "../entities/tripItem.ts";
 import type { TripList } from "../entities/tripList.ts";
@@ -21,10 +29,11 @@ import type { TripRoadSortColumn, TripSortSettings } from "../types/listSettings
 import type { TripClearView, TripRoadRow, TripRoadView } from "../types/tripRoadView.ts";
 import type { TripMenuAction } from "../types/tripScreenView.ts";
 import type { TripRemoveView } from "../types/tripSectionView.ts";
-import { categoryLabel } from "../utils/categoryLabel.ts";
 import { tripEntryId } from "../utils/entryId.ts";
 import { parseTripQuantity } from "../utils/quantity.ts";
+import { tripSectionPath } from "../utils/sectionPath.ts";
 import { findSelectedList } from "../utils/selectedList.ts";
+import { tripSections } from "../utils/tripSections.ts";
 
 type Store = Pick<
   TripStore,
@@ -47,22 +56,27 @@ const CLOSED: Dialog = { kind: null, itemId: null, listId: null, refused: false 
 
 const ENABLED: TripMenuAction = { enabled: true, hint: null };
 
-/** Перший розділ з позиціями на нижній панелі: туди веде порожній список. */
-const FIRST_ITEM_SECTION_PATH = TRIP_SECTION_PATHS[TRIP_ITEM_SECTIONS[0]];
+/** Запис вибраного списку з його позицією. */
+interface Packing {
+  entry: TripEntry;
+  item: TripItem;
+}
 
 /**
  * Розділ «В дорогу» (TRIP-04): усі позиції вибраного списку — чекбокс «у валізі», назва, плашка
- * категорії, кількість «скільки взяти» й іконка розділу; типово «Взяти» зверху
- * (REQ-TRIP-07, 08); сортування заголовками — як у розділах з позиціями, своє збережене.
- * «Прибрати зі списку» і «Очистити» (REQ-TRIP-09) — лише після підтвердження; питання пам'ятає
- * свій список. В архівному списку все лише для перегляду (REQ-TRIP-13). Плашку «Усе зібрано» й
- * архівування показує шапка (`TripViewModel`): там уже є перевірка заповненого архіву.
+ * категорії, кількість «скільки взяти» й іконка розділу з каталогу, зокрема прихованого
+ * (REQ-CAT-03); типово «Взяти» зверху (REQ-TRIP-07, 08); сортування заголовками — як у розділах з
+ * позиціями, своє збережене. «Прибрати зі списку» і «Очистити» (REQ-TRIP-09) — лише після
+ * підтвердження; питання пам'ятає свій список. В архівному списку все лише для перегляду
+ * (REQ-TRIP-13). Плашку «Усе зібрано» й архівування показує шапка (`TripViewModel`): там уже є
+ * перевірка заповненого архіву.
  */
 export class TripRoadViewModel extends ViewModel<TripRoadView> {
   private readonly store: Store;
   private readonly selection: Pick<TripSelectionStore, "state" | "setAddOnlyToSelected">;
   private readonly settings: Pick<TripRoadSettingsStore, "state" | "update">;
   private readonly router: RouterNavigation;
+  private readonly catalog: CatalogStore["state"];
   private readonly listSearch: ListSearch;
   private readonly dialog: DialogWatcher<Dialog>;
   /** Дії пошуку для компонента. */
@@ -73,14 +87,16 @@ export class TripRoadViewModel extends ViewModel<TripRoadView> {
     selection: Pick<TripSelectionStore, "state" | "setAddOnlyToSelected">,
     settings: Pick<TripRoadSettingsStore, "state" | "update">,
     router: RouterNavigation,
+    catalog: CatalogStore["state"],
   ) {
     const search = new ListSearch((): readonly TripRoadRow[] => this.getSnapshot().rows);
     const dialog = new DialogWatcher<Dialog>(CLOSED, [store.state, selection.state]);
-    super([store.state, selection.state, settings.state, search.state, dialog.state]);
+    super([store.state, selection.state, settings.state, catalog, search.state, dialog.state]);
     this.store = store;
     this.selection = selection;
     this.settings = settings;
     this.router = router;
+    this.catalog = catalog;
     this.listSearch = search;
     this.search = search.actions;
     this.dialog = dialog;
@@ -91,18 +107,20 @@ export class TripRoadViewModel extends ViewModel<TripRoadView> {
     const selected = this.selectedList();
     const own = selected ? this.entriesOf(selected.id) : [];
     const sort = this.settings.state.getState();
+    const sections = this.sections();
     const rows = own
-      .flatMap((entry): TripRoadRow[] => {
+      .flatMap((entry): Packing[] => {
         const item = items.find(({ id }): boolean => id === entry.itemId);
-        return item ? [row(entry, item)] : [];
+        return item ? [{ entry, item }] : [];
       })
-      .toSorted(comparator(sort));
+      .toSorted(comparator(sections, sort))
+      .map((packing): TripRoadRow => row(sections, packing));
     const content = selected ? (rows.length > 0 ? "table" : "empty") : null;
     const readOnly = selected === undefined || selected.archivedAt !== null;
     const t = uk.trip;
     return {
       texts: {
-        title: TRIP_SECTION_LABELS[TRIP_ROAD_SECTION],
+        title: t.sections.road,
         nameLabel: uk.itemTable.nameLabel,
         categoryLabel: uk.itemTable.categoryLabel,
         packedLabel: t.packedLabel,
@@ -111,7 +129,6 @@ export class TripRoadViewModel extends ViewModel<TripRoadView> {
         sectionLabel: t.sectionLabel,
         removeLabel: t.removeLabel,
         empty: readOnly ? t.roadEmptyArchived : t.roadEmpty,
-        addItems: t.addItems,
         clear: t.clear,
         clearTitle: t.clearTitle,
         removeTitle: t.removeTitle,
@@ -125,6 +142,7 @@ export class TripRoadViewModel extends ViewModel<TripRoadView> {
       },
       rows,
       content,
+      addItems: readOnly || visibleSections(sections).length === 0 ? null : t.addItems,
       search: content === "table" ? this.listSearch.view(rows) : null,
       sortBy: sort.sortBy,
       sortDirection: sort.sortDirection,
@@ -208,10 +226,17 @@ export class TripRoadViewModel extends ViewModel<TripRoadView> {
     this.selection.setAddOnlyToSelected(value);
   };
 
-  /** Порожній список: до першого розділу з позиціями, де їх відмічають «Беремо». */
+  /** Порожній список: до першого розділу з позиціями на панелі, де їх відмічають «Беремо». */
   readonly addItems = (): void => {
-    void this.router.navigate(FIRST_ITEM_SECTION_PATH);
+    const first = visibleSections(this.sections())[0];
+    if (first) {
+      void this.router.navigate(tripSectionPath(first.id));
+    }
   };
+
+  private sections(): readonly CatalogSection[] {
+    return tripSections(this.catalog.getState().sections);
+  }
 
   /**
    * Відкриває питання й стежить за stores, поки воно відкрите: питання, якого вже не показати
@@ -281,48 +306,50 @@ export class TripRoadViewModel extends ViewModel<TripRoadView> {
   }
 }
 
-function row(entry: TripEntry, item: TripItem): TripRoadRow {
-  const section = TRIP_ITEM_SECTIONS.find((known): boolean => known === item.module) ?? null;
+function row(sections: readonly CatalogSection[], { entry, item }: Packing): TripRoadRow {
+  const section = shownSection(sections, item.module);
+  const category = shownCategory(section, item.category);
   return {
     id: tripEntryId(entry.listId, item.id),
     listId: entry.listId,
     itemId: item.id,
     name: item.name,
-    categoryLabel: categoryLabel(item.module, item.category),
-    // Кольори категорій належать модулям запасів і речей (ADR-036).
-    categoryTone: "neutral",
-    packed: entry.status === "packed",
+    categoryLabel: category.name,
+    categoryTone: category.tone,
+    packed: isPacked(entry),
     packedLabel: uk.trip.togglePacked(item.name),
     quantity: entry.quantity,
     quantityText: formatQuantity(entry.quantity),
-    section,
-    sectionLabel: section === null ? "" : TRIP_SECTION_LABELS[section],
+    section: { id: section.id, label: section.name, icon: sectionIcon(section.icon) },
     removeLabel: uk.trip.removeFromList(item.name),
   };
 }
 
-/** Позиція розділу на нижній панелі; невідомий розділ — у кінці. */
-function sectionOrder({ section }: TripRoadRow): number {
-  return section === null ? TRIP_ITEM_SECTIONS.length : TRIP_ITEM_SECTIONS.indexOf(section);
+function isPacked({ status }: TripEntry): boolean {
+  return status === "packed";
 }
 
 /**
- * Як у розділах з позиціями: категорія — за підписом, розділ — у порядку нижньої панелі, статус —
- * «Взяти» вище; за рівності — за назвою.
+ * Розділ — у порядку нижньої панелі (невідомий — у кінці), категорія — розділ за розділом у його
+ * порядку, як у «Покупках», статус — «Взяти» вище; за рівності — за назвою.
  */
-function comparator({
-  sortBy,
-  sortDirection,
-}: TripSortSettings<TripRoadSortColumn>): (a: TripRoadRow, b: TripRoadRow) => number {
+function comparator(
+  sections: readonly CatalogSection[],
+  { sortBy, sortDirection }: TripSortSettings<TripRoadSortColumn>,
+): (a: Packing, b: Packing) => number {
+  const byModule = (a: Packing, b: Packing): number =>
+    sectionPosition(sections, a.item.module) - sectionPosition(sections, b.item.module);
+  const inSection = ({ item }: Packing): number =>
+    categoryPosition(shownSection(sections, item.module), item.category);
   const selected = {
-    [Column.Name]: byName,
-    [Column.Category]: (a: TripRoadRow, b: TripRoadRow): number =>
-      compareText(a.categoryLabel, b.categoryLabel),
-    [Column.Status]: (a: TripRoadRow, b: TripRoadRow): number =>
-      Number(a.packed) - Number(b.packed),
-    [Column.Quantity]: (a: TripRoadRow, b: TripRoadRow): number => a.quantity - b.quantity,
-    [Column.Module]: (a: TripRoadRow, b: TripRoadRow): number => sectionOrder(a) - sectionOrder(b),
+    [Column.Name]: (a: Packing, b: Packing): number => byName(a.item, b.item),
+    [Column.Category]: (a: Packing, b: Packing): number =>
+      byModule(a, b) || inSection(a) - inSection(b),
+    [Column.Status]: (a: Packing, b: Packing): number =>
+      Number(isPacked(a.entry)) - Number(isPacked(b.entry)),
+    [Column.Quantity]: (a: Packing, b: Packing): number => a.entry.quantity - b.entry.quantity,
+    [Column.Module]: byModule,
   }[sortBy];
   const sign = sortDirection === SortDirection.Descending ? -1 : 1;
-  return (a, b): number => sign * selected(a, b) || byName(a, b);
+  return (a, b): number => sign * selected(a, b) || byName(a.item, b.item);
 }

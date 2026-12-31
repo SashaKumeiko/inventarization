@@ -76,14 +76,14 @@ src/
     maintenance/    # регулярне обслуговування (та сама структура)
     shopping/       # список покупок (та сама структура)
     belongings/     # сторінка «Речі»: позиції items без статусів і покупок (ADR-032); розділи й категорії — з каталогу (ADR-039); один екран на всі розділи, розділ — з адреси
-    trip/           # «Валіза»: списки tripLists і записи tripEntries/{listId}_{itemId}, позиції items читає сама (ADR-034); сторінка — шапка з вибором і керуванням списками над розділом з адреси (`/trip/:section?`, ADR-036): «В дорогу» закріплений, решта — розділи запасів і речей
+    trip/           # «Валіза»: списки tripLists і записи tripEntries/{listId}_{itemId}, позиції items читає сама (ADR-034); сторінка — шапка з вибором і керуванням списками над розділом з адреси (`/trip/:section?`, ADR-036): «В дорогу» закріплений, решта — видимі розділи каталогу: спершу речі, потім запаси (ADR-041)
     catalog/        # розділи «Запасів» і «Речей» та їх категорії: типові — у коді, у Firestore — лише зміни користувача (ADR-038), їх накладає `CatalogStore`; типові переліки інші модулі беруть з його `index.ts`, сам він інших модулів не імпортує
   shared/
     firebase/       # лише ініціалізація Firebase (getFirebase() → db, auth) і snapshotOptions
     api/            # базові класи api, спільні для модулів (ItemsApi — позиції в households/{id}/items, ADR-028)
     entities/       # сутності застосунку, лише типи (Item, Household, UserProfile, AuthUser)
-    types/          # типи запитів і допоміжні, лише типи (Status, ModuleId, Public)
-    consts/         # константи, без типів (STATUSES, MODULE_IDS)
+    types/          # типи запитів і допоміжні, лише типи (Status, ItemModuleView, Public)
+    consts/         # константи, без типів (STATUSES, ITEM_NAME_MAX_LENGTH)
     schemas/        # Effect Schema документів Firestore з простими перетвореннями (ItemSchema, TimestampToDate)
     dto/            # типи DTO, похідні від схем, без значень (ItemDto = ItemSchema["Encoded"])
     ui/             # спільні компоненти (Button, Spinner, Badge, ItemTable)

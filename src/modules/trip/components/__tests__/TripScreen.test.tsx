@@ -11,7 +11,7 @@ import {
   tripEntryDocument,
   tripListDocument,
 } from "../../viewmodels/__tests__/testTrip.ts";
-import { TRIP_ROUTE, TRIP_SECTION_PATHS } from "../../consts/paths.ts";
+import { TRIP_ROUTE, TRIP_START_PATH } from "../../consts/paths.ts";
 import { TripScreen } from "../TripScreen.tsx";
 
 // jsdom не вміє <dialog>: відкриття й закриття — лише властивість open.
@@ -24,7 +24,7 @@ function close(this: HTMLDialogElement): void {
   this.dispatchEvent(new Event("close"));
 }
 
-function renderScreen(path = TRIP_SECTION_PATHS.road): ReturnType<typeof createTestTrip> {
+function renderScreen(path: string = TRIP_START_PATH): ReturnType<typeof createTestTrip> {
   const test = createTestTrip();
   render(
     <ViewModelContainerContext value={test.container}>
@@ -130,7 +130,7 @@ describe("TripScreen", (): void => {
   });
 
   it("розділ запасів: позначка «немає», «Беремо» прибирається лише після «Точно не беремо?»", (): void => {
-    const test = renderScreen(TRIP_SECTION_PATHS.pharmacy);
+    const test = renderScreen("/trip/pharmacy");
     act((): void =>
       test.load(
         { l1: tripListDocument },
@@ -173,7 +173,7 @@ describe("TripScreen", (): void => {
   });
 
   it("«Додати в списки» додає позицію в усі відмічені списки одним «Готово»", (): void => {
-    const test = renderScreen(TRIP_SECTION_PATHS.clothes);
+    const test = renderScreen("/trip/clothes");
     act((): void =>
       test.load(
         {
@@ -211,7 +211,7 @@ describe("TripScreen", (): void => {
   });
 
   it("позиція вже в усіх активних списках — пояснення без кількості й «Готово»", (): void => {
-    const test = renderScreen(TRIP_SECTION_PATHS.clothes);
+    const test = renderScreen("/trip/clothes");
     act((): void =>
       test.load(
         { l1: tripListDocument },

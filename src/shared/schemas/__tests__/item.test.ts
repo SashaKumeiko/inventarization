@@ -30,7 +30,7 @@ describe("ItemSchema", (): void => {
 
   it.each([
     ["name", 42],
-    ["module", "unknown"],
+    ["module", 42],
     ["category", null],
     ["status", "empty"],
     ["status", 1],
@@ -43,6 +43,17 @@ describe("ItemSchema", (): void => {
     expect((): void => {
       decode({ ...doc, [field]: value });
     }).toThrow(field);
+  });
+
+  it("розділ — будь-який рядок: власний розділ має автоматичний id", (): void => {
+    expect(decode({ ...doc, module: "Garage00000000000000" }).module).toBe("Garage00000000000000");
+  });
+
+  it("річ — документ без статусу — не декодується", (): void => {
+    const { status: _, ...belonging } = doc;
+    expect((): void => {
+      decode({ ...belonging, module: "toys" });
+    }).toThrow("status");
   });
 
   it("документ без inCart (записаний до SHOP-01) — не в кошику", (): void => {

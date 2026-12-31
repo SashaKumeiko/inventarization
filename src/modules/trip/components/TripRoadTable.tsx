@@ -118,9 +118,7 @@ export function TripRoadTable({
                 )}
               </td>
               <td>
-                {row.section !== null && (
-                  <TripSectionIcon section={row.section} label={row.sectionLabel} />
-                )}
+                <TripSectionIcon label={row.section.label} icon={row.section.icon} />
               </td>
               <td className={styles.actionCell}>
                 <button

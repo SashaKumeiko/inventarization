@@ -1,18 +1,28 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { ViewModelContainerContext } from "../../../../shared/viewmodel/ViewModelContainer.ts";
+import type { CatalogSection } from "../../../catalog/index.ts";
 import {
   createTestShoppingList,
   itemDocument,
 } from "../../viewmodels/__tests__/testShoppingList.ts";
 import { ShoppingListScreen } from "../ShoppingListScreen.tsx";
 
+// jsdom не вміє <dialog>: відкриття й закриття — лише властивість open.
+function showModal(this: HTMLDialogElement): void {
+  this.open = true;
+}
+
 /** Рядок таблиці за назвою позиції. */
 const row = (name: string): HTMLElement | null =>
   screen.getByRole("rowheader", { name }).closest("tr");
 
 describe("ShoppingListScreen", (): void => {
+  beforeAll((): void => {
+    HTMLDialogElement.prototype.showModal = showModal;
+  });
+
   afterEach((): void => {
     localStorage.clear();
     vi.restoreAllMocks();
@@ -34,6 +44,36 @@ describe("ShoppingListScreen", (): void => {
     fireEvent.click(screen.getByRole("button", { name: uk.shopping.unmarkAll }));
     expect(test.setInCart).toHaveBeenCalledWith("h1", "i1", false, "u1");
     expect(test.setInCart).toHaveBeenCalledWith("h1", "i2", false, "u1");
+    test.store.reset();
+  });
+
+  it("категорію сховали, поки картка відкрита: показано «Інше», назва пишеться без категорії", (): void => {
+    const test = createTestShoppingList();
+    render(
+      <ViewModelContainerContext value={test.container}>
+        <ShoppingListScreen />
+      </ViewModelContainerContext>,
+    );
+    act((): void => test.notify({ i1: { ...itemDocument, category: "kitchen" } }));
+    fireEvent.click(screen.getByRole("button", { name: "Порошок" }));
+    act((): void =>
+      test.setSections((sections): readonly CatalogSection[] =>
+        sections.map((section): CatalogSection => ({
+          ...section,
+          categories: section.categories.filter(({ id }): boolean => id !== "kitchen"),
+        })),
+      ),
+    );
+
+    expect(
+      screen.getByRole<HTMLSelectElement>("combobox", { name: uk.itemTable.categoryLabel }).value,
+    ).toBe("other");
+    fireEvent.change(screen.getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "Гель" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: uk.itemEditor.save }));
+
+    expect(test.updateItem).toHaveBeenCalledExactlyOnceWith("h1", "i1", { name: "Гель" }, "u1");
     test.store.reset();
   });
 

@@ -8,10 +8,8 @@
   min-height: var(--list-header-height);
 }
 
-/* Менша за звичайну: на 360px поруч стоять «Сортувати», «+», шестерня й пошук. */
 .title {
-  flex: 1;
-  font-size: 1.25rem;
+  composes: title from "../../../shared/ui/listScreen.module.css";
 }
 
 .sort {

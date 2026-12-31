@@ -59,9 +59,9 @@ export function TripRoad(): React.JSX.Element {
       {view.content === "empty" && (
         <div className={styles.message}>
           <p>{texts.empty}</p>
-          {!view.readOnly && (
+          {view.addItems !== null && (
             <Button variant="secondary" onClick={vm.addItems}>
-              {texts.addItems}
+              {view.addItems}
             </Button>
           )}
         </div>

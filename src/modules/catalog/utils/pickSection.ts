@@ -1,17 +1,18 @@
 import type { CatalogSection } from "../entities/section.ts";
 import type { PickedSection } from "../types/pickedSection.ts";
+import { visibleSections } from "./sections.ts";
 
 /**
  * Розділ сторінки за id з адреси. Без id, з невідомим чи прихованим — перехід на перший видимий.
  * Поки каталог завантажується, адреса без розділу чи з невідомим лишається: першим користувач міг
  * поставити інший розділ, а невідомий може виявитися власним.
  */
-export function pickSection<S extends CatalogSection>(
-  sections: readonly S[],
+export function pickSection(
+  sections: readonly CatalogSection[],
   loading: boolean,
   sectionId: string | undefined,
-): PickedSection<S> {
-  const visible = sections.filter(({ hidden }): boolean => !hidden);
+): PickedSection {
+  const visible = visibleSections(sections);
   const section = visible.find(({ id }): boolean => id === sectionId);
   if (section) {
     return { section, redirectId: null, placeholder: null };

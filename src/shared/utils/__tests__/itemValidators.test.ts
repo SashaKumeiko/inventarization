@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { uk } from "../../i18n/uk.ts";
-import { itemNameError, validateItemFields, validateItemInput } from "../itemValidators.ts";
+import { itemNameError, validateItemFields } from "../itemValidators.ts";
 
 const input = {
   name: " Мило ",
@@ -10,23 +10,20 @@ const input = {
   quantity: "2,5",
 } as const;
 
-describe("validateItemInput", (): void => {
+describe("validateItemFields", (): void => {
   it("нормалізує назву й кількість", (): void => {
-    expect(validateItemInput(input, ["bathroom"], uk.stocks)).toEqual({
+    expect(validateItemFields(input, uk.stocks)).toEqual({
       ...input,
       name: "Мило",
       quantity: 2.5,
     });
   });
 
-  it("повертає помилки полів і відхиляє невідому категорію", (): void => {
-    expect(validateItemInput({ ...input, quantity: "-1" }, ["bathroom"], uk.stocks)).toBe(
+  it("повертає помилки полів", (): void => {
+    expect(validateItemFields({ ...input, quantity: "-1" }, uk.stocks)).toBe(
       uk.itemEditor.quantityInvalid,
     );
-    expect(validateItemInput({ ...input, name: " " }, ["bathroom"], uk.stocks)).toBe(
-      uk.stocks.nameRequired,
-    );
-    expect(validateItemInput(input, ["kitchen"], uk.stocks)).toBeNull();
+    expect(validateItemFields({ ...input, name: " " }, uk.stocks)).toBe(uk.stocks.nameRequired);
   });
 
   it("спершу перевіряє назву, потім кількість", (): void => {

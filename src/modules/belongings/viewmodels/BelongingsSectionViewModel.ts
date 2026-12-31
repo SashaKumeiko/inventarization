@@ -12,11 +12,14 @@ import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.
 import {
   type CatalogSection,
   type CatalogStore,
+  categoryOptions,
+  categoryPosition,
+  chosenCategory,
+  isOffered,
   OTHER_CATEGORY_ID,
   type PickedSection,
   pickSection,
   shownCategory,
-  visibleCategories,
 } from "../../catalog/index.ts";
 import type { Belonging } from "../entities/belonging.ts";
 import type { BelongingsListSettingsStore } from "../stores/BelongingsListSettingsStore.ts";
@@ -24,7 +27,6 @@ import type { BelongingsStore } from "../stores/BelongingsStore.ts";
 import type { BelongingChanges, BelongingInput } from "../types/belonging.ts";
 import type { BelongingsSortColumn, BelongingsSortSettings } from "../types/listSettings.ts";
 import type {
-  BelongingCategoryOption,
   BelongingEditorView,
   BelongingRow,
   BelongingsSectionView,
@@ -111,9 +113,7 @@ export class BelongingsSectionViewModel extends ViewModel<
     const offline = !online && (awaitingServer || loadFailed);
     const content = section ? this.content(rows.length > 0, failed, offline, loading) : placeholder;
     const title = section?.name ?? uk.menu.belongings;
-    const categories = (section ? visibleCategories(section) : []).map(
-      ({ id, name }): BelongingCategoryOption => ({ value: id, label: name }),
-    );
+    const categories = section ? categoryOptions(section) : [];
     const addFeedback = this.addFeedback.view(uk.belongings);
     return {
       redirect: redirectId === null ? null : belongingSectionPath(redirectId),
@@ -173,7 +173,7 @@ export class BelongingsSectionViewModel extends ViewModel<
     const { section } = this.pick();
     // Форма пропонує лише видимі категорії розділу, тож інтерфейс сюди не доходить: це лише захист
     // запису.
-    if (!section || !this.isOffered(section, category)) return uk.belongings.addFailed(name);
+    if (!section || !isOffered(section, category)) return uk.belongings.addFailed(name);
     const saved = await this.addFeedback.track(
       name,
       this.store.add({ name, module: section.id, category }),
@@ -192,22 +192,21 @@ export class BelongingsSectionViewModel extends ViewModel<
   readonly closeItem = (): void => this.selection.setState(CLOSED);
 
   /**
-   * Пише лише змінені назву й категорію (ADR-009); категорія — лише видима в розділі.
-   * Порівнюється з тією, яку показано: річ з невідомою категорією показано як «Інше», і «Інше» з
-   * форми — не зміна, тож редагування назви категорію в базі не чіпає. Повертає текст помилки
-   * назви або `null`, і тоді картка закривається.
+   * Пише лише змінені назву й категорію (ADR-009); категорію — як картка «Запасів»
+   * (`chosenCategory`): «Інше», показане замість прихованої чи невідомої, — не зміна. Повертає текст
+   * помилки назви або `null`, і тоді картка закривається.
    */
-  readonly saveItem = ({ name: value, category }: BelongingInput): string | null => {
+  readonly saveItem = ({ name: value, category: chosen }: BelongingInput): string | null => {
     const { original } = this.selection.getState();
     const { section } = this.pick();
     const name = value.trim();
     const nameError = itemNameError(name, uk.belongings);
     if (nameError !== null) return nameError;
     if (section && original && this.find(original.id)) {
+      const category = chosenCategory(section, original.category, chosen);
       const changes: BelongingChanges = {
         ...(name !== original.name && { name }),
-        ...(this.isOffered(section, category) &&
-          category !== shownCategory(section, original.category).id && { category }),
+        ...(category !== original.category && { category }),
       };
       this.store.updateItem(original.id, changes);
     }
@@ -231,13 +230,9 @@ export class BelongingsSectionViewModel extends ViewModel<
     }
   };
 
-  private pick(): PickedSection<CatalogSection> {
+  private pick(): PickedSection {
     const { sections, loading } = this.catalog.getState();
     return pickSection(sections.belongings, loading, this.sectionId);
-  }
-
-  private isOffered(section: CatalogSection, category: string): boolean {
-    return visibleCategories(section).some(({ id }): boolean => id === category);
   }
 
   private rows(
@@ -295,9 +290,8 @@ export class BelongingsSectionViewModel extends ViewModel<
     section: CatalogSection,
     { sortBy, sortDirection }: BelongingsSortSettings,
   ): (a: Belonging, b: Belonging) => number {
-    const position = ({ category }: Belonging): number =>
-      section.categories.indexOf(shownCategory(section, category));
-    const byCategory = (a: Belonging, b: Belonging): number => position(a) - position(b);
+    const byCategory = (a: Belonging, b: Belonging): number =>
+      categoryPosition(section, a.category) - categoryPosition(section, b.category);
     const selected = sortBy === Column.Category ? byCategory : byName;
     const sign = sortDirection === SortDirection.Descending ? -1 : 1;
     return (a, b): number => sign * selected(a, b) || byName(a, b);

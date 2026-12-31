@@ -3,8 +3,8 @@ import { SortSettingsStore } from "../../../shared/store/SortSettingsStore.ts";
 import type { SortColumn } from "../../../shared/types/tableSort.ts";
 
 /**
- * Сортування таблиць запасів: у кожного розділу своє, зокрема в майбутнього власного. Ключ у
- * `localStorage` — `<id розділу>.listSettings`: так вибір уже збережено на телефонах (REQ-CAT-07).
+ * Сортування таблиць запасів: у кожного розділу своє, зокрема у власного. Ключ у `localStorage` —
+ * `<id розділу>.listSettings`: так вибір уже збережено на телефонах (REQ-CAT-07).
  */
 export class StocksListSettingsStore {
   readonly #sections: Map<string, SortSettingsStore<SortColumn>> = new Map();

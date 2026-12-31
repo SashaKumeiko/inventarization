@@ -2,14 +2,18 @@ import { vi, type Mock } from "vitest";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { RouterNavigation } from "../../../../shared/types/router.ts";
 import { provide, ViewModelContainer } from "../../../../shared/viewmodel/ViewModelContainer.ts";
-import { TRIP_ITEM_SECTIONS, TRIP_ROAD_SECTION } from "../../consts/sections.ts";
+import {
+  type CatalogSections,
+  type CatalogState,
+  INITIAL_CATALOG_STATE,
+} from "../../../catalog/index.ts";
+import { TRIP_ROAD_SECTION } from "../../consts/sections.ts";
 import { belongingItemDocument, createTestTripStore } from "../../stores/__tests__/fakeTripApi.ts";
 import {
   TripListSettingsStore,
   TripRoadSettingsStore,
 } from "../../stores/TripListSettingsStore.ts";
 import { TripSelectionStore } from "../../stores/TripSelectionStore.ts";
-import type { TripItemSection } from "../../types/sections.ts";
 import { TripRoadViewModel } from "../TripRoadViewModel.ts";
 import { TripSectionViewModel } from "../TripSectionViewModel.ts";
 import { TripViewModel } from "../TripViewModel.ts";
@@ -21,12 +25,6 @@ export {
   tripEntryDocument,
   tripListDocument,
 } from "../../stores/__tests__/fakeTripApi.ts";
-
-/** Адреси розділів «Запасів» і «Речей» для порожнього розділу: `/source/<розділ>`. */
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Ключі — рівно TRIP_ITEM_SECTIONS, а Object.fromEntries типізує їх лише як string.
-const SOURCE_PATHS = Object.fromEntries(
-  TRIP_ITEM_SECTIONS.map((section): [TripItemSection, string] => [section, `/source/${section}`]),
-) as Record<TripItemSection, string>;
 
 /**
  * Запущений store «Валізи» з підміненим api, вибір списку, сортування й мережа; `createViewModel` —
@@ -41,10 +39,14 @@ export function createTestTrip(): ReturnType<typeof createTestTripStore> & {
   roadSettings: TripRoadSettingsStore;
   navigate: Mock<RouterNavigation["navigate"]>;
   createViewModel: (section?: string) => TripViewModel;
-  createSectionViewModel: (section: TripItemSection) => TripSectionViewModel;
+  createSectionViewModel: (section: string) => TripSectionViewModel;
   createRoadViewModel: () => TripRoadViewModel;
   container: ViewModelContainer;
   connectivity: StoreApi<{ online: boolean }>;
+  /** Завантажений каталог без змін користувача. */
+  catalog: StoreApi<CatalogState>;
+  /** Замінює розділи сторінок, які повернув `change`. */
+  setSections: (change: (sections: CatalogSections) => Partial<CatalogSections>) => void;
   load: (
     lists: Record<string, unknown>,
     entries?: Record<string, unknown>,
@@ -60,12 +62,24 @@ export function createTestTrip(): ReturnType<typeof createTestTripStore> & {
   const connectivity = createStore<{ online: boolean }>()((): { online: boolean } => ({
     online: true,
   }));
+  const catalog = createStore<CatalogState>()((): CatalogState => ({
+    ...INITIAL_CATALOG_STATE,
+    loading: false,
+  }));
   const createViewModel = (section: string | undefined = TRIP_ROAD_SECTION): TripViewModel =>
-    new TripViewModel(trip.store, selection, connectivity, section);
-  const createSectionViewModel = (section: TripItemSection): TripSectionViewModel =>
-    new TripSectionViewModel(trip.store, selection, settings, { navigate }, SOURCE_PATHS, section);
+    new TripViewModel(trip.store, selection, connectivity, catalog, section);
+  const createSectionViewModel = (section: string): TripSectionViewModel =>
+    new TripSectionViewModel(
+      trip.store,
+      selection,
+      settings,
+      { navigate },
+      catalog,
+      ({ page, id }): string => `/${page}/${id}`,
+      section,
+    );
   const createRoadViewModel = (): TripRoadViewModel =>
-    new TripRoadViewModel(trip.store, selection, roadSettings, { navigate });
+    new TripRoadViewModel(trip.store, selection, roadSettings, { navigate }, catalog);
   const container = new ViewModelContainer([
     provide(TripViewModel, createViewModel),
     provide(TripSectionViewModel, createSectionViewModel),
@@ -91,6 +105,11 @@ export function createTestTrip(): ReturnType<typeof createTestTripStore> & {
     createRoadViewModel,
     container,
     connectivity,
+    catalog,
+    setSections: (change): void =>
+      catalog.setState(({ sections }): Partial<CatalogState> => ({
+        sections: { ...sections, ...change(sections) },
+      })),
     load,
   };
 }

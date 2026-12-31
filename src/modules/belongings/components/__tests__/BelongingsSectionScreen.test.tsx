@@ -160,6 +160,23 @@ describe("BelongingsSectionScreen", (): void => {
     expect(updateItem).toHaveBeenCalledExactlyOnceWith("h1", "b1", { name: "Кеди" }, "u1");
   });
 
+  it("категорію сховали, поки картка відкрита: показано «Інше», назва пишеться без категорії", (): void => {
+    const { notify, setSections, updateItem } = renderScreen("/belongings/clothes");
+    act((): void => notify({ b1: { ...belongingDocument, name: "Кросівки", category: "shoes" } }));
+    fireEvent.click(screen.getByRole("button", { name: "Кросівки" }));
+    act((): void => setSections(hideCategory("clothes", "shoes")));
+
+    expect(
+      screen.getByRole<HTMLSelectElement>("combobox", { name: uk.itemTable.categoryLabel }).value,
+    ).toBe("other");
+    fireEvent.change(screen.getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "Кеди" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: uk.itemEditor.save }));
+
+    expect(updateItem).toHaveBeenCalledExactlyOnceWith("h1", "b1", { name: "Кеди" }, "u1");
+  });
+
   it("вибрану у формі категорію видалили: список повертається до типової", (): void => {
     const { notify, setSections } = renderScreen("/belongings/clothes");
     act((): void => notify({}));

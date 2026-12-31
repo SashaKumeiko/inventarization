@@ -1,4 +1,4 @@
-import { House, ShoppingCart, UserRound } from "lucide-react";
+import { House, Route, ShoppingCart, UserRound } from "lucide-react";
 import { LoginScreen } from "../../modules/auth/index.ts";
 import {
   BELONGINGS_ROUTE,
@@ -14,20 +14,13 @@ import {
   OnboardingScreen,
 } from "../../modules/household/index.ts";
 import { ShoppingListScreen } from "../../modules/shopping/index.ts";
+import { STOCKS_ROUTE, stockSectionPath, StocksSectionScreen } from "../../modules/stocks/index.ts";
 import {
-  STOCKS_ROUTE,
-  stockSectionPath,
-  stockSections,
-  StocksSectionScreen,
-} from "../../modules/stocks/index.ts";
-import {
-  TRIP_ROAD_SECTION,
   TRIP_ROUTE,
-  TRIP_SECTION_ICONS,
-  TRIP_SECTION_LABELS,
-  TRIP_SECTION_PATHS,
-  TRIP_SECTIONS,
+  TRIP_START_PATH,
   TripScreen,
+  tripSectionPath,
+  tripSections,
 } from "../../modules/trip/index.ts";
 import { uk } from "../../shared/i18n/uk.ts";
 import {
@@ -37,18 +30,19 @@ import {
   SHOPPING_PATH,
 } from "../paths.ts";
 import { AccountScreen } from "../settings/index.ts";
-import type { AppModule, NavEntry } from "../registry/types.ts";
+import type { AppModule, NavEntry, PageId } from "../registry/types.ts";
 import type { AppStores } from "./appStores.ts";
 
 /**
- * Видимі розділи каталогу на нижній панелі їхньої сторінки: назва, іконка й порядок — з каталогу
+ * Видимі розділи каталогу на нижній панелі сторінки `page`: назва, іконка й порядок — з каталогу
  * (ADR-039). `pathOf` дає адресу розділу за його id.
  */
 function catalogNav(
+  page: PageId,
   sections: readonly CatalogSection[],
   pathOf: (id: string) => string,
 ): readonly NavEntry[] {
-  return sections.flatMap(({ id, page, name, icon, hidden }, order): NavEntry[] =>
+  return sections.flatMap(({ id, name, icon, hidden }, order): NavEntry[] =>
     hidden ? [] : [{ page, path: pathOf(id), label: name, icon: sectionIcon(icon), order }],
   );
 }
@@ -113,7 +107,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       routes: [
         { path: STOCKS_ROUTE, access: "member", page: "stocks", Component: StocksSectionScreen },
       ],
-      nav: (catalog): readonly NavEntry[] => catalogNav(stockSections(catalog), stockSectionPath),
+      nav: ({ stocks }): readonly NavEntry[] => catalogNav("stocks", stocks, stockSectionPath),
       start: stores.stocks.start,
       reset: stores.stocks.reset,
     },
@@ -127,22 +121,26 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           Component: BelongingsSectionScreen,
         },
       ],
-      nav: ({ belongings }): readonly NavEntry[] => catalogNav(belongings, belongingSectionPath),
+      nav: ({ belongings }): readonly NavEntry[] =>
+        catalogNav("belongings", belongings, belongingSectionPath),
       start: stores.belongings.start,
       reset: stores.belongings.reset,
     },
     {
       id: "trip",
       routes: [{ path: TRIP_ROUTE, access: "member", page: "trip", Component: TripScreen }],
-      // «В дорогу» закріплений першим, решта — у порядку Q-25 групами по три (ADR-031).
-      nav: TRIP_SECTIONS.map((section, order): NavEntry => ({
-        page: "trip",
-        path: TRIP_SECTION_PATHS[section],
-        label: TRIP_SECTION_LABELS[section],
-        icon: TRIP_SECTION_ICONS[section],
-        order,
-        ...(section === TRIP_ROAD_SECTION && { pinned: true }),
-      })),
+      // «В дорогу» закріплений першим, далі «Речі», потім «Запаси» (REQ-TRIP-03).
+      nav: (catalog): readonly NavEntry[] => [
+        {
+          page: "trip",
+          path: TRIP_START_PATH,
+          label: uk.trip.sections.road,
+          icon: Route,
+          order: -1,
+          pinned: true,
+        },
+        ...catalogNav("trip", tripSections(catalog), tripSectionPath),
+      ],
       start: stores.trip.start,
       reset: stores.trip.reset,
     },

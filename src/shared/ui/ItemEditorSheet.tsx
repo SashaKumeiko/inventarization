@@ -4,6 +4,7 @@ import { uk } from "../i18n/uk.ts";
 import type { ItemEditorInput } from "../types/itemChanges.ts";
 import type { ItemEditorView } from "../types/itemEditor.ts";
 import { hasInputChanges } from "../utils/hasInputChanges.ts";
+import { selectedCategory } from "../utils/selectedCategory.ts";
 import { Button } from "./Button.tsx";
 import { FormFeedback } from "./FormFeedback.tsx";
 import { ItemFields } from "./ItemFields.tsx";
@@ -18,6 +19,10 @@ interface ItemEditorSheetProps {
   onClose: () => void;
 }
 
+/**
+ * Картка позиції: поля пам'ятають значення з моменту відкриття. Лише невибрану чи сховану категорію
+ * показано так, як її дає поточний `view`: каталог може змінитися, поки картка відкрита.
+ */
 export function ItemEditorSheet({
   view,
   onSave,
@@ -32,9 +37,14 @@ export function ItemEditorSheet({
     priority: view.priority,
     quantity: view.quantity === null ? "" : String(view.quantity).replace(".", ","),
   });
-  const [values, setValues] = useState<ItemEditorInput>(initial);
+  const [edited, setEdited] = useState<ItemEditorInput>(initial);
+  const [chosenCategory, setChosenCategory] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const values = {
+    ...edited,
+    category: selectedCategory(view.categories, chosenCategory, view.category),
+  };
 
   useEffect((): void => {
     dialog.current?.showModal();
@@ -64,7 +74,7 @@ export function ItemEditorSheet({
               className={field.text}
               value={values.name}
               maxLength={view.nameMaxLength}
-              onChange={(event): void => setValues({ ...values, name: event.currentTarget.value })}
+              onChange={(event): void => setEdited({ ...edited, name: event.currentTarget.value })}
             />
           </label>
           <ItemFields
@@ -72,14 +82,17 @@ export function ItemEditorSheet({
             categories={view.categories}
             priorities={view.priorities}
             statuses={view.statuses}
-            onChange={(changes): void => setValues({ ...values, ...changes })}
+            onChange={({ category, ...changes }): void => {
+              setEdited({ ...edited, ...changes });
+              if (category !== undefined) setChosenCategory(category);
+            }}
           />
           <FormFeedback error={error} />
           <div className={styles.actions}>
             <Button
               type="submit"
               className={styles.save}
-              disabled={!hasInputChanges(initial, values)}
+              disabled={!hasInputChanges({ ...initial, category: view.category }, values)}
             >
               {uk.itemEditor.save}
             </Button>
