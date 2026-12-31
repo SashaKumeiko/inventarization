@@ -27,6 +27,8 @@ export class BelongingsStore {
     this.subscription = new ItemsSubscription(this.#store, api, {
       initialState: INITIAL_BELONGINGS_STATE,
       decode: (id, raw): Belonging | null => mapper.toEntity(id, raw),
+      // У кеші можуть бути лише запаси, поки сервер ще не відповів.
+      awaitServerWhenEmpty: "items",
     });
   }
 

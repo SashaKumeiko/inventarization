@@ -14,7 +14,11 @@ import {
   BelongingsListSettingsStore,
   BelongingsStore,
 } from "../../../modules/belongings/composition.ts";
-import { CatalogMapper, CatalogStore } from "../../../modules/catalog/composition.ts";
+import {
+  type CatalogApi,
+  CatalogMapper,
+  CatalogStore,
+} from "../../../modules/catalog/composition.ts";
 import {
   ChemicalMapper,
   ChemicalsStore,
@@ -65,6 +69,8 @@ export interface FakeAppStores {
   notifyProfile: (raw: unknown, metadata?: SnapshotMetadata) => void;
   /** Знімок `households/h1` (`null` — документа немає). */
   notifyHousehold: (raw: unknown, metadata?: SnapshotMetadata) => void;
+  /** Знімки каталогу: сирі документи `sections` і `categories` за id; завершують завантаження. */
+  notifyCatalog: (sections: Record<string, unknown>, categories?: Record<string, unknown>) => void;
   /** Помилка підписки на профіль, як від Firestore. */
   failProfile: (error: unknown) => void;
   /** Подія мережі браузера `online`/`offline`. */
@@ -73,6 +79,15 @@ export interface FakeAppStores {
 
 function snapshot(raw: unknown, metadata: SnapshotMetadata = {}): Parameters<SnapshotListener>[0] {
   return { raw, fromCache: false, hasPendingWrites: false, ...metadata };
+}
+
+type CatalogListener = Parameters<CatalogApi["subscribeSections"]>[1];
+
+function documents(byId: Record<string, unknown>): Parameters<CatalogListener>[0] {
+  return {
+    documents: Object.entries(byId).map(([id, raw]): { id: string; raw: unknown } => ({ id, raw })),
+    fromCache: false,
+  };
 }
 
 const householdId = "h1";
@@ -107,6 +122,8 @@ export function createFakeAppStores(
   let onProfileChange: SnapshotListener | undefined;
   let onProfileError: ErrorListener | undefined;
   let onHouseholdChange: SnapshotListener | undefined;
+  let onSectionsChange: CatalogListener | undefined;
+  let onCategoriesChange: CatalogListener | undefined;
   const householdApi: Public<HouseholdApi> = {
     subscribeProfile: (_uid, onChange, onError): (() => void) => {
       onProfileChange = onChange;
@@ -175,8 +192,14 @@ export function createFakeAppStores(
     }),
     catalog: new CatalogStore(
       {
-        subscribeSections: (): (() => void) => (): void => {},
-        subscribeCategories: (): (() => void) => (): void => {},
+        subscribeSections: (_householdId, onChange): (() => void) => {
+          onSectionsChange = onChange;
+          return (): void => {};
+        },
+        subscribeCategories: (_householdId, onChange): (() => void) => {
+          onCategoriesChange = onChange;
+          return (): void => {};
+        },
         waitForPendingWrites: async (): Promise<void> => {},
       },
       new CatalogMapper(),
@@ -258,6 +281,7 @@ export function createFakeAppStores(
     }),
   };
   stores.auth.start();
+  stores.catalog.start({ householdId });
   stores.connectivity.start();
   stores.update.register();
   return {
@@ -266,6 +290,10 @@ export function createFakeAppStores(
     announceUpdate: (): void => onNeedRefresh?.(),
     notifyProfile: (raw, metadata): void => onProfileChange?.(snapshot(raw, metadata)),
     notifyHousehold: (raw, metadata): void => onHouseholdChange?.(snapshot(raw, metadata)),
+    notifyCatalog: (sections, categories = {}): void => {
+      onSectionsChange?.(documents(sections));
+      onCategoriesChange?.(documents(categories));
+    },
     failProfile: (error): void => onProfileError?.(error),
     setOnline: (online): void => onOnlineChange?.(online),
   };

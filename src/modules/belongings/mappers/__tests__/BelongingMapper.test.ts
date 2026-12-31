@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BELONGING_CATEGORIES } from "../../consts/categories.ts";
-import { BELONGING_SECTIONS } from "../../consts/sections.ts";
 import { BelongingMapper } from "../BelongingMapper.ts";
-import { belongingDocument } from "./documents.ts";
+import { belongingDocument, stockDocument } from "./documents.ts";
 
 describe("BelongingMapper", (): void => {
   const mapper = new BelongingMapper();
@@ -20,28 +18,20 @@ describe("BelongingMapper", (): void => {
 
   it("пошкоджений документ і позиція запасів — null", (): void => {
     expect(mapper.toEntity("b1", { ...belongingDocument, name: 1 })).toBeNull();
-    expect(
-      mapper.toEntity("i1", { ...belongingDocument, module: "chemicals", category: "laundry" }),
-    ).toBeNull();
+    expect(mapper.toEntity("i1", stockDocument)).toBeNull();
+    // Запас власного розділу відрізняє від речі лише статус.
+    expect(mapper.toEntity("i2", { ...stockDocument, module: "Garden00000000000000" })).toBeNull();
   });
 
-  it("категорія не зі свого розділу чи невідома — other", (): void => {
-    expect(mapper.toEntity("b1", { ...belongingDocument, category: "plush" })).toMatchObject({
-      module: "clothes",
-      category: "other",
+  it.each([
+    { module: "clothes", category: "plush" },
+    { module: "clothes", category: "Seeds000000000000000" },
+    { module: "Books000000000000000", category: "other" },
+  ])("розділ $module і категорія $category лишаються як у базі", ({ module, category }): void => {
+    expect(mapper.toEntity("b1", { ...belongingDocument, module, category })).toMatchObject({
+      module,
+      category,
     });
-    expect(mapper.toEntity("b1", { ...belongingDocument, category: "socks" })).toMatchObject({
-      category: "other",
-    });
-  });
-
-  it.each(BELONGING_SECTIONS)("кожна категорія розділу %s лишається собою", (module): void => {
-    for (const category of BELONGING_CATEGORIES[module]) {
-      expect(mapper.toEntity("b1", { ...belongingDocument, module, category })).toMatchObject({
-        module,
-        category,
-      });
-    }
   });
 
   it("нова річ — лише поля речі, без статусу, кількості й inCart", (): void => {

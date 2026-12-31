@@ -35,8 +35,8 @@ interface ItemsSubscriptionOptions<Item, State extends ItemsSubscriptionState<It
   decode: (id: string, raw: unknown) => Item | null;
   filter?: (item: Item) => boolean;
   /**
-   * За замовчуванням порожнім вважається кеш без жодного документа; у «Покупках» — без жодної
-   * позиції після фільтрації, бо в кеші можуть бути лише позиції «є».
+   * За замовчуванням порожнім вважається кеш без жодного документа; у «Покупках» і «Речах» — без
+   * жодної позиції після декодування й фільтра, бо в кеші можуть бути лише чужі їм документи.
    */
   awaitServerWhenEmpty?: "documents" | "items";
 }

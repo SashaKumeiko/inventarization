@@ -2,7 +2,7 @@ import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { deleteField } from "firebase/firestore";
 import { beforeEach, describe, it } from "vitest";
 // oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
-import { BELONGING_SECTIONS } from "../../src/modules/belongings/consts/sections.ts";
+import { DEFAULT_SECTION_IDS } from "../../src/modules/catalog/consts/defaultSections.ts";
 // oxlint-disable-next-line no-restricted-imports -- константа внутрішня для модуля: index.ts її не віддає.
 import { CATEGORY_TONES } from "../../src/modules/catalog/consts/categoryTones.ts";
 // oxlint-disable-next-line no-restricted-imports -- константи внутрішні для модуля: index.ts їх не віддає.
@@ -106,7 +106,7 @@ describe("sections: власний розділ", (): void => {
 });
 
 describe("sections: вбудований розділ", (): void => {
-  it.each([...MODULE_IDS, ...BELONGING_SECTIONS])(
+  it.each([...MODULE_IDS, ...DEFAULT_SECTION_IDS.belongings])(
     "%s: кожне поле записується окремо, починаючи без документа",
     async (id): Promise<void> => {
       for (const changes of [{ hidden: true }, { name: "Нова" }, { icon: "tree" }, { order: 2 }]) {

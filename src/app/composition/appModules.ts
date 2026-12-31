@@ -4,12 +4,11 @@ import { GroceriesListScreen } from "../../modules/groceries/index.ts";
 import { PHARMACY_PATH, GROCERIES_PATH } from "../paths.ts";
 import { LoginScreen } from "../../modules/auth/index.ts";
 import {
-  BELONGING_SECTION_PATHS,
-  BELONGING_SECTIONS,
   BELONGINGS_ROUTE,
+  belongingSectionPath,
   BelongingsSectionScreen,
 } from "../../modules/belongings/index.ts";
-import { DEFAULT_SECTION_ICONS, sectionIcon } from "../../modules/catalog/index.ts";
+import { type CatalogSection, sectionIcon } from "../../modules/catalog/index.ts";
 import { ChemicalsListScreen } from "../../modules/chemicals/index.ts";
 import {
   HouseholdSettingsScreen,
@@ -39,6 +38,20 @@ import {
 import { AccountScreen } from "../settings/index.ts";
 import type { AppModule, NavEntry } from "../registry/types.ts";
 import type { AppStores } from "./appStores.ts";
+
+/**
+ * Видимі розділи каталогу на нижній панелі їхньої сторінки: назва, іконка й порядок — з каталогу
+ * (ADR-039). `pathOf` дає адресу розділу або `null`, якщо екрана для нього в модулі немає.
+ */
+function catalogNav(
+  sections: readonly CatalogSection[],
+  pathOf: (id: string) => string | null,
+): readonly NavEntry[] {
+  return sections.flatMap(({ id, page, name, icon, hidden }, order): NavEntry[] => {
+    const path = hidden ? null : pathOf(id);
+    return path === null ? [] : [{ page, path, label: name, icon: sectionIcon(icon), order }];
+  });
+}
 
 /**
  * Реєстр модулів застосунку (ADR-015, ADR-018). Маршрути беруться з `index.ts`; `start` і
@@ -74,7 +87,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       ],
       reset: stores.household.reset,
     },
-    // Розділи й категорії (ADR-038): екранів ще немає; перед модулями, які їх читатимуть.
+    // Розділи й категорії (ADR-038): екранів ще немає; перед модулями, які їх читають.
     { id: "catalog", routes: [], start: stores.catalog.start, reset: stores.catalog.reset },
     {
       id: "shopping",
@@ -87,7 +100,8 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           path: SHOPPING_PATH,
           label: uk.nav.shopping,
           icon: ShoppingCart,
-          order: 10,
+          // Перед розділами каталогу: їхній `order` — місце в переліку, від 0.
+          order: -1,
         },
       ],
       start: stores.shopping.start,
@@ -98,15 +112,8 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       routes: [
         { path: PHARMACY_PATH, access: "member", page: "stocks", Component: PharmacyListScreen },
       ],
-      nav: [
-        {
-          page: "stocks",
-          path: PHARMACY_PATH,
-          label: uk.nav.pharmacy,
-          icon: sectionIcon(DEFAULT_SECTION_ICONS.pharmacy),
-          order: 40,
-        },
-      ],
+      nav: ({ stocks }): readonly NavEntry[] =>
+        catalogNav(stocks, (id): string | null => (id === "pharmacy" ? PHARMACY_PATH : null)),
       start: stores.pharmacy.start,
       reset: stores.pharmacy.reset,
     },
@@ -120,15 +127,8 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           Component: GroceriesListScreen,
         },
       ],
-      nav: [
-        {
-          page: "stocks",
-          path: GROCERIES_PATH,
-          label: uk.nav.groceries,
-          icon: sectionIcon(DEFAULT_SECTION_ICONS.groceries),
-          order: 20,
-        },
-      ],
+      nav: ({ stocks }): readonly NavEntry[] =>
+        catalogNav(stocks, (id): string | null => (id === "groceries" ? GROCERIES_PATH : null)),
       start: stores.groceries.start,
       reset: stores.groceries.reset,
     },
@@ -142,19 +142,12 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           Component: ChemicalsListScreen,
         },
       ],
-      nav: [
-        {
-          page: "stocks",
-          path: CHEMICALS_PATH,
-          label: uk.nav.chemicals,
-          icon: sectionIcon(DEFAULT_SECTION_ICONS.chemicals),
-          order: 30,
-        },
-      ],
+      nav: ({ stocks }): readonly NavEntry[] =>
+        catalogNav(stocks, (id): string | null => (id === "chemicals" ? CHEMICALS_PATH : null)),
       start: stores.chemicals.start,
       reset: stores.chemicals.reset,
     },
-    // Речі: один екран на всі розділи, розділ — параметр адреси; панель — у порядку Q-25.
+    // Речі: один екран на всі розділи, розділ — параметр адреси.
     {
       id: "belongings",
       routes: [
@@ -165,13 +158,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           Component: BelongingsSectionScreen,
         },
       ],
-      nav: BELONGING_SECTIONS.map((section, order): NavEntry => ({
-        page: "belongings",
-        path: BELONGING_SECTION_PATHS[section],
-        label: uk.belongings.sections[section],
-        icon: sectionIcon(DEFAULT_SECTION_ICONS[section]),
-        order,
-      })),
+      nav: ({ belongings }): readonly NavEntry[] => catalogNav(belongings, belongingSectionPath),
       start: stores.belongings.start,
       reset: stores.belongings.reset,
     },

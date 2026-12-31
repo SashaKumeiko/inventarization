@@ -16,7 +16,7 @@ const decode = Schema.decodeUnknownSync(BelongingSchema);
 
 describe("BelongingSchema", (): void => {
   it("декодує документ з Date замість Timestamp і відкидає невідомі поля", (): void => {
-    expect(decode({ ...doc, status: "low", note: "Зайве" })).toEqual({ ...fields, updatedAt });
+    expect(decode({ ...doc, note: "Зайве" })).toEqual({ ...fields, updatedAt });
   });
 
   it.each(["name", "module", "category", "updatedAt", "updatedBy"])(
@@ -31,8 +31,9 @@ describe("BelongingSchema", (): void => {
 
   it.each([
     ["name", 42],
-    ["module", "chemicals"],
-    ["module", "unknown"],
+    ["module", 7],
+    // Статус є лише в запасу.
+    ["status", "low"],
     ["category", null],
     ["updatedAt", "2026-12-02"],
     ["updatedBy", 1],

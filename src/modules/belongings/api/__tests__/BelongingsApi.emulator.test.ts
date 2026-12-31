@@ -82,7 +82,7 @@ function watch(api: BelongingsApi): {
 }
 
 describe("BelongingsApi на емуляторах", (): void => {
-  it("додає річ лише з її полями й серверним часом, підписка бачить речі всіх розділів, але не запаси", async (): Promise<void> => {
+  it("додає річ лише з її полями й серверним часом, підписка віддає всі items: речі всіх розділів і запаси", async (): Promise<void> => {
     const api = new BelongingsApi(db);
     await api.add(householdId, {
       name: "Кросівки",
@@ -109,7 +109,7 @@ describe("BelongingsApi на емуляторах", (): void => {
     try {
       await vi.waitFor((): void => {
         const documents = Object.values(watcher.latest());
-        expect(documents).toHaveLength(2);
+        expect(documents).toHaveLength(3);
         expect(documents).toEqual(
           expect.arrayContaining([
             {
@@ -120,6 +120,7 @@ describe("BelongingsApi на емуляторах", (): void => {
               updatedBy: uid,
             },
             expect.objectContaining({ name: "Зарядка", module: "electronics" }),
+            expect.objectContaining({ name: "Мило", module: "chemicals", status: "low" }),
           ]),
         );
       });

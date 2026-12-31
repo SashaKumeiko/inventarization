@@ -1,5 +1,4 @@
 import type { Belonging } from "../entities/belonging.ts";
-import type { BelongingCategory } from "./sections.ts";
 
 /** Нова річ для запису: `id` дає Firestore, `updatedAt` — сервер (його ставить api). */
 export type NewBelonging = Omit<Belonging, "id" | "updatedAt">;
@@ -8,10 +7,10 @@ export type NewBelonging = Omit<Belonging, "id" | "updatedAt">;
 export type BelongingChanges = Partial<Pick<Belonging, "name" | "category">>;
 
 /**
- * Значення форми додавання чи картки речі до перевірки: назва — ще текст поля. Категорію viewmodel
- * приймає лише з розділу речі.
+ * Значення форми додавання чи картки речі до перевірки: назва — ще текст поля. Категорія —
+ * та, яку показує список; viewmodel приймає лише видиму категорію розділу.
  */
 export interface BelongingInput {
   name: string;
-  category: BelongingCategory;
+  category: string;
 }

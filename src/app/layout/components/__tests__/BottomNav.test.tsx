@@ -59,10 +59,14 @@ function renderNav(
 }
 
 /** Панель без data router: `rerender` з іншими props зберігає її стан, як перехід у застосунку. */
-function navElement(locationKey: string, activeGroup: number | null): React.JSX.Element {
+function navElement(
+  locationKey: string,
+  activeGroup: number | null,
+  shownNav: PageNav = nav,
+): React.JSX.Element {
   return (
     <MemoryRouter initialEntries={["/s1"]}>
-      <BottomNav nav={nav} activeGroup={activeGroup} locationKey={locationKey} inert={false} />
+      <BottomNav nav={shownNav} activeGroup={activeGroup} locationKey={locationKey} inert={false} />
     </MemoryRouter>
   );
 }
@@ -171,6 +175,32 @@ describe("BottomNav", (): void => {
     fireEvent.click(screen.getByRole("button", { name: uk.nav.next }));
 
     rerender(navElement("next", null));
+
+    expect(linkNames()).toEqual(["Розділ 5", "Розділ 6"]);
+  });
+
+  it("груп стало менше, поки показано останню, — панель показує ту, що є", (): void => {
+    const { rerender } = render(navElement("start", 0));
+    fireEvent.click(screen.getByRole("button", { name: uk.nav.next }));
+
+    rerender(navElement("start", 0, singleGroupNav));
+
+    expect(linkNames()).toEqual(["Розділ 1", "Розділ 2", "Розділ 3", "Розділ 4"]);
+  });
+
+  it("активний розділ з'явився в іншій групі без переходу — панель показує її", (): void => {
+    const { rerender } = render(navElement("start", null, singleGroupNav));
+
+    rerender(navElement("start", 1));
+
+    expect(linkNames()).toEqual(["Розділ 5", "Розділ 6"]);
+  });
+
+  it("зміна назви розділу не гортає панель назад до активного", (): void => {
+    const { rerender } = render(navElement("start", 0));
+    fireEvent.click(screen.getByRole("button", { name: uk.nav.next }));
+
+    rerender(navElement("start", 0, { ...nav }));
 
     expect(linkNames()).toEqual(["Розділ 5", "Розділ 6"]);
   });

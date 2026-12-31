@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ADD_SERVER_TIMEOUT_MS } from "../../../../shared/consts/timeouts.ts";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { BelongingsSectionViewModel } from "../BelongingsSectionViewModel.ts";
-import { belongingDocument, createTestBelongingsSection } from "./testBelongingsSection.ts";
+import {
+  belongingDocument,
+  createTestBelongingsSection,
+  hideCategory,
+  OWN_CATEGORY_ID,
+  OWN_SECTION_ID,
+  ownSection,
+} from "./testBelongingsSection.ts";
 
 /** Запис, на який сервер ще не відповів: тест сам викликає `resolve`. */
 function pendingWrite(): { promise: Promise<undefined>; resolve: () => void } {
@@ -16,6 +23,14 @@ function pendingWrite(): { promise: Promise<undefined>; resolve: () => void } {
 describe("BelongingsSectionViewModel: додавання, картка й видалення (BEL-03)", (): void => {
   let test: ReturnType<typeof createTestBelongingsSection>;
   let vm: BelongingsSectionViewModel;
+
+  /** Відкрита картка документа з такою категорією в базі. */
+  const open = (category: string): void => {
+    test.notify({
+      d1: { ...belongingDocument, name: "Паспорт", module: "documents", category },
+    });
+    vm.openItem("d1");
+  };
 
   beforeEach((): void => {
     vi.useFakeTimers();
@@ -207,6 +222,94 @@ describe("BelongingsSectionViewModel: додавання, картка й вид
       test.notify({});
 
       expect(vm.getSnapshot().editor).toBeNull();
+    });
+  });
+
+  describe("категорії з каталогу (ADR-039)", (): void => {
+    it("приховану категорію форма не пропонує й не записує", async (): Promise<void> => {
+      test.setSections(hideCategory("documents", "identity"));
+
+      expect(vm.getSnapshot().defaultCategory).toBe("insurance");
+      expect(vm.getSnapshot().categories.map(({ value }): string => value)).toEqual([
+        "insurance",
+        "tickets",
+        "cards",
+        "other",
+      ]);
+      await vm.add({ name: "Паспорт", category: "identity" });
+      expect(test.add).not.toHaveBeenCalled();
+    });
+
+    it("невідома категорія: картка показує «Інше», а зміна назви не пише категорії", (): void => {
+      open("unknown");
+      expect(vm.getSnapshot().editor?.category).toBe("other");
+
+      vm.saveItem({ name: "Паспорт Олі", category: "other" });
+
+      expect(test.updateItem).toHaveBeenCalledExactlyOnceWith(
+        "h1",
+        "d1",
+        { name: "Паспорт Олі" },
+        "u1",
+      );
+    });
+
+    it("вибрана замість невідомої категорія записується", (): void => {
+      open("unknown");
+
+      vm.saveItem({ name: "Паспорт", category: "cards" });
+
+      expect(test.updateItem).toHaveBeenCalledExactlyOnceWith(
+        "h1",
+        "d1",
+        { category: "cards" },
+        "u1",
+      );
+    });
+
+    it("категорію видалили, поки картка відкрита: показано «Інше», зміна назви її не пише", (): void => {
+      open("cards");
+      test.setSections(hideCategory("documents", "cards"));
+      expect(vm.getSnapshot().editor?.category).toBe("other");
+
+      vm.saveItem({ name: "Паспорт Олі", category: "other" });
+
+      expect(test.updateItem).toHaveBeenCalledExactlyOnceWith(
+        "h1",
+        "d1",
+        { name: "Паспорт Олі" },
+        "u1",
+      );
+    });
+
+    it("річ власного розділу додається, змінюється й видаляється", async (): Promise<void> => {
+      test.setSections((sections): typeof sections => [...sections, ownSection]);
+      vm = test.createViewModel(OWN_SECTION_ID);
+
+      await expect(vm.add({ name: "Колобок", category: OWN_CATEGORY_ID })).resolves.toBeNull();
+      expect(test.add).toHaveBeenCalledWith("h1", {
+        name: "Колобок",
+        module: OWN_SECTION_ID,
+        category: OWN_CATEGORY_ID,
+        updatedBy: "u1",
+      });
+
+      test.notify({
+        b1: {
+          ...belongingDocument,
+          name: "Колобок",
+          module: OWN_SECTION_ID,
+          category: OWN_CATEGORY_ID,
+        },
+      });
+      vm.openItem("b1");
+      vm.saveItem({ name: "Колобок", category: "other" });
+      expect(test.updateItem).toHaveBeenCalledWith("h1", "b1", { category: "other" }, "u1");
+
+      vm.openItem("b1");
+      vm.requestDelete();
+      vm.deleteItem();
+      expect(test.deleteItem).toHaveBeenCalledWith("h1", "b1");
     });
   });
 

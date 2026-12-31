@@ -212,7 +212,7 @@ describe("каталог без змін користувача", (): void => {
   it.each(["stocks", "belongings"] as const)(
     "нижня панель сторінки %s показує ті самі розділи в тому самому порядку",
     (page): void => {
-      const nav = (pageSections(modules).get(page) ?? []).filter(
+      const nav = (pageSections(modules, sections).get(page) ?? []).filter(
         (entry): boolean => entry.path !== SHOPPING_PATH,
       );
 

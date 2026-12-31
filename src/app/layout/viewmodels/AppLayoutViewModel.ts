@@ -1,3 +1,4 @@
+import type { CatalogStore } from "../../../modules/catalog/index.ts";
 import { uk } from "../../../shared/i18n/uk.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import type { ConnectivityStore } from "../../connectivity/index.ts";
@@ -29,36 +30,33 @@ interface ShoppingCountSource extends ViewSource {
 
 /**
  * Макет екранів учасника: шапка з бургером, бічне меню сторінок і нижня панель з розділами
- * поточної сторінки. Розділи панелей не змінюються за життя viewmodel, тож групи кожної сторінки
- * рахуються один раз у конструкторі, а методи над ними — чисті (ADR-028, ADR-031, ADR-033).
+ * поточної сторінки. Розділи панелей залежать від каталогу, тож групи рахує кожен знімок, а методи
+ * беруть панель аргументом (ADR-028, ADR-031, ADR-033, ADR-039).
  */
 export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
   private readonly connectivity: ConnectivityStore;
-  /** Закріплений розділ і групи решти розділів нижньої панелі кожної сторінки з розділами. */
-  private readonly sectionGroups: ReadonlyMap<PageId, SectionGroups>;
+  private readonly modules: readonly AppModule[];
   private readonly shopping: ShoppingCountSource;
+  private readonly catalog: CatalogStore["state"];
 
   constructor(
     connectivity: ConnectivityStore,
     modules: readonly AppModule[],
     shopping: ShoppingCountSource,
+    catalog: CatalogStore["state"],
   ) {
-    super([connectivity.state, shopping]);
+    super([connectivity.state, shopping, catalog]);
     this.connectivity = connectivity;
-    this.sectionGroups = new Map(
-      [...pageSections(modules)].map(([page, sections]): [PageId, SectionGroups] => [
-        page,
-        groupSections(sections),
-      ]),
-    );
+    this.modules = modules;
     this.shopping = shopping;
+    this.catalog = catalog;
   }
 
   protected createView(): AppLayoutView {
     const count = this.shopping.getState().items.length;
     const nav: Partial<Record<PageId, PageNav>> = {};
-    for (const [page, groups] of this.sectionGroups) {
-      nav[page] = this.pageNav(groups, count);
+    for (const [page, sections] of pageSections(this.modules, this.catalog.getState().sections)) {
+      nav[page] = this.pageNav(groupSections(sections), count);
     }
     return {
       offlineMessage: this.connectivity.state.getState().online ? null : uk.connectivity.offline,
@@ -86,14 +84,16 @@ export class AppLayoutViewModel extends ViewModel<AppLayoutView> {
   }
 
   /**
-   * Номер групи панелі сторінки `page` з активним розділом за адресою з `useLocation()` (ADR-028, ADR-031): панель
-   * показує її під час відкриття сторінки й після переходу, щоб активний розділ не був схований.
-   * Розділ активний на своїй адресі й вкладених (`/chemicals/:itemId`), як `NavLink`. `null` —
-   * активний закріплений розділ (його видно завжди) або екран поза розділами панелі.
+   * Номер групи панелі `nav` з активним розділом за адресою з `useLocation()` (ADR-028, ADR-031):
+   * панель показує її під час відкриття сторінки, після переходу й коли розділ опинився в іншій
+   * групі, щоб активний розділ не був схований. Панель — аргумент, а не стан viewmodel: React
+   * Compiler повторює виклик у рендері лише з новими аргументами. Розділ активний на своїй адресі й
+   * вкладених (`/chemicals/:itemId`), як `NavLink`. `null` — активний закріплений розділ (його
+   * видно завжди) або екран поза розділами панелі.
    */
-  activeNavGroup(page: PageId, pathname: string): number | null {
-    const index = (this.sectionGroups.get(page)?.groups ?? []).findIndex((group): boolean =>
-      group.some(
+  activeNavGroup({ groups }: PageNav, pathname: string): number | null {
+    const index = groups.findIndex(({ items }): boolean =>
+      items.some(
         (section): boolean => pathname === section.path || pathname.startsWith(`${section.path}/`),
       ),
     );

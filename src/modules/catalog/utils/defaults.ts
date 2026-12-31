@@ -46,18 +46,19 @@ const DEFAULT_CATEGORIES: ReadonlyMap<string, readonly Category[]> = new Map(
   ),
 );
 
+/** «Інше» розділу, у якого немає вбудованих категорій. */
+export function otherCategory(sectionId: string): Category {
+  return {
+    id: OTHER_CATEGORY_ID,
+    sectionId,
+    name: uk.catalog.otherCategory,
+    tone: "neutral",
+    order: 0,
+    hidden: false,
+  };
+}
+
 /** Категорії розділу без змін користувача: у власному розділі — лише «Інше». */
 export function defaultCategories(sectionId: string): readonly Category[] {
-  return (
-    DEFAULT_CATEGORIES.get(sectionId) ?? [
-      {
-        id: OTHER_CATEGORY_ID,
-        sectionId,
-        name: uk.catalog.otherCategory,
-        tone: "neutral",
-        order: 0,
-        hidden: false,
-      },
-    ]
-  );
+  return DEFAULT_CATEGORIES.get(sectionId) ?? [otherCategory(sectionId)];
 }

@@ -2,14 +2,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Column, SortDirection } from "../../../../shared/consts/tableSort.ts";
 import { SERVER_ANSWER_TIMEOUT_MS } from "../../../../shared/consts/timeouts.ts";
 import { uk } from "../../../../shared/i18n/uk.ts";
-import { BELONGINGS_START_PATH } from "../../consts/paths.ts";
+import type { BelongingsSectionView } from "../../types/sectionView.ts";
 import { BelongingsSectionViewModel } from "../BelongingsSectionViewModel.ts";
-import { belongingDocument, createTestBelongingsSection } from "./testBelongingsSection.ts";
+import {
+  belongingDocument,
+  createTestBelongingsSection,
+  hideCategory,
+  OWN_CATEGORY_ID,
+  OWN_SECTION_ID,
+  ownSection,
+  patchSection,
+  stockDocument,
+} from "./testBelongingsSection.ts";
 
 describe("BelongingsSectionViewModel", (): void => {
   let test: ReturnType<typeof createTestBelongingsSection>;
   let vm: BelongingsSectionViewModel;
   const names = (): string[] => vm.getSnapshot().rows.map((row): string => row.name);
+
+  const view = (section?: string): BelongingsSectionView =>
+    test.createViewModel(section).getSnapshot();
 
   beforeEach((): void => {
     vi.useFakeTimers();
@@ -150,6 +162,141 @@ describe("BelongingsSectionViewModel", (): void => {
   });
 
   it.each([undefined, "unknown"])("адреса з розділом %s веде на перший розділ", (section): void => {
-    expect(test.createViewModel(section).getSnapshot().redirect).toBe(BELONGINGS_START_PATH);
+    expect(view(section).redirect).toBe("/belongings/clothes");
+  });
+
+  it("без мережі, коли в кеші лише запаси, — пояснення, а не порожній розділ", (): void => {
+    test.connectivity.setState({ online: false });
+    test.notify({ i1: stockDocument }, true);
+
+    expect(vm.getSnapshot().content).toBe("offline");
+  });
+
+  describe("розділ з каталогу (ADR-039)", (): void => {
+    it("назва, категорії й кольори власного розділу; зміни видно на відкритому екрані", (): void => {
+      test.setSections((sections): typeof sections => [...sections, ownSection]);
+      test.notify({
+        b1: { ...belongingDocument, name: "Абетка", module: OWN_SECTION_ID, category: "other" },
+        b2: {
+          ...belongingDocument,
+          name: "Колобок",
+          module: OWN_SECTION_ID,
+          category: OWN_CATEGORY_ID,
+        },
+      });
+      const own = test.createViewModel(OWN_SECTION_ID);
+
+      expect(own.getSnapshot()).toMatchObject({
+        redirect: null,
+        texts: { title: "Книжки" },
+        canAdd: true,
+        defaultCategory: OWN_CATEGORY_ID,
+        rows: [
+          { id: "b1", categoryLabel: "Інше", categoryTone: "neutral" },
+          { id: "b2", categoryLabel: "Дитячі", categoryTone: "plum" },
+        ],
+      });
+
+      test.setSections(patchSection(OWN_SECTION_ID, { name: "Бібліотека" }));
+      expect(own.getSnapshot().texts).toMatchObject({
+        title: "Бібліотека",
+        documentTitle: uk.belongings.documentTitle("Бібліотека"),
+      });
+    });
+
+    it("невідома й прихована категорії — «Інше» нейтральним кольором і разом із ним у сортуванні", (): void => {
+      test.setSections(hideCategory("clothes", "sport"));
+      test.notify({
+        b1: { ...belongingDocument, name: "Гантелі", category: "sport" },
+        b2: { ...belongingDocument, name: "Кеди", category: "shoes" },
+        b3: { ...belongingDocument, name: "Анорак", category: "unknown" },
+        b4: { ...belongingDocument, name: "Вишиванка", category: "other" },
+      });
+      vm.sortBy(Column.Category);
+
+      const other = { categoryLabel: uk.categories.belongings.other, categoryTone: "neutral" };
+      expect(vm.getSnapshot().rows).toEqual([
+        {
+          id: "b2",
+          name: "Кеди",
+          categoryLabel: uk.categories.belongings.shoes,
+          categoryTone: "blue",
+        },
+        { id: "b3", name: "Анорак", ...other },
+        { id: "b4", name: "Вишиванка", ...other },
+        { id: "b1", name: "Гантелі", ...other },
+      ]);
+    });
+
+    it("без розділу й з прихованим — на перший видимий за порядком каталогу", (): void => {
+      test.setSections((sections): typeof sections => [
+        ownSection,
+        ...patchSection("toys", { hidden: true })(sections),
+      ]);
+      expect(view().redirect).toBe(`/belongings/${OWN_SECTION_ID}`);
+      expect(view("toys").redirect).toBe(`/belongings/${OWN_SECTION_ID}`);
+      expect(view("clothes").redirect).toBeNull();
+    });
+
+    it("каталог завантажується: вбудований розділ не чекає, невідомий — лоадер без переходу, а далі власний розділ", (): void => {
+      test.catalog.setState({ loading: true });
+      test.notify({});
+      expect(vm.getSnapshot()).toMatchObject({ redirect: null, content: "empty", canAdd: true });
+
+      const own = test.createViewModel(OWN_SECTION_ID);
+      expect(own.getSnapshot()).toMatchObject({
+        redirect: null,
+        content: "loading",
+        canAdd: false,
+        rows: [],
+        texts: { title: uk.menu.belongings },
+      });
+
+      test.setSections((sections): typeof sections => [...sections, ownSection]);
+      expect(own.getSnapshot()).toMatchObject({ content: "empty", texts: { title: "Книжки" } });
+    });
+
+    it("каталог завантажується: адреса без розділу чекає й веде на перший розділ користувача", (): void => {
+      test.catalog.setState({ loading: true });
+      const start = test.createViewModel(undefined);
+      expect(start.getSnapshot()).toMatchObject({
+        redirect: null,
+        content: "loading",
+        canAdd: false,
+      });
+
+      test.setSections((sections): typeof sections => [ownSection, ...sections]);
+      test.catalog.setState({ loading: false });
+      expect(start.getSnapshot().redirect).toBe(`/belongings/${OWN_SECTION_ID}`);
+    });
+
+    it.each([undefined, OWN_SECTION_ID])(
+      "каталог не завантажився — адреса з розділом %s веде на перший типовий",
+      (section): void => {
+        test.catalog.setState({ loading: true });
+        const waiting = test.createViewModel(section);
+
+        test.catalog.setState({ loading: false, loadFailed: true });
+
+        expect(waiting.getSnapshot().redirect).toBe("/belongings/clothes");
+      },
+    );
+
+    it("усі розділи приховано — пояснення без переходу, «+» і запису", async (): Promise<void> => {
+      test.setSections((sections): typeof sections =>
+        sections.map((section): (typeof sections)[number] => ({ ...section, hidden: true })),
+      );
+
+      for (const current of [vm, test.createViewModel(undefined)]) {
+        expect(current.getSnapshot()).toMatchObject({
+          redirect: null,
+          content: "noSections",
+          canAdd: false,
+          texts: { noSections: uk.belongings.noSections },
+        });
+      }
+      await vm.add({ name: "Кеди", category: "shoes" });
+      expect(test.add).not.toHaveBeenCalled();
+    });
   });
 });

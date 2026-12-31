@@ -1,3 +1,4 @@
+import type { CatalogSections } from "../../modules/catalog/index.ts";
 import type { AppModule, PageId, NavEntry, SectionGroups } from "./types.ts";
 
 /**
@@ -12,11 +13,16 @@ export function buildNavItems(entries: readonly NavEntry[]): NavEntry[] {
 }
 
 /**
- * Розділи кожної сторінки в порядку панелі (`buildNavItems`). У переліку лише сторінки, що мають
- * розділи: саме на них є нижня панель (ADR-033).
+ * Розділи кожної сторінки в порядку панелі (`buildNavItems`) за поточним каталогом (ADR-039). У
+ * переліку лише сторінки, що мають розділи: саме на них є нижня панель (ADR-033).
  */
-export function pageSections(modules: readonly AppModule[]): ReadonlyMap<PageId, NavEntry[]> {
-  const entries = modules.flatMap((module): readonly NavEntry[] => module.nav ?? []);
+export function pageSections(
+  modules: readonly AppModule[],
+  catalog: CatalogSections,
+): ReadonlyMap<PageId, NavEntry[]> {
+  const entries = modules.flatMap(({ nav = [] }): readonly NavEntry[] =>
+    typeof nav === "function" ? nav(catalog) : nav,
+  );
   const pages = new Set(entries.map((entry): PageId => entry.page));
   return new Map(
     [...pages].map((page): [PageId, NavEntry[]] => [

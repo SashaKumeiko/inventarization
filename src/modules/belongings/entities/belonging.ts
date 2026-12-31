@@ -1,14 +1,13 @@
-import type { BelongingCategory, BelongingSection } from "../types/sections.ts";
-
 /**
  * Річ (`households/{householdId}/items/{id}`, REQ-DATA-09): без статусу запасу, пріоритету,
- * кількості й `inCart`. Категорія належить розділу `module` — так її звужує маппер.
+ * кількості й `inCart`. `module` і `category` — id розділу й категорії каталогу так, як вони в
+ * базі: каталог може їх не знати, тож підпис добирає viewmodel (ADR-039).
  */
 export interface Belonging {
   id: string;
   name: string;
-  module: BelongingSection;
-  category: BelongingCategory;
+  module: string;
+  category: string;
   updatedAt: Date;
   updatedBy: string;
 }

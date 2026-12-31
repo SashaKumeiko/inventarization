@@ -5,6 +5,7 @@ import { FormFeedback } from "../../../shared/ui/FormFeedback.tsx";
 import { TruncatedSelect } from "../../../shared/ui/TruncatedSelect.tsx";
 import type { BelongingInput } from "../types/belonging.ts";
 import type { BelongingsSectionView } from "../types/sectionView.ts";
+import { selectedCategory } from "../utils/selectedCategory.ts";
 import styles from "./BelongingForm.module.css";
 
 interface BelongingAddFormProps extends Pick<
@@ -34,8 +35,9 @@ export function BelongingAddForm({
   onClearFeedback,
 }: BelongingAddFormProps): React.JSX.Element {
   const [name, setName] = useState("");
-  const [category, setCategory] = useState(defaultCategory);
+  const [chosenCategory, setChosenCategory] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const category = selectedCategory(categories, chosenCategory, defaultCategory);
 
   const handleSubmit = async (): Promise<void> => {
     if (adding) {
@@ -79,7 +81,7 @@ export function BelongingAddForm({
           options={categories}
           disabled={adding}
           onChange={(value): void => {
-            setCategory(value);
+            setChosenCategory(value);
             setValidationError(null);
           }}
         />

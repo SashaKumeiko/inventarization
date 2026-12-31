@@ -2,7 +2,7 @@ import { PharmacyListViewModel } from "../../modules/pharmacy/composition.ts";
 import { GroceriesListViewModel } from "../../modules/groceries/composition.ts";
 import { LoginViewModel } from "../../modules/auth/composition.ts";
 import { BelongingsSectionViewModel } from "../../modules/belongings/composition.ts";
-import { BELONGING_SECTION_PATHS } from "../../modules/belongings/index.ts";
+import { belongingSectionPath } from "../../modules/belongings/index.ts";
 import { ChemicalsListViewModel } from "../../modules/chemicals/composition.ts";
 import {
   HouseholdSettingsViewModel,
@@ -29,7 +29,12 @@ import type { AppStores } from "./appStores.ts";
 
 /** Розділи «Запасів» і «Речей» з тими самими позиціями, що й розділи «Валізи»: туди веде порожній розділ. */
 const TRIP_SOURCE_PATHS: Record<TripItemSection, string> = {
-  ...BELONGING_SECTION_PATHS,
+  clothes: belongingSectionPath("clothes"),
+  hygiene: belongingSectionPath("hygiene"),
+  electronics: belongingSectionPath("electronics"),
+  documents: belongingSectionPath("documents"),
+  toys: belongingSectionPath("toys"),
+  otherBelongings: belongingSectionPath("otherBelongings"),
   pharmacy: PHARMACY_PATH,
   chemicals: CHEMICALS_PATH,
   groceries: GROCERIES_PATH,
@@ -105,6 +110,7 @@ export function createAppContainer(
           stores.belongings,
           stores.belongingsListSettings,
           stores.connectivity.state,
+          stores.catalog.state,
           section,
         ),
     ),
@@ -140,11 +146,19 @@ export function createAppContainer(
         new AccessGateViewModel(stores.auth, stores.household, stores.connectivity, access),
     ),
     provide(ErrorScreenViewModel, (): ErrorScreenViewModel => new ErrorScreenViewModel(router)),
-    provide(RootLayoutViewModel, (): RootLayoutViewModel => new RootLayoutViewModel(modules)),
+    provide(
+      RootLayoutViewModel,
+      (): RootLayoutViewModel => new RootLayoutViewModel(modules, stores.catalog.state),
+    ),
     provide(
       AppLayoutViewModel,
       (): AppLayoutViewModel =>
-        new AppLayoutViewModel(stores.connectivity, modules, stores.shopping.state),
+        new AppLayoutViewModel(
+          stores.connectivity,
+          modules,
+          stores.shopping.state,
+          stores.catalog.state,
+        ),
     ),
     provide(
       AccountViewModel,

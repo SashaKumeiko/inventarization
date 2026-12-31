@@ -2,6 +2,7 @@ import { List } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { createFakeAppStores } from "../../../composition/__tests__/fakeAppStores.ts";
 import type { AppModule } from "../../../registry/types.ts";
+import type { PageNav } from "../../types/nav.ts";
 import { AppLayoutViewModel } from "../AppLayoutViewModel.ts";
 
 /**
@@ -23,7 +24,12 @@ function createVm(count: number, pinned = false): AppLayoutViewModel {
     ],
   }));
   const { stores } = createFakeAppStores();
-  return new AppLayoutViewModel(stores.connectivity, modules, stores.shopping.state);
+  return new AppLayoutViewModel(
+    stores.connectivity,
+    modules,
+    stores.shopping.state,
+    stores.catalog.state,
+  );
 }
 
 interface NavShape {
@@ -33,12 +39,16 @@ interface NavShape {
   paged: boolean;
 }
 
-function navShape(vm: AppLayoutViewModel): NavShape {
+function belongingsNav(vm: AppLayoutViewModel): PageNav {
   const nav = vm.getSnapshot().nav.belongings;
   if (nav === undefined) {
     throw new Error("Панелі сторінки немає");
   }
-  const { pinned, groups, paged } = nav;
+  return nav;
+}
+
+function navShape(vm: AppLayoutViewModel): NavShape {
+  const { pinned, groups, paged } = belongingsNav(vm);
   return {
     pinned: pinned?.path ?? null,
     groups: groups.map((group): string[] => group.items.map((item): string => item.path)),
@@ -119,7 +129,8 @@ describe("AppLayoutViewModel: групи нижньої панелі", (): void 
     { pathname: "/s1x", group: null },
     { pathname: "/elsewhere", group: null },
   ])("без закріпленого: адреса $pathname — група $group", ({ pathname, group }): void => {
-    expect(createVm(10).activeNavGroup("belongings", pathname)).toBe(group);
+    const vm = createVm(10);
+    expect(vm.activeNavGroup(belongingsNav(vm), pathname)).toBe(group);
   });
 
   it.each([
@@ -130,6 +141,7 @@ describe("AppLayoutViewModel: групи нижньої панелі", (): void 
     { pathname: "/s5", group: 1 },
     { pathname: "/s10/item-1", group: 2 },
   ])("із закріпленим: адреса $pathname — група $group", ({ pathname, group }): void => {
-    expect(createVm(10, true).activeNavGroup("belongings", pathname)).toBe(group);
+    const vm = createVm(10, true);
+    expect(vm.activeNavGroup(belongingsNav(vm), pathname)).toBe(group);
   });
 });

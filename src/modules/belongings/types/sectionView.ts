@@ -3,7 +3,6 @@ import type { ListSearchView } from "../../../shared/types/listSearch.ts";
 import type { SortDirection } from "../../../shared/types/tableSort.ts";
 import type { BelongingInput } from "./belonging.ts";
 import type { BelongingsSortColumn } from "./listSettings.ts";
-import type { BelongingCategory } from "./sections.ts";
 
 /** Рядок таблиці розділу. */
 export interface BelongingRow {
@@ -13,13 +12,16 @@ export interface BelongingRow {
   categoryTone: TagTone;
 }
 
-/** Варіант випадного списку категорій — лише категорії розділу (Q-23). */
+/** Варіант випадного списку категорій — лише видимі категорії розділу. */
 export interface BelongingCategoryOption {
-  value: BelongingCategory;
+  value: string;
   label: string;
 }
 
-/** Відкрита картка речі: значення полів або питання про видалення. */
+/**
+ * Відкрита картка речі: значення полів або питання про видалення. `category` — категорія, яку річ
+ * мала на момент відкриття, показана за поточним каталогом: невідома чи прихована — «Інше».
+ */
 export interface BelongingEditorView extends BelongingInput {
   id: string;
   /** Замість полів — підтвердження видалення. */
@@ -29,7 +31,10 @@ export interface BelongingEditorView extends BelongingInput {
 
 /** Знімок екрана розділу «Речей». */
 export interface BelongingsSectionView {
-  /** Адреса першого розділу, якщо в адресі екрана розділу немає чи він невідомий. */
+  /**
+   * Адреса першого видимого розділу, якщо в адресі розділу немає, він прихований чи невідомий.
+   * `null` — і тоді, коли каталог ще може його визначити або видимих розділів немає.
+   */
   redirect: string | null;
   texts: {
     title: string;
@@ -39,6 +44,7 @@ export interface BelongingsSectionView {
     loading: string;
     offline: string;
     empty: string;
+    noSections: string;
     retry: string;
     namePlaceholder: string;
     add: string;
@@ -52,17 +58,19 @@ export interface BelongingsSectionView {
   };
   /** Речі розділу в порядку сортування. */
   rows: readonly BelongingRow[];
-  content: "table" | "loading" | "offline" | "empty" | null;
+  content: "table" | "loading" | "offline" | "empty" | "noSections" | null;
   /** Пошук у шапці; `null` — таблиці немає, шукати нема де. */
   search: ListSearchView | null;
   loadError: string | null;
   sortBy: BelongingsSortColumn;
   sortDirection: SortDirection;
   nameMaxLength: number;
-  /** Категорії розділу для форми й картки. */
+  /** Чи відомий розділ, у який додавати. */
+  canAdd: boolean;
+  /** Видимі категорії розділу для форми й картки. */
   categories: readonly BelongingCategoryOption[];
   /** Категорія нової речі у формі додавання: перша в розділі. */
-  defaultCategory: BelongingCategory;
+  defaultCategory: string;
   /** Чекаємо, доки сервер підтвердить додавання. */
   adding: boolean;
   addSuccess: string | null;

@@ -1,6 +1,6 @@
 import { OTHER_CATEGORY_ID } from "../consts/defaultCategories.ts";
 import type { CatalogSection, Category, Section } from "../entities/section.ts";
-import type { CatalogState } from "../types/catalogState.ts";
+import type { CatalogSections } from "../types/catalogState.ts";
 import type { CatalogPage } from "../types/catalog.ts";
 import { DEFAULT_SECTIONS, defaultCategories } from "./defaults.ts";
 
@@ -11,7 +11,7 @@ import { DEFAULT_SECTIONS, defaultCategories } from "./defaults.ts";
 export function buildCatalog(
   storedSections: readonly Section[],
   storedCategories: readonly Category[],
-): CatalogState["sections"] {
+): CatalogSections {
   const sections = overlay(DEFAULT_SECTIONS, storedSections);
   const onPage = (page: CatalogPage): readonly CatalogSection[] =>
     sections
