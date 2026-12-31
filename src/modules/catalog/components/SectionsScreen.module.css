@@ -6,6 +6,11 @@
   composes: title from "../../../shared/ui/listScreen.module.css";
 }
 
+/* Заголовок отримує фокус лише з коду, коли зник рядок із кнопкою: натиснути на ньому нічого. */
+.title:focus {
+  outline: none;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

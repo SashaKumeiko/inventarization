@@ -7,8 +7,10 @@ const item = { module: "chemicals", category: "kitchen" };
 const decode = Schema.decodeUnknownSync(CatalogItemSchema);
 
 describe("CatalogItemSchema", (): void => {
-  it("лишає розділ і категорію, решту полів позиції відкидає", (): void => {
-    expect(decode({ ...item, name: "Губки", status: "ok", inCart: false })).toEqual(item);
+  it("лишає розділ, категорію, назву й статус; назва й статус необов'язкові", (): void => {
+    const stock = { ...item, name: "Губки", status: "ok" };
+    expect(decode({ ...stock, inCart: false })).toEqual(stock);
+    expect(decode(item)).toEqual(item);
   });
 
   it.each(["module", "category"])("не декодує документ без поля %s", (field): void => {

@@ -8,8 +8,15 @@ export type SectionDto = (typeof SectionSchema)["Encoded"];
 export type NewSectionDto = Required<Pick<SectionDto, "page" | "name" | "icon" | "order">> &
   Pick<SectionDto, "updatedBy">;
 
-/** Зміни розділу з форми: лише змінені поля (ADR-009). */
-export type SectionChangesDto = Partial<Pick<SectionDto, "name" | "icon">>;
+/** Зміни розділу: лише змінені поля (ADR-009). */
+export type SectionChangesDto = Partial<Pick<SectionDto, "name" | "icon" | "hidden">>;
 
 /** Документ категорії так, як він лежить у Firestore. */
 export type CategoryDto = (typeof CategorySchema)["Encoded"];
+
+/** Нова категорія без службового часу. */
+export type NewCategoryDto = Required<Pick<CategoryDto, "sectionId" | "name" | "tone" | "order">> &
+  Pick<CategoryDto, "updatedBy">;
+
+/** Зміни категорії: лише змінені поля (ADR-009). */
+export type CategoryChangesDto = Partial<Pick<CategoryDto, "name">>;

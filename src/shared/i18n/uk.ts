@@ -276,11 +276,53 @@ export const uk = {
     previewLabel: "На нижній панелі",
     create: "Створити",
     save: "Зберегти",
-    refused: "Зараз не можна зберегти. Спробуйте ще раз.",
+    refused: "Зараз не можна змінити. Спробуйте ще раз.",
     loading: "Завантажуємо розділи…",
     loadFailed: "Не вдалося завантажити розділи. Поки що їх не можна змінювати.",
     retry: "Спробувати ще",
-    writeFailed: "Не вдалося зберегти розділ. Спробуйте ще раз.",
+    writeFailed: "Не вдалося зберегти зміни. Спробуйте ще раз.",
+    delete: "Видалити",
+    cancel: "Скасувати",
+    /** Порядок, приховування й видалення (CAT-09). */
+    moveUp: "Вище",
+    moveDown: "Нижче",
+    hide: "Сховати",
+    lastVisible: "Це останній видимий розділ сторінки, тож сховати його не можна.",
+    lastVisibleRemoval: "Це останній видимий розділ сторінки, тож видалити його не можна.",
+    itemsUnconfirmed:
+      "Видалити можна, коли сервер підтвердить, що розділ порожній. Для цього потрібен інтернет.",
+    hiddenSections: (count: number): string => `Приховані (${count})`,
+    restore: "Повернути",
+    restoreSection: (name: string): string => `Повернути розділ «${name}»`,
+    deleteSectionTitle: "Видалити розділ?",
+    deleteSectionQuestion: (name: string): string =>
+      `Розділ «${name}» порожній. Його буде видалено назавжди разом із категоріями.`,
+    sectionNotEmpty: "У розділі з'явилися позиції, тож видалити його вже не можна.",
+    itemsWithoutSection: (count: number): string => `Без розділу (${count})`,
+    itemsWithoutSectionHint: "Розділ цих позицій видалено. Тут їх можна лише видалити.",
+    unnamedItem: "Без назви",
+    deleteItem: (name: string): string => `Видалити «${name}»`,
+    deleteItemTitle: "Видалити позицію?",
+    deleteItemQuestion: (name: string): string => `Позицію «${name}» буде видалено назавжди.`,
+    /** Категорії розділу (CAT-08). */
+    addCategory: "Додати категорію",
+    addCategoryTo: (section: string): string => `Додати категорію в розділ «${section}»`,
+    newCategoryTitle: "Нова категорія",
+    categoryActions: (name: string): string => `Дії з категорією «${name}»`,
+    rename: "Перейменувати",
+    renameCategoryTitle: "Перейменувати категорію",
+    categoryNameRequired: "Введіть назву категорії.",
+    categoryNameTooLong: "Назва має містити не більше 30 символів.",
+    add: "Додати",
+    deleteCategoryTitle: "Видалити категорію?",
+    /** `other` — назва «Інше» в цьому розділі: її можна змінити. */
+    deleteCategoryQuestion: (name: string, count: number, other: string): string =>
+      count === 0
+        ? `У категорії «${name}» немає позицій.`
+        : `Позицій у категорії «${name}»: ${count}. Усі вони перейдуть у «${other}».`,
+    itemsUnknown: "Видалити можна, коли завантажаться позиції.",
+    tooManyItems: (max: number): string =>
+      `У категорії більше ${max} позицій: за один раз стільки не перенести. Спершу змініть категорію частини з них.`,
     /**
      * Назви іконок розділів для читача екрана; ключі — `SECTION_ICONS` (modules/catalog). Порядок
      * ключів — порядок показу в сітці.

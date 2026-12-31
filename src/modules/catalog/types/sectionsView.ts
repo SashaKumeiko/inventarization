@@ -16,6 +16,7 @@ export interface CategoryRowView {
   tone: CategoryTone;
   /** Кількість позицій; `null` — ще не відома. */
   itemCount: string | null;
+  actionsLabel: string;
 }
 
 /** Розділ у дереві. */
@@ -25,6 +26,7 @@ export interface SectionRowView {
   icon: LucideIcon;
   categoryCount: string;
   actionsLabel: string;
+  addCategoryLabel: string;
   categories: readonly CategoryRowView[];
 }
 
@@ -36,11 +38,39 @@ export interface IconOption {
   label: string;
 }
 
-/** Відкрита панель: форма розділу або меню [⋯]. */
-export type SectionDialogView =
-  | { kind: "menu"; title: string }
+/** Прихований розділ: його можна лише повернути. */
+export interface HiddenSectionView {
+  id: string;
+  name: string;
+  icon: LucideIcon;
+  restoreLabel: string;
+}
+
+/** Позиція, розділу якої вже немає. */
+export interface ItemWithoutSectionView {
+  id: string;
+  name: string;
+  deleteLabel: string;
+}
+
+export type MenuActionId = "edit" | "up" | "down" | "hide" | "delete";
+
+/** Дія в меню [⋯]. */
+export interface MenuActionView {
+  id: MenuActionId;
+  label: string;
+  enabled: boolean;
+  /** Чому дія неактивна, якщо цього не видно з самого меню. */
+  hint: string | null;
+}
+
+/** Відкрита панель: меню [⋯], форма розділу чи категорії або підтвердження. */
+export type CatalogDialogView =
+  | { kind: "menu"; title: string; actions: readonly MenuActionView[] }
   | {
-      kind: "create" | "edit";
+      kind: "section";
+      /** Нового ще немає, тож «без змін» він не буває; те саме в категорії. */
+      isNew: boolean;
       title: string;
       name: string;
       /**
@@ -49,6 +79,14 @@ export type SectionDialogView =
        */
       icon: string;
       submitLabel: string;
+    }
+  | { kind: "category"; isNew: boolean; title: string; name: string; submitLabel: string }
+  | {
+      kind: "confirm";
+      title: string;
+      /** Що зміниться або чому дія вже неможлива. */
+      message: string;
+      canConfirm: boolean;
     };
 
 export interface SectionsView {
@@ -57,7 +95,11 @@ export interface SectionsView {
     documentTitle: string;
     pagesLabel: string;
     newSection: string;
-    edit: string;
+    addCategory: string;
+    restore: string;
+    itemsWithoutSectionHint: string;
+    delete: string;
+    cancel: string;
     nameLabel: string;
     iconLabel: string;
     previewLabel: string;
@@ -68,10 +110,14 @@ export interface SectionsView {
   pages: readonly PageOption[];
   content: "loading" | "tree";
   sections: readonly SectionRowView[];
+  /** Згорнута група «Приховані (N)»; `null` — прихованих немає. */
+  hidden: { label: string; sections: readonly HiddenSectionView[] } | null;
+  /** «Без розділу (N)»; `null` — таких позицій немає або каталог ще не відомий. */
+  withoutSection: { label: string; items: readonly ItemWithoutSectionView[] } | null;
   /** Каталог завантажено: показане збігається з базою, тож його можна змінювати. */
   canEdit: boolean;
   loadError: string | null;
   writeError: string | null;
   icons: readonly IconOption[];
-  dialog: SectionDialogView | null;
+  dialog: CatalogDialogView | null;
 }

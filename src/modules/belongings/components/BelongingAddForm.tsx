@@ -10,7 +10,13 @@ import styles from "./BelongingForm.module.css";
 
 interface BelongingAddFormProps extends Pick<
   BelongingsSectionView,
-  "texts" | "nameMaxLength" | "categories" | "defaultCategory" | "adding" | "addSuccess"
+  | "texts"
+  | "nameMaxLength"
+  | "categories"
+  | "defaultCategory"
+  | "otherCategory"
+  | "adding"
+  | "addSuccess"
 > {
   nameRef: React.RefObject<HTMLInputElement | null>;
   /** Повертає текст помилки (валідація чи відмова сервера) або `null`, якщо річ додано. */
@@ -28,6 +34,7 @@ export function BelongingAddForm({
   nameMaxLength,
   categories,
   defaultCategory,
+  otherCategory,
   adding,
   addSuccess,
   nameRef,
@@ -35,9 +42,10 @@ export function BelongingAddForm({
   onClearFeedback,
 }: BelongingAddFormProps): React.JSX.Element {
   const [name, setName] = useState("");
-  const [chosenCategory, setChosenCategory] = useState<string | null>(null);
+  const [chosenCategory, setChosenCategory] = useState(defaultCategory);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const category = selectedCategory(categories, chosenCategory, defaultCategory);
+  // Як у запасах: категорію, яку прибрали, поки форма відкрита, замінює «Інше» (REQ-CAT-06).
+  const category = selectedCategory(categories, chosenCategory, otherCategory);
 
   const handleSubmit = async (): Promise<void> => {
     if (adding) {
@@ -47,6 +55,7 @@ export function BelongingAddForm({
     setValidationError(invalid);
     if (invalid === null) {
       setName("");
+      setChosenCategory(category);
     }
     nameRef.current?.focus();
   };

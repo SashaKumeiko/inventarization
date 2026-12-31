@@ -2,13 +2,16 @@ import { expect, vi, type Mock } from "vitest";
 import type { RawDocuments } from "../../../../shared/types/rawDocuments.ts";
 import type { CatalogApi } from "../../api/CatalogApi.ts";
 import { CatalogMapper } from "../../mappers/CatalogMapper.ts";
+import { CatalogRemovalService } from "../../services/CatalogRemovalService.ts";
 import type { CatalogSource } from "../../types/catalogSource.ts";
 import { CatalogStore } from "../CatalogStore.ts";
 
 // Тести viewmodels мапперів не імпортують, а документи їм потрібні ті самі.
 export {
   categoryChangesDocument,
+  CUSTOM_CATEGORY_ID,
   CUSTOM_SECTION_ID,
+  customCategoryDocument,
   customSectionDocument,
   sectionChangesDocument,
 } from "../../mappers/__tests__/documents.ts";
@@ -28,6 +31,14 @@ interface CatalogApiMocks {
   createSection: Mock<CatalogApi["createSection"]>;
   mergeSection: Mock<CatalogApi["mergeSection"]>;
   updateSection: Mock<CatalogApi["updateSection"]>;
+  createCategory: Mock<CatalogApi["createCategory"]>;
+  mergeCategory: Mock<CatalogApi["mergeCategory"]>;
+  updateCategory: Mock<CatalogApi["updateCategory"]>;
+  removeCategory: Mock<CatalogApi["removeCategory"]>;
+  setSectionOrders: Mock<CatalogApi["setSectionOrders"]>;
+  setCategoryOrders: Mock<CatalogApi["setCategoryOrders"]>;
+  deleteSection: Mock<CatalogApi["deleteSection"]>;
+  deleteItem: Mock<CatalogApi["deleteItem"]>;
 }
 
 /** Справжній store над підміненим api; тест сам повідомляє знімки й помилки підписок. */
@@ -62,6 +73,14 @@ export function createTestCatalogStore(): {
     createSection: vi.fn<CatalogApi["createSection"]>().mockResolvedValue(undefined),
     mergeSection: vi.fn<CatalogApi["mergeSection"]>().mockResolvedValue(undefined),
     updateSection: vi.fn<CatalogApi["updateSection"]>().mockResolvedValue(undefined),
+    createCategory: vi.fn<CatalogApi["createCategory"]>().mockResolvedValue(undefined),
+    mergeCategory: vi.fn<CatalogApi["mergeCategory"]>().mockResolvedValue(undefined),
+    updateCategory: vi.fn<CatalogApi["updateCategory"]>().mockResolvedValue(undefined),
+    removeCategory: vi.fn<CatalogApi["removeCategory"]>().mockResolvedValue(undefined),
+    setSectionOrders: vi.fn<CatalogApi["setSectionOrders"]>().mockResolvedValue(undefined),
+    setCategoryOrders: vi.fn<CatalogApi["setCategoryOrders"]>().mockResolvedValue(undefined),
+    deleteSection: vi.fn<CatalogApi["deleteSection"]>().mockResolvedValue(undefined),
+    deleteItem: vi.fn<CatalogApi["deleteItem"]>().mockResolvedValue(undefined),
   };
   const subscribers: Record<CatalogSource, Mock<Subscribe>> = {
     sections: api.subscribeSections,
@@ -83,7 +102,7 @@ export function createTestCatalogStore(): {
   const fail = (source: CatalogSource): void =>
     listeners[source]?.onError({ code: "permission-denied" });
   return {
-    store: new CatalogStore(api, new CatalogMapper()),
+    store: new CatalogStore(api, new CatalogMapper(), new CatalogRemovalService(api)),
     api,
     unsubscribe,
     notify,

@@ -4,4 +4,4 @@ import type { Section } from "../entities/section.ts";
 export type SectionInput = Pick<Section, "name" | "icon">;
 
 /** Зміни розділу: лише змінені поля (ADR-009). */
-export type SectionChanges = Partial<SectionInput>;
+export type SectionChanges = Partial<Pick<Section, "name" | "icon" | "hidden">>;

@@ -64,6 +64,8 @@ export interface StocksSectionView {
   texts: StocksTexts;
   nameMaxLength: number;
   addDefaults: ItemFieldsValues;
+  /** Категорія, яку форма додавання показує замість вибраної, коли ту прибрали з розділу. */
+  otherCategory: string;
   categories: readonly { value: string; label: string }[];
   statuses: readonly { value: Status; label: string }[];
   priorities: readonly { value: Priority; label: string }[];

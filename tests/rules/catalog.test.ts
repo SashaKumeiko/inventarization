@@ -293,3 +293,22 @@ it("власний розділ видаляється одним batch з до�
   batch.delete(client.doc(`${categories}/${STOCK_SECTION}_other`));
   await assertSucceeds(batch.commit());
 });
+
+it("усі сусіди перенумеровуються одним batch: розділи сторінки й категорії власного розділу", async (): Promise<void> => {
+  const client = db("alice");
+  const batch = client.batch();
+  for (const [order, id] of DEFAULT_SECTION_IDS.stocks.entries()) {
+    batch.set(client.doc(`${sections}/${id}`), { order, ...stamp("alice") }, { merge: true });
+  }
+  batch.update(client.doc(`${sections}/${STOCK_SECTION}`), { order: 3, ...stamp("alice") });
+  batch.update(client.doc(`${categories}/${STOCK_SECTION}_${CATEGORY}`), {
+    order: 0,
+    ...stamp("alice"),
+  });
+  batch.set(
+    client.doc(`${categories}/${STOCK_SECTION}_other`),
+    { sectionId: STOCK_SECTION, order: 1, ...stamp("alice") },
+    { merge: true },
+  );
+  await assertSucceeds(batch.commit());
+});

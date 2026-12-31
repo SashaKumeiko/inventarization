@@ -283,6 +283,23 @@ describe("StocksSectionScreen", (): void => {
     expect(updateItem).toHaveBeenLastCalledWith("h1", "i1", { category: "laundry" }, "u1");
   });
 
+  it("вибрану категорію прибрали, поки форма додавання відкрита: показано «Інше», і позиція додається", async (): Promise<void> => {
+    const { add, notify, setSections } = renderScreen();
+    act((): void => notify({ i1: itemDocument }));
+    fireEvent.click(screen.getByRole("button", { name: uk.stocks.addOpen }));
+    fireEvent.change(categoryField(), { target: { value: "kitchen" } });
+    act((): void => setSections(withoutKitchen));
+    expect(categoryField().value).toBe("other");
+
+    fireEvent.change(screen.getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "Губки" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: uk.stocks.add }));
+
+    expect(add.mock.calls[0]?.[1]).toMatchObject({ name: "Губки", category: "other" });
+    await screen.findByText(uk.stocks.addSucceeded("Губки"));
+  });
+
   it("перемикає чекбокси колонок у налаштуваннях таблиці", (): void => {
     const { notify } = renderScreen();
     act((): void => notify({ i1: itemDocument }));

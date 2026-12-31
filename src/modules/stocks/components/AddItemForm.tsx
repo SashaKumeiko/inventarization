@@ -4,6 +4,7 @@ import { Button } from "../../../shared/ui/Button.tsx";
 import field from "../../../shared/ui/field.module.css";
 import { FormFeedback } from "../../../shared/ui/FormFeedback.tsx";
 import { ItemFields } from "../../../shared/ui/ItemFields.tsx";
+import { selectedCategory } from "../../../shared/utils/selectedCategory.ts";
 import type { StocksSectionView } from "../types/sectionView.ts";
 import styles from "./AddItemForm.module.css";
 
@@ -12,6 +13,7 @@ interface AddItemFormProps extends Pick<
   | "texts"
   | "nameMaxLength"
   | "addDefaults"
+  | "otherCategory"
   | "categories"
   | "statuses"
   | "priorities"
@@ -34,6 +36,7 @@ export function AddItemForm({
   texts,
   nameMaxLength,
   addDefaults,
+  otherCategory,
   categories,
   statuses,
   priorities,
@@ -44,8 +47,14 @@ export function AddItemForm({
   onClearFeedback,
 }: AddItemFormProps): React.JSX.Element {
   const [name, setName] = useState("");
-  const [fields, setFields] = useState<ItemFieldsValues>(addDefaults);
+  const [edited, setEdited] = useState<ItemFieldsValues>(addDefaults);
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  // Вибрану категорію могли прибрати, поки форма відкрита: її позиції тепер в «Інше» (REQ-CAT-06).
+  const fields = {
+    ...edited,
+    category: selectedCategory(categories, edited.category, otherCategory),
+  };
 
   const handleSubmit = async (): Promise<void> => {
     if (adding) {
@@ -55,7 +64,7 @@ export function AddItemForm({
     setValidationError(invalid);
     if (invalid === null) {
       setName("");
-      setFields({ ...fields, quantity: addDefaults.quantity });
+      setEdited({ ...fields, quantity: addDefaults.quantity });
     }
     nameRef.current?.focus();
   };
@@ -90,7 +99,7 @@ export function AddItemForm({
         statuses={statuses}
         disabled={adding}
         onChange={(changes): void => {
-          setFields({ ...fields, ...changes });
+          setEdited({ ...fields, ...changes });
           setValidationError(null);
         }}
       />

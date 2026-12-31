@@ -230,6 +230,14 @@ describe("CatalogStore", (): void => {
       ]);
     });
 
+    it("«Інше» останнє за будь-якого порядку; нова категорія однаково стає перед ним", (): void => {
+      test.load({}, { electronics_other: categoryChangesDocument("electronics", { order: -5 }) });
+      expect(categoryIds("electronics")).toEqual(["chargers", "gadgets", "other"]);
+
+      test.store.createCategory("electronics", "Дрони");
+      expect(test.api.createCategory.mock.calls[0]?.[1]).toMatchObject({ order: 2 });
+    });
+
     it("категорія розділу, якого немає, не ламає каталогу; розділ з'явився — вона в ньому", (): void => {
       test.notify("sections", {});
       test.notify("categories", {
@@ -256,8 +264,8 @@ describe("CatalogStore", (): void => {
       });
 
       expect(state().items).toEqual([
-        { id: "i1", sectionId: "groceries", categoryId: "grains" },
-        { id: "i2", sectionId: "clothes", categoryId: "shoes" },
+        { id: "i1", name: "Рис", page: "stocks", sectionId: "groceries", categoryId: "grains" },
+        { id: "i2", name: "Рис", page: "belongings", sectionId: "clothes", categoryId: "shoes" },
       ]);
     });
 
@@ -283,6 +291,263 @@ describe("CatalogStore", (): void => {
       await test.failTwice("items");
 
       expect(state()).toMatchObject({ loading: true, loadFailed: false });
+    });
+  });
+
+  describe("запис категорії", (): void => {
+    const customId = `${CUSTOM_SECTION_ID}_${CUSTOM_CATEGORY_ID}`;
+    const kitchen = { module: "chemicals", category: "kitchen" };
+
+    it("нова — перед «Інше», з кольором, якого в розділі ще немає", (): void => {
+      test.load();
+
+      expect(test.store.createCategory("chemicals", "Басейн")).toBe(true);
+      expect(test.api.createCategory.mock.calls).toEqual([
+        [
+          "h1",
+          { sectionId: "chemicals", name: "Басейн", tone: "brown", order: 5.5, updatedBy: "u1" },
+        ],
+      ]);
+      expect(test.store.createCategory("Removed0000000000000", "Басейн")).toBe(false);
+    });
+
+    it("перейменування пише лише назву: вбудована й «Інше» — setDoc з merge, власна — updateDoc", (): void => {
+      test.load(
+        { [CUSTOM_SECTION_ID]: customSectionDocument() },
+        { [customId]: customCategoryDocument(CUSTOM_SECTION_ID) },
+      );
+      test.store.renameCategory("chemicals", "laundry", "Прання");
+      test.store.renameCategory(CUSTOM_SECTION_ID, "other", "Решта");
+      test.store.renameCategory(CUSTOM_SECTION_ID, CUSTOM_CATEGORY_ID, "Розсада");
+
+      expect(test.api.mergeCategory.mock.calls).toEqual([
+        ["h1", "chemicals", "laundry", { name: "Прання" }, "u1"],
+        ["h1", CUSTOM_SECTION_ID, "other", { name: "Решта" }, "u1"],
+      ]);
+      expect(test.api.updateCategory.mock.calls).toEqual([
+        ["h1", CUSTOM_SECTION_ID, CUSTOM_CATEGORY_ID, { name: "Розсада" }, "u1"],
+      ]);
+    });
+
+    it("видалення передає її позиції; «Інше» й невідому категорію не видаляє", (): void => {
+      test.load({}, {}, { i1: kitchen, i2: { ...kitchen, category: "laundry" } });
+
+      expect(test.store.removeCategory("chemicals", "other")).toBe(false);
+      expect(test.store.removeCategory("chemicals", CUSTOM_CATEGORY_ID)).toBe(false);
+      expect(test.store.removeCategory("chemicals", "kitchen")).toBe(true);
+
+      expect(test.api.removeCategory.mock.calls).toEqual([
+        [
+          "h1",
+          { sectionId: "chemicals", categoryId: "kitchen", builtIn: true, itemIds: ["i1"] },
+          "u1",
+        ],
+      ]);
+    });
+
+    it("поки позиції невідомі або їх забагато для одного batch, видалення немає", (): void => {
+      test.load();
+      expect(test.store.removeCategory("chemicals", "kitchen")).toBe(false);
+
+      const items = Object.fromEntries(
+        Array.from({ length: 500 }, (_, index): [string, unknown] => [`i${index}`, kitchen]),
+      );
+      test.notify("items", items);
+      expect(test.store.removeCategory("chemicals", "kitchen")).toBe(false);
+      expect(test.api.removeCategory).not.toHaveBeenCalled();
+
+      const { i0: _, ...fitting } = items;
+      test.notify("items", fitting);
+      expect(test.store.removeCategory("chemicals", "kitchen")).toBe(true);
+      expect(test.api.removeCategory.mock.calls[0]?.[1].itemIds).toHaveLength(499);
+    });
+
+    it("сервер відхилив видалення — writeFailed", async (): Promise<void> => {
+      test.load({}, {}, { i1: kitchen });
+      test.api.removeCategory.mockRejectedValueOnce({ code: "permission-denied" });
+      test.store.removeCategory("chemicals", "kitchen");
+
+      await vi.waitFor((): void => {
+        expect(state().writeFailed).toBe(true);
+      });
+    });
+
+    it("поки каталог завантажується, запису немає", (): void => {
+      expect(test.store.createCategory("chemicals", "Басейн")).toBe(false);
+      expect(test.store.renameCategory("chemicals", "laundry", "Прання")).toBe(false);
+      test.notify("items", { i1: kitchen });
+      expect(test.store.removeCategory("chemicals", "kitchen")).toBe(false);
+    });
+  });
+
+  describe("порядок, приховування й видалення", (): void => {
+    const customId = `${CUSTOM_SECTION_ID}_${CUSTOM_CATEGORY_ID}`;
+
+    it("переміщення пише порядок лише одного розділу; вбудований — merge", (): void => {
+      test.load({ [CUSTOM_SECTION_ID]: customSectionDocument() });
+
+      expect(test.store.moveSection("pharmacy", "up")).toBe(true);
+      expect(test.store.moveSection(CUSTOM_SECTION_ID, "up")).toBe(true);
+      expect(test.store.moveSection("groceries", "up")).toBe(false);
+
+      expect(test.api.setSectionOrders.mock.calls).toEqual([
+        ["h1", [{ id: "pharmacy", order: 1.25, builtIn: true }], "u1"],
+        ["h1", [{ id: CUSTOM_SECTION_ID, order: 0.5, builtIn: false }], "u1"],
+      ]);
+    });
+
+    it("проміжного порядку немає — усі сусіди перенумеровані одним записом", (): void => {
+      test.load({
+        chemicals: sectionChangesDocument({ order: 0 }),
+        [CUSTOM_SECTION_ID]: customSectionDocument({ order: 0 }),
+      });
+      expect(sectionIds("stocks")).toEqual([
+        CUSTOM_SECTION_ID,
+        "chemicals",
+        "groceries",
+        "pharmacy",
+      ]);
+
+      test.store.moveSection("groceries", "up");
+
+      expect(test.api.setSectionOrders.mock.calls).toEqual([
+        [
+          "h1",
+          [
+            { id: "groceries", order: 1, builtIn: true },
+            { id: "chemicals", order: 2, builtIn: true },
+            { id: "pharmacy", order: 3, builtIn: true },
+          ],
+          "u1",
+        ],
+      ]);
+    });
+
+    it("категорія рухається в межах розділу; «Інше» — ні", (): void => {
+      test.load(
+        { [CUSTOM_SECTION_ID]: customSectionDocument() },
+        {
+          [customId]: customCategoryDocument(CUSTOM_SECTION_ID),
+          [`electronics_${CUSTOM_CATEGORY_ID}`]: customCategoryDocument("electronics"),
+        },
+      );
+
+      expect(test.store.moveCategory("electronics", CUSTOM_CATEGORY_ID, "down")).toBe(true);
+      expect(test.store.moveCategory("electronics", "gadgets", "up")).toBe(true);
+      expect(test.store.moveCategory(CUSTOM_SECTION_ID, CUSTOM_CATEGORY_ID, "down")).toBe(false);
+      expect(test.store.moveCategory("electronics", "other", "up")).toBe(false);
+
+      expect(test.api.setCategoryOrders.mock.calls).toEqual([
+        ["h1", "electronics", [{ id: CUSTOM_CATEGORY_ID, order: 0.5, builtIn: false }], "u1"],
+        ["h1", "electronics", [{ id: "gadgets", order: -0.5, builtIn: true }], "u1"],
+      ]);
+    });
+
+    it("ховає й повертає лише полем hidden; останній видимий не ховає", (): void => {
+      test.load({
+        groceries: sectionChangesDocument({ hidden: true }),
+        chemicals: sectionChangesDocument({ hidden: true }),
+      });
+
+      expect(test.store.setSectionHidden("pharmacy", true)).toBe(false);
+      expect(test.store.setSectionHidden("groceries", false)).toBe(true);
+      expect(test.store.setSectionHidden("toys", true)).toBe(true);
+
+      expect(test.api.mergeSection.mock.calls).toEqual([
+        ["h1", "groceries", { hidden: false }, "u1"],
+        ["h1", "toys", { hidden: true }, "u1"],
+      ]);
+    });
+
+    it("власний порожній розділ видаляється з усіма документами категорій, зокрема пошкодженими", (): void => {
+      const damaged = `${CUSTOM_SECTION_ID}_Broken00000000000000`;
+      test.load(
+        { [CUSTOM_SECTION_ID]: customSectionDocument() },
+        { [customId]: customCategoryDocument(CUSTOM_SECTION_ID), [damaged]: {} },
+        {},
+      );
+
+      expect(test.store.removeSection(CUSTOM_SECTION_ID)).toBe(true);
+      expect(test.api.deleteSection.mock.calls).toEqual([
+        ["h1", CUSTOM_SECTION_ID, [customId, damaged]],
+      ]);
+    });
+
+    it("вбудований, непорожній і з невідомими позиціями розділ не видаляється", (): void => {
+      test.load({ [CUSTOM_SECTION_ID]: customSectionDocument() });
+      expect(test.store.removeSection(CUSTOM_SECTION_ID)).toBe(false);
+
+      // Категорія невідома, але позиція в розділі все одно є.
+      test.notify("items", { i1: { module: CUSTOM_SECTION_ID, category: "Removed0000000000000" } });
+      expect(test.store.removeSection(CUSTOM_SECTION_ID)).toBe(false);
+      expect(test.store.removeSection("pharmacy")).toBe(false);
+      expect(test.api.deleteSection).not.toHaveBeenCalled();
+    });
+
+    it("розділ видаляється, лише коли його порожнечу підтвердив сервер, а категорія — і за кешем", (): void => {
+      const garden = { [CUSTOM_SECTION_ID]: customSectionDocument() };
+      const known = { i1: { module: "chemicals", category: "kitchen" } };
+      test.load(garden);
+
+      // У кеші є позиції інших розділів, але позиції цього розділу він може ще не знати.
+      test.notify("items", known, true);
+      expect(test.store.removeSection(CUSTOM_SECTION_ID)).toBe(false);
+      expect(test.store.removeCategory("chemicals", "kitchen")).toBe(true);
+
+      test.notify("items", known);
+      expect(test.store.removeSection(CUSTOM_SECTION_ID)).toBe(true);
+
+      // Зв'язок зник: наступні зміни другого телефона вже невідомі.
+      test.notify("items", known, true);
+      expect(test.store.removeSection(CUSTOM_SECTION_ID)).toBe(false);
+      expect(test.api.deleteSection).toHaveBeenCalledTimes(1);
+    });
+
+    it("останній видимий розділ сторінки не видаляється, а прихований — так", (): void => {
+      const hidden = sectionChangesDocument({ hidden: true });
+      const others = { groceries: hidden, chemicals: hidden };
+      test.load(
+        { ...others, pharmacy: hidden, [CUSTOM_SECTION_ID]: customSectionDocument() },
+        {},
+        {},
+      );
+      expect(test.store.removeSection(CUSTOM_SECTION_ID)).toBe(false);
+      expect(test.api.deleteSection).not.toHaveBeenCalled();
+
+      test.notify("sections", {
+        ...others,
+        [CUSTOM_SECTION_ID]: customSectionDocument({ hidden: true }),
+      });
+      expect(test.store.removeSection(CUSTOM_SECTION_ID)).toBe(true);
+    });
+
+    it("позиція розділу з пошкодженим документом — не «без розділу»", (): void => {
+      test.load(
+        { [CUSTOM_SECTION_ID]: sectionChangesDocument({ name: "Дача" }) },
+        {},
+        { i1: { module: CUSTOM_SECTION_ID, category: "other" } },
+      );
+      expect(section(CUSTOM_SECTION_ID)).toBeUndefined();
+      expect(test.store.deleteItemWithoutSection("i1")).toBe(false);
+
+      test.notify("sections", {});
+      expect(test.store.deleteItemWithoutSection("i1")).toBe(true);
+    });
+
+    it("видаляє лише позицію без розділу й лише коли розділи підтвердив сервер", (): void => {
+      const items = {
+        lost: { module: CUSTOM_SECTION_ID, category: "other" },
+        known: { module: "pharmacy", category: "other" },
+      };
+      test.notify("sections", {}, true);
+      test.notify("categories", {});
+      test.notify("items", items);
+      expect(test.store.deleteItemWithoutSection("lost")).toBe(false);
+
+      test.notify("sections", {});
+      expect(test.store.deleteItemWithoutSection("known")).toBe(false);
+      expect(test.store.deleteItemWithoutSection("lost")).toBe(true);
+      expect(test.api.deleteItem.mock.calls).toEqual([["h1", "lost"]]);
     });
   });
 

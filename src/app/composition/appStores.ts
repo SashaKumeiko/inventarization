@@ -5,7 +5,12 @@ import {
   BelongingsListSettingsStore,
   BelongingsStore,
 } from "../../modules/belongings/composition.ts";
-import { CatalogApi, CatalogMapper, CatalogStore } from "../../modules/catalog/composition.ts";
+import {
+  CatalogApi,
+  CatalogMapper,
+  CatalogRemovalService,
+  CatalogStore,
+} from "../../modules/catalog/composition.ts";
 import {
   HouseholdApi,
   HouseholdCreationService,
@@ -73,6 +78,7 @@ export interface AppStores {
 export function createAppStores(firebase: FirebaseServices): AppStores {
   const householdApi = new HouseholdApi(firebase.db);
   const householdMapper = new HouseholdMapper();
+  const catalogApi = new CatalogApi(firebase.db);
   return {
     auth: new AuthStore(new AuthApi(firebase.auth), new AuthMapper()),
     household: new HouseholdStore(
@@ -82,7 +88,11 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
       new HouseholdJoiningService(householdApi, householdMapper),
     ),
     inviteShare: new InviteShareStore(new ShareApi()),
-    catalog: new CatalogStore(new CatalogApi(firebase.db), new CatalogMapper()),
+    catalog: new CatalogStore(
+      catalogApi,
+      new CatalogMapper(),
+      new CatalogRemovalService(catalogApi),
+    ),
     stocks: new StocksStore(new StocksApi(firebase.db), new StockMapper()),
     stocksListSettings: new StocksListSettingsStore(),
     stocksColumns: new StocksColumnsStore(),

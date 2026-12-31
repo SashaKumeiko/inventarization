@@ -61,6 +61,7 @@ export function BelongingsSectionScreen(): React.JSX.Element {
           nameMaxLength={view.nameMaxLength}
           categories={view.categories}
           defaultCategory={view.defaultCategory}
+          otherCategory={view.otherCategory}
           adding={view.adding}
           addSuccess={view.addSuccess}
           nameRef={nameRef}

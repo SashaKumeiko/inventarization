@@ -177,19 +177,41 @@ describe("BelongingsSectionScreen", (): void => {
     expect(updateItem).toHaveBeenCalledExactlyOnceWith("h1", "b1", { name: "Кеди" }, "u1");
   });
 
-  it("вибрану у формі категорію видалили: список повертається до типової", (): void => {
-    const { notify, setSections } = renderScreen("/belongings/clothes");
+  it("вибрану у формі категорію видалили: показано «Інше», і річ додається в «Інше»", async (): Promise<void> => {
+    const { notify, setSections, add } = renderScreen("/belongings/clothes");
     act((): void => notify({}));
     fireEvent.click(screen.getByRole("button", { name: uk.belongings.addFirst }));
-    const category = within(
-      screen.getByRole("dialog", { name: uk.belongings.addOpen }),
-    ).getByRole<HTMLSelectElement>("combobox", { name: uk.itemTable.categoryLabel });
+    const form = within(screen.getByRole("dialog", { name: uk.belongings.addOpen }));
+    const category = form.getByRole<HTMLSelectElement>("combobox", {
+      name: uk.itemTable.categoryLabel,
+    });
     fireEvent.change(category, { target: { value: "sport" } });
     expect(category.value).toBe("sport");
 
     act((): void => setSections(hideCategory("clothes", "sport")));
 
+    expect(category.value).toBe("other");
+    fireEvent.change(form.getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "М'яч" },
+    });
+    fireEvent.click(form.getByRole("button", { name: uk.belongings.add }));
+
+    expect(add.mock.calls[0]?.[1]).toMatchObject({ name: "М'яч", category: "other" });
+    await form.findByText(uk.belongings.addSucceeded("М'яч"));
+  });
+
+  it("типову категорію видалили, поки форма відкрита: теж «Інше»", (): void => {
+    const { notify, setSections } = renderScreen("/belongings/clothes");
+    act((): void => notify({}));
+    fireEvent.click(screen.getByRole("button", { name: uk.belongings.addFirst }));
+    const category = screen.getByRole<HTMLSelectElement>("combobox", {
+      name: uk.itemTable.categoryLabel,
+    });
     expect(category.value).toBe("outerwear");
+
+    act((): void => setSections(hideCategory("clothes", "outerwear")));
+
+    expect(category.value).toBe("other");
   });
 
   it("відкритий розділ приховали — перехід на перший видимий; приховано всі — пояснення", (): void => {

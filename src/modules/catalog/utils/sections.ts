@@ -11,6 +11,11 @@ export function visibleSections(sections: readonly CatalogSection[]): readonly C
   return sections.filter(({ hidden }): boolean => !hidden);
 }
 
+/** Єдиний видимий розділ сторінки: без нього її панель була б порожня (REQ-CAT-03). */
+export function isLastVisible(sections: readonly CatalogSection[], sectionId: string): boolean {
+  return visibleSections(sections).every(({ id }): boolean => id === sectionId);
+}
+
 /**
  * Розділ, яким показується позиція: зокрема прихований, а невідомий (видалений, ще не завантажений
  * або пошкоджений) — «Інше» з коробкою й однією категорією «Інше». У базі `module` лишається своїм.

@@ -71,6 +71,8 @@ export interface BelongingsSectionView {
   categories: readonly BelongingCategoryOption[];
   /** Категорія нової речі у формі додавання: перша в розділі. */
   defaultCategory: string;
+  /** Категорія, яку форма додавання показує замість вибраної, коли ту прибрали з розділу. */
+  otherCategory: string;
   /** Чекаємо, доки сервер підтвердить додавання. */
   adding: boolean;
   addSuccess: string | null;

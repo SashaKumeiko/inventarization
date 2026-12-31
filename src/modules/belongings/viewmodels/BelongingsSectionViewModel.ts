@@ -147,6 +147,7 @@ export class BelongingsSectionViewModel extends ViewModel<
       hasSection: section !== undefined,
       categories,
       defaultCategory: categories[0]?.value ?? OTHER_CATEGORY_ID,
+      otherCategory: OTHER_CATEGORY_ID,
       adding: addFeedback.adding,
       addSuccess: addFeedback.success,
       addError: rejectedName === null ? null : uk.belongings.addFailed(rejectedName),

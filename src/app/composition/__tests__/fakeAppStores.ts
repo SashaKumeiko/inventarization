@@ -186,8 +186,18 @@ export function createFakeAppStores(
         createSection: async (): Promise<void> => {},
         mergeSection: async (): Promise<void> => {},
         updateSection: async (): Promise<void> => {},
+        createCategory: async (): Promise<void> => {},
+        mergeCategory: async (): Promise<void> => {},
+        updateCategory: async (): Promise<void> => {},
+        setSectionOrders: async (): Promise<void> => {},
+        setCategoryOrders: async (): Promise<void> => {},
+        deleteItem: async (): Promise<void> => {},
       },
       new CatalogMapper(),
+      {
+        removeCategory: async (): Promise<void> => {},
+        removeSection: async (): Promise<void> => {},
+      },
     ),
     stocks: new StocksStore(
       {

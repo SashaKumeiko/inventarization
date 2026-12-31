@@ -3,13 +3,17 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { ViewModelContainerContext } from "../../../../shared/viewmodel/ViewModelContainer.ts";
-import { createTestSections } from "../../viewmodels/__tests__/testSections.ts";
+import {
+  createTestSections,
+  CUSTOM_SECTION_ID,
+  sectionChangesDocument,
+} from "../../viewmodels/__tests__/testSections.ts";
 import { SectionsScreen } from "../SectionsScreen.tsx";
 
 const t = uk.catalog;
 
 // jsdom не вміє <dialog>. Як і браузер, підміна під час відкриття ставить фокус на перший елемент
-// панелі (хрестик), а під час закриття повертає його туди, де він був.
+// панелі (хрестик), а під час закриття повертає його туди, де він був, і шле подію close.
 let opener: Element | null = null;
 function showModal(this: HTMLDialogElement): void {
   opener = document.activeElement;
@@ -21,6 +25,7 @@ function close(this: HTMLDialogElement): void {
   if (opener instanceof HTMLElement) {
     opener.focus();
   }
+  this.dispatchEvent(new Event("close"));
 }
 
 function renderScreen(path: string): ReturnType<typeof createTestSections> {
@@ -138,6 +143,137 @@ describe("SectionsScreen", (): void => {
 
     expect(test.api.mergeSection).toHaveBeenCalledWith("h1", "pharmacy", { name: "Ліки" }, "u1");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("«Додати категорію» під розгорнутим розділом: назва у фокусі, після запису фокус — на кнопці", (): void => {
+    const test = renderScreen("/sections/stocks");
+    act((): void => test.load());
+    fireEvent.click(screen.getByRole("button", { name: /^Хімія/ }));
+    const add = screen.getByRole("button", { name: t.addCategoryTo("Хімія") });
+    add.focus();
+    fireEvent.click(add);
+    const panel = within(screen.getByRole("dialog", { name: t.newCategoryTitle }));
+    const name = panel.getByRole("textbox", { name: t.nameLabel });
+    expect(document.activeElement).toBe(name);
+
+    fireEvent.change(name, { target: { value: "Басейн" } });
+    fireEvent.click(panel.getByRole("button", { name: t.add }));
+
+    expect(test.api.createCategory).toHaveBeenCalledWith(
+      "h1",
+      expect.objectContaining({ sectionId: "chemicals", name: "Басейн" }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(add);
+  });
+
+  it("[⋯] категорії → «Видалити»: «Скасувати» нічого не змінює, підтвердження переносить позиції", (): void => {
+    const test = renderScreen("/sections/stocks");
+    act((): void => test.load({}, {}, { i1: { module: "chemicals", category: "kitchen" } }));
+    fireEvent.click(screen.getByRole("button", { name: /^Хімія/ }));
+    const menu = screen.getByRole("button", { name: t.categoryActions("Кухня") });
+    const openConfirmation = (): ReturnType<typeof within> => {
+      menu.focus();
+      fireEvent.click(menu);
+      fireEvent.click(
+        within(screen.getByRole("dialog", { name: "Кухня" })).getByRole("button", {
+          name: t.delete,
+        }),
+      );
+      return within(screen.getByRole("dialog", { name: t.deleteCategoryTitle }));
+    };
+
+    const first = openConfirmation();
+    first.getByText(t.deleteCategoryQuestion("Кухня", 1, "Інше"));
+    const cancel = first.getByRole("button", { name: t.cancel });
+    expect(document.activeElement).toBe(cancel);
+    fireEvent.click(cancel);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(menu);
+    expect(test.api.removeCategory).not.toHaveBeenCalled();
+
+    fireEvent.click(openConfirmation().getByRole("button", { name: t.delete }));
+    expect(test.api.removeCategory).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Рядок категорії зникне разом з кнопкою, тож фокус — на заголовку екрана.
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: t.title }));
+  });
+
+  it("«Вище» кілька разів поспіль: меню відкрите, а неактивна на краю кнопка лишається у фокусі", (): void => {
+    const test = renderScreen("/sections/stocks");
+    act((): void => test.load());
+    const menu = screen.getByRole("button", { name: t.sectionActions("Аптечка") });
+    menu.focus();
+    fireEvent.click(menu);
+    const up = within(screen.getByRole("dialog", { name: "Аптечка" })).getByRole("button", {
+      name: t.moveUp,
+    });
+    up.focus();
+    for (const order of [0.5, -1]) {
+      fireEvent.click(up);
+      act((): void => test.notify("sections", { pharmacy: sectionChangesDocument({ order }) }));
+      expect(document.activeElement).toBe(up);
+    }
+    expect(test.api.setSectionOrders).toHaveBeenCalledTimes(2);
+    expect(up.getAttribute("aria-disabled")).toBe("true");
+    expect(up.hasAttribute("disabled")).toBe(false);
+
+    fireEvent.click(up);
+    expect(test.api.setSectionOrders).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: uk.sheet.close }));
+    expect(document.activeElement).toBe(menu);
+    const rows = screen.getAllByRole("button", { name: /^(Продукти|Хімія|Аптечка)/ });
+    expect(rows[0]?.textContent).toContain("Аптечка");
+  });
+
+  it("«Сховати» закриває меню; розділ повертається з «Приховані»; причину для останнього видно", (): void => {
+    const test = renderScreen("/sections/stocks");
+    act((): void => test.load());
+    fireEvent.click(screen.getByRole("button", { name: t.sectionActions("Аптечка") }));
+    fireEvent.click(screen.getByRole("button", { name: t.hide }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const hidden = sectionChangesDocument({ hidden: true });
+    act((): void => test.notify("sections", { pharmacy: hidden, groceries: hidden }));
+
+    const group = screen.getByRole("button", { name: t.hiddenSections(2) });
+    expect(group.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(group);
+    fireEvent.click(screen.getByRole("button", { name: t.restoreSection("Аптечка") }));
+    expect(test.api.mergeSection).toHaveBeenLastCalledWith(
+      "h1",
+      "pharmacy",
+      { hidden: false },
+      "u1",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: t.sectionActions("Хімія") }));
+    const hide = screen.getByRole("button", { name: t.hide });
+    expect(document.getElementById(hide.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      t.lastVisible,
+    );
+    fireEvent.click(hide);
+    expect(test.api.mergeSection).toHaveBeenCalledTimes(2);
+  });
+
+  it("«Без розділу (N)»: позицію видно й можна видалити після підтвердження", (): void => {
+    const test = renderScreen("/sections/stocks");
+    act((): void =>
+      test.load(
+        {},
+        {},
+        { i1: { name: "Сапа", module: CUSTOM_SECTION_ID, category: "other", status: "ok" } },
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: t.itemsWithoutSection(1) }));
+    screen.getByText("Сапа");
+    fireEvent.click(screen.getByRole("button", { name: t.deleteItem("Сапа") }));
+    const panel = within(screen.getByRole("dialog", { name: t.deleteItemTitle }));
+    expect(test.api.deleteItem).not.toHaveBeenCalled();
+    fireEvent.click(panel.getByRole("button", { name: t.delete }));
+
+    expect(test.api.deleteItem).toHaveBeenCalledWith("h1", "i1");
+    act((): void => test.notify("items", {}));
+    expect(screen.queryByRole("button", { name: t.itemsWithoutSection(1) })).toBeNull();
   });
 
   it("каталог не завантажився — повідомлення, а «Спробувати ще» завантажує знову", async (): Promise<void> => {

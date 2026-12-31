@@ -11,3 +11,6 @@ export const CATEGORY_TONES = [
   "plum",
   "neutral",
 ] as const satisfies readonly TagTone[];
+
+/** Колір «Інше». */
+export const OTHER_CATEGORY_TONE = "neutral";

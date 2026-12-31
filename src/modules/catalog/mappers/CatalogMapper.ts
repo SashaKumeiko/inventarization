@@ -1,5 +1,6 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import { uk } from "../../../shared/i18n/uk.ts";
 import { CATEGORY_TONES } from "../consts/categoryTones.ts";
 import { OTHER_CATEGORY_ID } from "../consts/defaultCategories.ts";
 import { DEFAULT_SECTION_IDS } from "../consts/defaultSections.ts";
@@ -86,8 +87,16 @@ export class CatalogMapper {
   /** Позиція будь-якого розділу — запас чи річ. */
   toItem(id: string, raw: unknown): CatalogItem | null {
     const result = decodeItem(raw);
-    return Result.isFailure(result)
-      ? null
-      : { id, sectionId: result.success.module, categoryId: result.success.category };
+    if (Result.isFailure(result)) {
+      return null;
+    }
+    const { module, category, name, status } = result.success;
+    return {
+      id,
+      name: name ?? uk.catalog.unnamedItem,
+      page: status === undefined ? "belongings" : "stocks",
+      sectionId: module,
+      categoryId: category,
+    };
   }
 }

@@ -1,4 +1,5 @@
 import { uk } from "../../../shared/i18n/uk.ts";
+import { OTHER_CATEGORY_TONE } from "../consts/categoryTones.ts";
 import {
   DEFAULT_CATEGORY_IDS,
   DEFAULT_CATEGORY_NAMES,
@@ -31,6 +32,11 @@ export function isBuiltInSection(sectionId: string): boolean {
   return DEFAULT_SECTIONS.some(({ id }): boolean => id === sectionId);
 }
 
+/** Категорія є в коді, зокрема «Інше» будь-якого розділу: її документ — лише зміни (ADR-038). */
+export function isBuiltInCategory(sectionId: string, categoryId: string): boolean {
+  return defaultCategories(sectionId).some(({ id }): boolean => id === categoryId);
+}
+
 function builtInCategories<S extends DefaultSectionId>(
   sectionId: S,
   ids: readonly DefaultCategoryId<S>[],
@@ -57,7 +63,7 @@ export function otherCategory(sectionId: string): Category {
     id: OTHER_CATEGORY_ID,
     sectionId,
     name: uk.catalog.otherCategory,
-    tone: "neutral",
+    tone: OTHER_CATEGORY_TONE,
     order: 0,
     hidden: false,
   };

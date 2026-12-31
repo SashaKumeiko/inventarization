@@ -1,0 +1,51 @@
+.group {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.toggle {
+  composes: toggle from "./SectionRow.module.css";
+  width: 100%;
+  color: var(--color-text-muted);
+}
+
+.chevron {
+  composes: chevron from "./SectionRow.module.css";
+}
+
+.list {
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-2) var(--space-3);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
+}
+
+.icon {
+  composes: icon from "./SectionRow.module.css";
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  flex-shrink: 0;
+}
+
+.delete {
+  composes: iconButton from "../../../shared/ui/listScreen.module.css";
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}

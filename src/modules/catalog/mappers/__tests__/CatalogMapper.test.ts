@@ -142,3 +142,23 @@ describe("CatalogMapper: категорії", (): void => {
     ).toBeNull();
   });
 });
+
+describe("CatalogMapper: позиція", (): void => {
+  const raw = { module: "Removed0000000000000", category: "other" };
+
+  it("запас має статус, річ — ні", (): void => {
+    expect(mapper.toItem("i1", { ...raw, name: "Рис", status: "ok" })).toEqual({
+      id: "i1",
+      name: "Рис",
+      page: "stocks",
+      sectionId: "Removed0000000000000",
+      categoryId: "other",
+    });
+    expect(mapper.toItem("i1", { ...raw, name: "Куртка" })?.page).toBe("belongings");
+  });
+
+  it("позиція без назви не губиться, а без розділу — пошкоджена", (): void => {
+    expect(mapper.toItem("i1", raw)?.name).toBe("Без назви");
+    expect(mapper.toItem("i1", { category: "other" })).toBeNull();
+  });
+});

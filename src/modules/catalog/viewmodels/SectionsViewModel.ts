@@ -1,62 +1,62 @@
-import { createStore, type StoreApi } from "zustand/vanilla";
 import { uk } from "../../../shared/i18n/uk.ts";
-import { itemNameError } from "../../../shared/utils/itemValidators.ts";
+import { byName } from "../../../shared/utils/compareItems.ts";
 import { ViewModel } from "../../../shared/viewmodel/ViewModel.ts";
-import { NEW_SECTION_ICON } from "../consts/defaultSections.ts";
-import { SECTION_NAME_MAX_LENGTH } from "../consts/limits.ts";
 import { CATALOG_PAGES } from "../consts/pages.ts";
 import type { CatalogItem } from "../entities/catalogItem.ts";
-import type { CatalogSection, Section } from "../entities/section.ts";
+import type { CatalogSection } from "../entities/section.ts";
 import type { CatalogStore } from "../stores/CatalogStore.ts";
 import type { CatalogPage } from "../types/catalog.ts";
-import type { SectionInput } from "../types/sectionInput.ts";
 import type {
   CategoryRowView,
+  HiddenSectionView,
+  ItemWithoutSectionView,
   PageOption,
-  SectionDialogView,
   SectionRowView,
   SectionsView,
 } from "../types/sectionsView.ts";
 import { shownCategory, visibleCategories } from "../utils/categories.ts";
+import { itemsWithoutSection } from "../utils/itemsWithoutSection.ts";
 import { SECTION_ICON_OPTIONS, sectionIcon } from "../utils/sectionIcon.ts";
 import { visibleSections } from "../utils/sections.ts";
+import { CatalogDialog, type CatalogDialogStore } from "./CatalogDialog.ts";
 
-/** Відкрита панель; `original` — розділ на момент відкриття: з ним порівнюються зміни (ADR-009). */
-type DialogState =
-  | { kind: null }
-  | { kind: "create" }
-  | { kind: "menu" | "edit"; original: Section };
-
-const CLOSED: DialogState = { kind: null };
+type SectionsStore = CatalogDialogStore & Pick<CatalogStore, "retry">;
 
 /**
  * «Розділи й категорії» в «Налаштуваннях» (REQ-CAT-01, REQ-CAT-02): дерево розділів «Запасів» чи
- * «Речей» з категоріями й кількістю позицій, створення й редагування розділу. Чиї розділи показано —
- * параметр адреси, тож вибір переживає «Назад» і перезавантаження; без нього чи з невідомим —
- * «Запаси». Поки каталог завантажується чи не завантажився, змінювати його не можна.
+ * «Речей» з категоріями й кількістю позицій, панель `dialog` змінює розділи й категорії. Чиї розділи
+ * показано — параметр адреси, тож вибір переживає «Назад» і перезавантаження; без нього чи з
+ * невідомим — «Запаси». Поки каталог завантажується чи не завантажився, змінювати його не можна.
  */
 export class SectionsViewModel extends ViewModel<SectionsView, [page: string | undefined]> {
-  private readonly store: Pick<CatalogStore, "state" | "retry" | "createSection" | "updateSection">;
-  private readonly dialog: StoreApi<DialogState>;
+  private readonly store: SectionsStore;
   private readonly pagePath: (page: CatalogPage) => string;
   /** Сторінка, чиї розділи показано. */
   private readonly page: CatalogPage;
+  /** Меню, форми й підтвердження. */
+  readonly dialog: CatalogDialog;
 
   constructor(
-    store: Pick<CatalogStore, "state" | "retry" | "createSection" | "updateSection">,
+    store: SectionsStore,
     pagePath: (page: CatalogPage) => string,
     page: string | undefined,
   ) {
-    const dialog = createStore<DialogState>()((): DialogState => CLOSED);
-    super([store.state, dialog]);
+    const knownPage = CATALOG_PAGES.find((known): boolean => known === page) ?? "stocks";
+    const dialog = new CatalogDialog(store, knownPage);
+    super([store.state, dialog.state]);
     this.store = store;
     this.dialog = dialog;
     this.pagePath = pagePath;
-    this.page = CATALOG_PAGES.find((known): boolean => known === page) ?? "stocks";
+    this.page = knownPage;
   }
 
   protected createView(): SectionsView {
-    const { items, loading, loadFailed, writeFailed } = this.store.state.getState();
+    const state = this.store.state.getState();
+    const { items, loading, loadFailed, writeFailed } = state;
+    const hidden = this.pageSections().filter((section): boolean => section.hidden);
+    const withoutSection = itemsWithoutSection(state).filter(
+      ({ page }): boolean => page === this.page,
+    );
     const t = uk.catalog;
     return {
       texts: {
@@ -64,7 +64,11 @@ export class SectionsViewModel extends ViewModel<SectionsView, [page: string | u
         documentTitle: t.documentTitle,
         pagesLabel: t.pagesLabel,
         newSection: t.newSection,
-        edit: t.edit,
+        addCategory: t.addCategory,
+        restore: t.restore,
+        itemsWithoutSectionHint: t.itemsWithoutSectionHint,
+        delete: t.delete,
+        cancel: t.cancel,
         nameLabel: t.nameLabel,
         iconLabel: t.iconLabel,
         previewLabel: t.previewLabel,
@@ -81,60 +85,45 @@ export class SectionsViewModel extends ViewModel<SectionsView, [page: string | u
       sections: visibleSections(this.pageSections()).map((section): SectionRowView =>
         this.row(section, items),
       ),
+      hidden:
+        hidden.length > 0
+          ? {
+              label: t.hiddenSections(hidden.length),
+              sections: hidden.map(({ id, name, icon }): HiddenSectionView => ({
+                id,
+                name,
+                icon: sectionIcon(icon),
+                restoreLabel: t.restoreSection(name),
+              })),
+            }
+          : null,
+      withoutSection:
+        withoutSection.length > 0
+          ? {
+              label: t.itemsWithoutSection(withoutSection.length),
+              items: withoutSection
+                .toSorted(byName)
+                .map(({ id, name }): ItemWithoutSectionView => ({
+                  id,
+                  name,
+                  deleteLabel: t.deleteItem(name),
+                })),
+            }
+          : null,
       canEdit: !loading && !loadFailed,
       loadError: loadFailed ? t.loadFailed : null,
       writeError: writeFailed ? t.writeFailed : null,
       icons: SECTION_ICON_OPTIONS,
-      dialog: this.dialogView(),
+      dialog: this.dialog.view(),
     };
   }
 
   readonly retry = (): void => this.store.retry();
 
-  readonly openCreate = (): void => this.dialog.setState({ kind: "create" }, true);
-
-  /** Меню [⋯] розділу. */
-  readonly openMenu = (sectionId: string): void => {
-    const original = this.pageSections().find(({ id }): boolean => id === sectionId);
-    if (original) {
-      this.dialog.setState({ kind: "menu", original }, true);
-    }
+  /** «Повернути» прихований розділ: на своє місце, з усіма позиціями. */
+  readonly restoreSection = (sectionId: string): void => {
+    this.store.setSectionHidden(sectionId, false);
   };
-
-  /** «Редагувати» в меню [⋯]. */
-  readonly openEdit = (): void => {
-    const state = this.dialog.getState();
-    if (state.kind === "menu") {
-      this.dialog.setState({ kind: "edit", original: state.original }, true);
-    }
-  };
-
-  readonly closeDialog = (): void => this.dialog.setState(CLOSED, true);
-
-  /**
-   * Записує новий чи змінений розділ, у зміненого — лише змінені поля. Повертає текст помилки або
-   * `null`, і тоді панель закривається.
-   */
-  readonly save = ({ name: value, icon }: SectionInput): string | null => {
-    const name = value.trim();
-    const nameError = itemNameError(name, uk.catalog, SECTION_NAME_MAX_LENGTH);
-    if (nameError !== null) return nameError;
-    if (!this.write({ name, icon })) return uk.catalog.refused;
-    this.closeDialog();
-    return null;
-  };
-
-  private write({ name, icon }: SectionInput): boolean {
-    const state = this.dialog.getState();
-    if (state.kind === "edit") {
-      const { original } = state;
-      return this.store.updateSection(original.id, {
-        ...(name !== original.name && { name }),
-        ...(icon !== original.icon && { icon }),
-      });
-    }
-    return state.kind === "create" && this.store.createSection(this.page, { name, icon });
-  }
 
   private pageSections(): readonly CatalogSection[] {
     return this.store.state.getState().sections[this.page];
@@ -152,6 +141,7 @@ export class SectionsViewModel extends ViewModel<SectionsView, [page: string | u
       icon: sectionIcon(section.icon),
       categoryCount: uk.catalog.categoryCount(categories.length),
       actionsLabel: uk.catalog.sectionActions(section.name),
+      addCategoryLabel: uk.catalog.addCategoryTo(section.name),
       categories: categories.map(({ id, name, tone }): CategoryRowView => ({
         id,
         name,
@@ -159,34 +149,8 @@ export class SectionsViewModel extends ViewModel<SectionsView, [page: string | u
         itemCount: shownIds
           ? uk.catalog.itemCount(shownIds.filter((shownId): boolean => shownId === id).length)
           : null,
+        actionsLabel: uk.catalog.categoryActions(name),
       })),
     };
-  }
-
-  /** Панель розділу, якого вже немає (видалила інша людина), закривається. */
-  private dialogView(): SectionDialogView | null {
-    const state = this.dialog.getState();
-    const t = uk.catalog;
-    if (state.kind === null) return null;
-    if (state.kind === "create") {
-      return {
-        kind: "create",
-        title: t.newSection,
-        name: "",
-        icon: NEW_SECTION_ICON,
-        submitLabel: t.create,
-      };
-    }
-    const { kind, original } = state;
-    if (!this.pageSections().some(({ id }): boolean => id === original.id)) return null;
-    return kind === "menu"
-      ? { kind, title: original.name }
-      : {
-          kind,
-          title: t.editTitle,
-          name: original.name,
-          icon: original.icon,
-          submitLabel: t.save,
-        };
   }
 }

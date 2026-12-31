@@ -34,11 +34,14 @@ function overlay<T extends { id: string }>(defaults: readonly T[], stored: reado
   ];
 }
 
-/** За однакового порядку «Інше» — останнє, решта — за id, щоб порядок на обох телефонах збігався. */
+/**
+ * «Інше» — останнє, хоч який у нього порядок; решта — за порядком, а за однакового — за id, щоб він
+ * збігався на обох телефонах.
+ */
 function byOrder(a: Section | Category, b: Section | Category): number {
   return (
-    a.order - b.order ||
     Number(a.id === OTHER_CATEGORY_ID) - Number(b.id === OTHER_CATEGORY_ID) ||
+    a.order - b.order ||
     (a.id < b.id ? -1 : 1)
   );
 }

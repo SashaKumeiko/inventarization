@@ -160,6 +160,7 @@ export class StocksSectionViewModel extends ViewModel<StocksSectionView, [sectio
       editError: editFailed ? uk.itemEditor.failed : null,
       nameMaxLength: ITEM_NAME_MAX_LENGTH,
       addDefaults: this.addDefaults(categories[0]?.value ?? OTHER_CATEGORY_ID),
+      otherCategory: OTHER_CATEGORY_ID,
       categories,
       statuses: STATUS_OPTIONS,
       priorities: PRIORITY_OPTIONS,

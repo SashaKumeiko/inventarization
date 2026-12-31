@@ -50,6 +50,7 @@ export function StocksSection({ view, vm }: StocksSectionProps): React.JSX.Eleme
           texts={texts}
           nameMaxLength={view.nameMaxLength}
           addDefaults={view.addDefaults}
+          otherCategory={view.otherCategory}
           categories={view.categories}
           statuses={view.statuses}
           priorities={view.priorities}
