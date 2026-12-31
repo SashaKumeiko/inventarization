@@ -12,6 +12,7 @@ import { createFakeAppStores } from "../../../composition/__tests__/fakeAppStore
 import {
   SETTINGS_ACCOUNT_PATH,
   SETTINGS_HOUSEHOLD_PATH,
+  SETTINGS_SECTIONS_PATH,
   SETTINGS_START_PATH,
   SHOPPING_PATH,
   START_PATH,
@@ -141,7 +142,11 @@ describe("AppLayoutViewModel", (): void => {
     ]);
     expect(activeGroup(vm, "belongings", belongingSectionPath("toys"))).toBe(1);
     expect(nav.settings).toMatchObject({ pinned: null, paged: false });
-    expect(groupPaths(nav.settings)).toEqual([[SETTINGS_HOUSEHOLD_PATH, SETTINGS_ACCOUNT_PATH]]);
+    expect(groupPaths(nav.settings)).toEqual([
+      [SETTINGS_SECTIONS_PATH, SETTINGS_HOUSEHOLD_PATH, SETTINGS_ACCOUNT_PATH],
+    ]);
+    // Вибір «Речі» в адресі лишає розділ активним.
+    expect(activeGroup(vm, "settings", `${SETTINGS_SECTIONS_PATH}/belongings`)).toBe(0);
     expect(activeGroup(vm, "settings", SETTINGS_ACCOUNT_PATH)).toBe(0);
     expect(nav.trip?.pinned?.path).toBe(TRIP_START_PATH);
     expect(nav.trip?.paged).toBe(true);

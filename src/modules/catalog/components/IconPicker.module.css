@@ -1,0 +1,69 @@
+.picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0 0 var(--space-1);
+}
+
+/* Прокручується сама сітка, щоб прев'ю й кнопка лишалися на екрані; неповний ряд показує, що є ще. */
+.grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--touch-target-min), 1fr));
+  gap: var(--space-1);
+  max-height: 212px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--touch-target-min);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.option:active {
+  background: var(--color-pressed);
+}
+
+.option:has(:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.option:has(:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
+}
+
+/* Перемикач на всю зону дотику, але невидимий: стан показує рамка й галочка. */
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.check {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  padding: 1px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  stroke-width: 3;
+}

@@ -26,6 +26,11 @@ export const DEFAULT_SECTIONS: readonly Section[] = CATALOG_PAGES.flatMap((page)
   })),
 );
 
+/** Розділ є в коді: його документ — лише зміни (ADR-038). */
+export function isBuiltInSection(sectionId: string): boolean {
+  return DEFAULT_SECTIONS.some(({ id }): boolean => id === sectionId);
+}
+
 function builtInCategories<S extends DefaultSectionId>(
   sectionId: S,
   ids: readonly DefaultCategoryId<S>[],

@@ -32,7 +32,7 @@ describe("CatalogStore", (): void => {
     vi.spyOn(console, "error").mockImplementation((): void => {});
     test = createTestCatalogStore();
     initial = state();
-    test.store.start({ householdId: "h1" });
+    test.store.start({ householdId: "h1", uid: "u1" });
   });
 
   afterEach((): void => {
@@ -43,13 +43,13 @@ describe("CatalogStore", (): void => {
     it("до відповіді — типові значення; завантажено після обох підписок, зокрема з порожнього кешу", (): void => {
       expect(test.api.subscribeSections.mock.calls[0]?.[0]).toBe("h1");
       expect(test.api.subscribeCategories.mock.calls[0]?.[0]).toBe("h1");
-      expect(state()).toEqual({ sections: initial.sections, loading: true, loadFailed: false });
+      expect(state()).toEqual(initial);
 
       test.notify("sections", {}, true);
       expect(state().loading).toBe(true);
 
       test.notify("categories", {}, true);
-      expect(state()).toEqual({ sections: initial.sections, loading: false, loadFailed: false });
+      expect(state()).toEqual({ ...initial, loading: false });
     });
 
     it("зміни з кешу діють, не чекаючи сервера", (): void => {
@@ -82,14 +82,7 @@ describe("CatalogStore", (): void => {
     ] as const)(
       "остаточна відмова %s не завершує завантаження, поки не відповіла %s",
       async (failed, pending): Promise<void> => {
-        test.fail(failed);
-        await vi.waitFor((): void => {
-          expect(
-            test.api.subscribeSections.mock.calls.length +
-              test.api.subscribeCategories.mock.calls.length,
-          ).toBe(3);
-        });
-        test.fail(failed);
+        await test.failTwice(failed);
         expect(state()).toMatchObject({ loading: true, loadFailed: true });
 
         test.notify(pending, {});
@@ -107,14 +100,40 @@ describe("CatalogStore", (): void => {
         setTimeout(resolve);
       });
 
-      expect(test.unsubscribe).toHaveBeenCalledTimes(2);
+      expect(test.unsubscribe).toHaveBeenCalledTimes(3);
       expect(test.api.subscribeCategories).toHaveBeenCalledTimes(1);
       expect(state()).toEqual(initial);
     });
 
+    it("retry після помилки підписується заново від імені того самого учасника", async (): Promise<void> => {
+      await test.failTwice("sections");
+      expect(state().loadFailed).toBe(true);
+
+      test.store.retry();
+      expect(state()).toEqual(initial);
+      test.notify("sections", { [CUSTOM_SECTION_ID]: customSectionDocument() });
+      test.notify("categories", {});
+
+      expect(state()).toMatchObject({ loading: false, loadFailed: false });
+      test.store.updateSection(CUSTOM_SECTION_ID, { name: "Город" });
+      expect(test.api.updateSection).toHaveBeenCalledWith(
+        "h1",
+        CUSTOM_SECTION_ID,
+        { name: "Город" },
+        "u1",
+      );
+    });
+
+    it("після reset retry нічого не запускає", (): void => {
+      test.store.reset();
+      test.store.retry();
+
+      expect(test.api.subscribeSections).toHaveBeenCalledTimes(1);
+    });
+
     it("новий запуск не бачить змін попереднього домогосподарства", (): void => {
       test.notify("sections", { [CUSTOM_SECTION_ID]: customSectionDocument() });
-      test.store.start({ householdId: "h2" });
+      test.store.start({ householdId: "h2", uid: "u1" });
       test.notify("categories", {});
 
       expect(state()).toEqual(initial);
@@ -220,6 +239,117 @@ describe("CatalogStore", (): void => {
 
       test.notify("sections", { [CUSTOM_SECTION_ID]: customSectionDocument() });
       expect(categoryIds(CUSTOM_SECTION_ID)).toEqual([CUSTOM_CATEGORY_ID, "other"]);
+    });
+  });
+
+  describe("позиції", (): void => {
+    const item = { name: "Рис", module: "groceries", category: "grains" };
+
+    it("запаси й речі — за розділом і категорією; пошкоджені пропущено; завантаження на них не чекає", (): void => {
+      test.load();
+      expect(state()).toMatchObject({ loading: false, items: null });
+
+      test.notify("items", {
+        i1: { ...item, status: "ok" },
+        i2: { ...item, module: "clothes", category: "shoes" },
+        i3: { ...item, module: 1 },
+      });
+
+      expect(state().items).toEqual([
+        { id: "i1", sectionId: "groceries", categoryId: "grains" },
+        { id: "i2", sectionId: "clothes", categoryId: "shoes" },
+      ]);
+    });
+
+    it("порожній кеш — ще не «позицій немає», а після відповіді сервера порожній знімок діє", (): void => {
+      test.notify("items", {}, true);
+      expect(state().items).toBeNull();
+
+      test.notify("items", {});
+      expect(state().items).toEqual([]);
+    });
+
+    it("остаточна відмова позицій прибирає лише їх кількість: каталог завантажено й можна змінювати", async (): Promise<void> => {
+      test.load();
+      test.notify("items", { i1: item });
+      await test.failTwice("items");
+
+      expect(state()).toMatchObject({ loading: false, loadFailed: false, items: null });
+      expect(test.store.createSection("stocks", { name: "Дача", icon: "sprout" })).toBe(true);
+      expect(test.api.createSection).toHaveBeenCalledTimes(1);
+    });
+
+    it("відмова позицій не завершує завантаження каталогу", async (): Promise<void> => {
+      await test.failTwice("items");
+
+      expect(state()).toMatchObject({ loading: true, loadFailed: false });
+    });
+  });
+
+  describe("запис розділу", (): void => {
+    const input = { name: "Дача", icon: "sprout" };
+
+    it("новий розділ — останній на своїй сторінці, зокрема після прихованого", (): void => {
+      test.load({ [CUSTOM_SECTION_ID]: customSectionDocument({ order: 7.5, hidden: true }) });
+
+      expect(test.store.createSection("stocks", input)).toBe(true);
+      expect(test.store.createSection("belongings", input)).toBe(true);
+
+      expect(test.api.createSection.mock.calls).toEqual([
+        ["h1", { page: "stocks", ...input, order: 8.5, updatedBy: "u1" }],
+        ["h1", { page: "belongings", ...input, order: 6, updatedBy: "u1" }],
+      ]);
+    });
+
+    it("вбудований — setDoc з merge, власний — лише updateDoc; без змін — нічого", (): void => {
+      test.load({ [CUSTOM_SECTION_ID]: customSectionDocument() });
+
+      expect(test.store.updateSection("pharmacy", { name: "Ліки" })).toBe(true);
+      expect(test.store.updateSection(CUSTOM_SECTION_ID, { icon: "tent" })).toBe(true);
+      expect(test.store.updateSection("groceries", {})).toBe(true);
+
+      expect(test.api.mergeSection.mock.calls).toEqual([
+        ["h1", "pharmacy", { name: "Ліки" }, "u1"],
+      ]);
+      expect(test.api.updateSection.mock.calls).toEqual([
+        ["h1", CUSTOM_SECTION_ID, { icon: "tent" }, "u1"],
+      ]);
+    });
+
+    it("поки каталог завантажується або не завантажився, запису немає", async (): Promise<void> => {
+      expect(test.store.createSection("stocks", input)).toBe(false);
+
+      test.load();
+      await test.failTwice("categories");
+      expect(test.store.createSection("stocks", input)).toBe(false);
+      expect(test.store.updateSection("pharmacy", { name: "Ліки" })).toBe(false);
+
+      expect(test.api.createSection).not.toHaveBeenCalled();
+      expect(test.api.mergeSection).not.toHaveBeenCalled();
+    });
+
+    it("відмова сервера — writeFailed до наступної спроби", async (): Promise<void> => {
+      test.load();
+      test.api.createSection.mockRejectedValueOnce({ code: "permission-denied" });
+      test.store.createSection("stocks", input);
+      await vi.waitFor((): void => {
+        expect(state().writeFailed).toBe(true);
+      });
+
+      test.store.createSection("stocks", input);
+      expect(state().writeFailed).toBe(false);
+    });
+
+    it("відмова після виходу стану не змінює", async (): Promise<void> => {
+      test.load();
+      test.api.mergeSection.mockRejectedValueOnce({ code: "permission-denied" });
+      test.store.updateSection("pharmacy", { name: "Ліки" });
+      test.store.reset();
+      await vi.waitFor((): void => {
+        expect(console.error).toHaveBeenCalled();
+      });
+
+      expect(state()).toEqual(initial);
     });
   });
 });

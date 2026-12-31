@@ -1,11 +1,11 @@
-import { House, Route, ShoppingCart, UserRound } from "lucide-react";
+import { House, ListTree, Route, ShoppingCart, UserRound } from "lucide-react";
 import { LoginScreen } from "../../modules/auth/index.ts";
 import {
   BELONGINGS_ROUTE,
   belongingSectionPath,
   BelongingsSectionScreen,
 } from "../../modules/belongings/index.ts";
-import { type CatalogSection, sectionIcon } from "../../modules/catalog/index.ts";
+import { type CatalogSection, SectionsScreen, sectionIcon } from "../../modules/catalog/index.ts";
 import {
   HouseholdSettingsScreen,
   JOIN_PATH,
@@ -27,6 +27,7 @@ import {
   LOGIN_PATH,
   SETTINGS_ACCOUNT_PATH,
   SETTINGS_HOUSEHOLD_PATH,
+  SETTINGS_SECTIONS_PATH,
   SHOPPING_PATH,
 } from "../paths.ts";
 import { AccountScreen } from "../settings/index.ts";
@@ -81,8 +82,30 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       ],
       reset: stores.household.reset,
     },
-    // Розділи й категорії (ADR-038): екранів ще немає; перед модулями, які їх читають.
-    { id: "catalog", routes: [], start: stores.catalog.start, reset: stores.catalog.reset },
+    // Розділи й категорії (ADR-038): перед модулями, які їх читають.
+    {
+      id: "catalog",
+      routes: [
+        {
+          // Параметр — сторінка, чиї розділи показано: «Запаси» чи «Речі».
+          path: `${SETTINGS_SECTIONS_PATH}/:page?`,
+          access: "member",
+          page: "settings",
+          Component: SectionsScreen,
+        },
+      ],
+      nav: [
+        {
+          page: "settings",
+          path: SETTINGS_SECTIONS_PATH,
+          label: uk.catalog.navLabel,
+          icon: ListTree,
+          order: 0,
+        },
+      ],
+      start: stores.catalog.start,
+      reset: stores.catalog.reset,
+    },
     {
       id: "shopping",
       routes: [

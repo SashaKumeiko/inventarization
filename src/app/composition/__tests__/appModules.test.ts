@@ -80,6 +80,11 @@ describe("реєстр застосунку", (): void => {
 
     expect(settings?.path).toBe(SETTINGS_START_PATH);
     expect(pages.get("settings")?.[0]?.path).toBe(SETTINGS_START_PATH);
+    expect(pages.get("settings")?.map(({ label }): string => label)).toEqual([
+      "Розділи",
+      "Домогосподарство",
+      "Акаунт",
+    ]);
   });
 
   it("пункт меню «Речі» веде на екран сторінки belongings: він сам обирає перший видимий розділ", (): void => {

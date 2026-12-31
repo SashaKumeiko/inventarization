@@ -181,7 +181,11 @@ export function createFakeAppStores(
           onCategoriesChange = onChange;
           return (): void => {};
         },
+        subscribeItems: (): (() => void) => (): void => {},
         waitForPendingWrites: async (): Promise<void> => {},
+        createSection: async (): Promise<void> => {},
+        mergeSection: async (): Promise<void> => {},
+        updateSection: async (): Promise<void> => {},
       },
       new CatalogMapper(),
     ),
@@ -259,7 +263,7 @@ export function createFakeAppStores(
     }),
   };
   stores.auth.start();
-  stores.catalog.start({ householdId });
+  stores.catalog.start({ householdId, uid: "u1" });
   stores.connectivity.start();
   stores.update.register();
   return {

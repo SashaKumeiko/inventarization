@@ -258,7 +258,33 @@ export const uk = {
     otherCategory: "Інше",
     /** Розділ позиції, якого немає в каталозі: видалений або ще не завантажений. */
     unknownSection: "Інше",
-    /** Назви іконок розділів для читача екрана; ключі — `SECTION_ICONS` (modules/catalog). */
+    /** Розділ «Розділи» сторінки «Налаштування» (CAT-07). */
+    navLabel: "Розділи",
+    title: "Розділи й категорії",
+    documentTitle: "Розділи й категорії · Домашні запаси",
+    pagesLabel: "Чиї розділи показано",
+    categoryCount: (count: number): string => `Категорій: ${count}`,
+    itemCount: (count: number): string => `Позицій: ${count}`,
+    newSection: "Новий розділ",
+    sectionActions: (name: string): string => `Дії з розділом «${name}»`,
+    edit: "Редагувати",
+    editTitle: "Редагувати розділ",
+    nameLabel: "Назва",
+    nameRequired: "Введіть назву розділу.",
+    nameTooLong: "Назва має містити не більше 24 символів.",
+    iconLabel: "Іконка",
+    previewLabel: "На нижній панелі",
+    create: "Створити",
+    save: "Зберегти",
+    refused: "Зараз не можна зберегти. Спробуйте ще раз.",
+    loading: "Завантажуємо розділи…",
+    loadFailed: "Не вдалося завантажити розділи. Поки що їх не можна змінювати.",
+    retry: "Спробувати ще",
+    writeFailed: "Не вдалося зберегти розділ. Спробуйте ще раз.",
+    /**
+     * Назви іконок розділів для читача екрана; ключі — `SECTION_ICONS` (modules/catalog). Порядок
+     * ключів — порядок показу в сітці.
+     */
     icons: {
       apple: "Яблуко",
       milk: "Молоко",

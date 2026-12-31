@@ -1,3 +1,4 @@
+export { SectionsScreen } from "./components/SectionsScreen.tsx";
 export { OTHER_CATEGORY_ID } from "./consts/defaultCategories.ts";
 export { DEFAULT_SECTION_IDS } from "./consts/defaultSections.ts";
 // Лише для тестів viewmodels інших модулів: типовий каталог без store.

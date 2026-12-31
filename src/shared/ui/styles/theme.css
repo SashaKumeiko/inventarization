@@ -76,6 +76,8 @@
   --touch-target-min: 44px;
   --header-height: 48px;
   --nav-height: 64px;
+  /* Поле під стрілку нижньої панелі: вужче за мінімум зони дотику — погоджений виняток (ADR-031). */
+  --nav-arrow-width: 28px;
 }
 
 @media (prefers-color-scheme: dark) {

@@ -4,6 +4,8 @@ import { buildCatalog } from "../utils/buildCatalog.ts";
 /** Поки змін користувача немає — типові розділи й категорії. */
 export const INITIAL_CATALOG_STATE: CatalogState = {
   sections: buildCatalog([], []),
+  items: null,
   loading: true,
   loadFailed: false,
+  writeFailed: false,
 };

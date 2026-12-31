@@ -28,3 +28,6 @@ export const DEFAULT_SECTION_ICONS: Record<DefaultSectionId, SectionIconKey> = {
   toys: "toy-brick",
   otherBelongings: "backpack",
 };
+
+/** Іконка, вибрана у формі нового розділу. */
+export const NEW_SECTION_ICON: SectionIconKey = "package";

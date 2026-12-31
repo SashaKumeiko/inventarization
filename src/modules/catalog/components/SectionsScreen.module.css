@@ -1,0 +1,37 @@
+.screen {
+  composes: screen from "../../../shared/ui/listScreen.module.css";
+}
+
+.title {
+  composes: title from "../../../shared/ui/listScreen.module.css";
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.create {
+  flex-shrink: 0;
+  gap: var(--space-1);
+}
+
+.message {
+  composes: message from "../../../shared/ui/listScreen.module.css";
+}
+
+.alert {
+  composes: alert from "../../../shared/ui/listScreen.module.css";
+}
+
+.tree {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  list-style: none;
+}

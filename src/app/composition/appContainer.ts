@@ -1,7 +1,8 @@
 import { LoginViewModel } from "../../modules/auth/composition.ts";
 import { BelongingsSectionViewModel } from "../../modules/belongings/composition.ts";
 import { belongingSectionPath } from "../../modules/belongings/index.ts";
-import type { CatalogSection } from "../../modules/catalog/index.ts";
+import { SectionsViewModel } from "../../modules/catalog/composition.ts";
+import type { CatalogPage, CatalogSection } from "../../modules/catalog/index.ts";
 import {
   HouseholdSettingsViewModel,
   JoinViewModel,
@@ -21,6 +22,7 @@ import { AccessGateViewModel } from "../access/composition.ts";
 import { ErrorScreenViewModel } from "../error/composition.ts";
 import { AppLayoutViewModel, RootLayoutViewModel } from "../layout/composition.ts";
 import { UpdatePromptViewModel } from "../pwa/composition.ts";
+import { SETTINGS_SECTIONS_PATH } from "../paths.ts";
 import type { AppModule } from "../registry/types.ts";
 import { AccountViewModel } from "../settings/composition.ts";
 import type { AppStores } from "./appStores.ts";
@@ -30,10 +32,15 @@ function sourceSectionPath({ page, id }: CatalogSection): string {
   return page === "stocks" ? stockSectionPath(id) : belongingSectionPath(id);
 }
 
+/** Адреса керування розділами сторінки `page` у «Налаштуваннях». */
+function catalogPagePath(page: CatalogPage): string {
+  return `${SETTINGS_SECTIONS_PATH}/${page}`;
+}
+
 /**
  * Контейнер viewmodels (ADR-028): для кожного класу — фабрика з уже створеними stores, роутером
- * і реєстром модулів; параметри екрана (`access`, `section`) фабрика отримує від `useViewModel`. Новий
- * екран — рядок тут.
+ * і реєстром модулів; параметри екрана (`access`, `section`, `page`) фабрика отримує від
+ * `useViewModel`. Новий екран — рядок тут.
  */
 export function createAppContainer(
   stores: AppStores,
@@ -86,6 +93,10 @@ export function createAppContainer(
           stores.catalog.state,
           section,
         ),
+    ),
+    provide(
+      SectionsViewModel,
+      (page): SectionsViewModel => new SectionsViewModel(stores.catalog, catalogPagePath, page),
     ),
     provide(
       TripViewModel,

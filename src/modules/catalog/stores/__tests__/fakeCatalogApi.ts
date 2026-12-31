@@ -1,9 +1,17 @@
-import { vi, type Mock } from "vitest";
+import { expect, vi, type Mock } from "vitest";
 import type { RawDocuments } from "../../../../shared/types/rawDocuments.ts";
 import type { CatalogApi } from "../../api/CatalogApi.ts";
 import { CatalogMapper } from "../../mappers/CatalogMapper.ts";
 import type { CatalogSource } from "../../types/catalogSource.ts";
 import { CatalogStore } from "../CatalogStore.ts";
+
+// Тести viewmodels мапперів не імпортують, а документи їм потрібні ті самі.
+export {
+  categoryChangesDocument,
+  CUSTOM_SECTION_ID,
+  customSectionDocument,
+  sectionChangesDocument,
+} from "../../mappers/__tests__/documents.ts";
 
 type Subscribe = CatalogApi["subscribeSections"];
 
@@ -15,7 +23,11 @@ interface Listener {
 interface CatalogApiMocks {
   subscribeSections: Mock<Subscribe>;
   subscribeCategories: Mock<Subscribe>;
+  subscribeItems: Mock<Subscribe>;
   waitForPendingWrites: Mock<CatalogApi["waitForPendingWrites"]>;
+  createSection: Mock<CatalogApi["createSection"]>;
+  mergeSection: Mock<CatalogApi["mergeSection"]>;
+  updateSection: Mock<CatalogApi["updateSection"]>;
 }
 
 /** Справжній store над підміненим api; тест сам повідомляє знімки й помилки підписок. */
@@ -26,6 +38,14 @@ export function createTestCatalogStore(): {
   /** Знімок підписки: сирі документи за id; за замовчуванням — від сервера. */
   notify: (source: CatalogSource, documents: Record<string, unknown>, fromCache?: boolean) => void;
   fail: (source: CatalogSource) => void;
+  /** Остаточна відмова підписки: перша й друга — вже після повторної підписки. */
+  failTwice: (source: CatalogSource) => Promise<void>;
+  /** Відповідь сервера на підписки каталогу; без `items` позиції лишаються невідомими. */
+  load: (
+    sections?: Record<string, unknown>,
+    categories?: Record<string, unknown>,
+    items?: Record<string, unknown>,
+  ) => void;
 } {
   const listeners: Partial<Record<CatalogSource, Listener>> = {};
   const unsubscribe = vi.fn<() => void>();
@@ -37,20 +57,51 @@ export function createTestCatalogStore(): {
   const api: CatalogApiMocks = {
     subscribeSections: subscription("sections"),
     subscribeCategories: subscription("categories"),
+    subscribeItems: subscription("items"),
     waitForPendingWrites: vi.fn<CatalogApi["waitForPendingWrites"]>().mockResolvedValue(undefined),
+    createSection: vi.fn<CatalogApi["createSection"]>().mockResolvedValue(undefined),
+    mergeSection: vi.fn<CatalogApi["mergeSection"]>().mockResolvedValue(undefined),
+    updateSection: vi.fn<CatalogApi["updateSection"]>().mockResolvedValue(undefined),
   };
+  const subscribers: Record<CatalogSource, Mock<Subscribe>> = {
+    sections: api.subscribeSections,
+    categories: api.subscribeCategories,
+    items: api.subscribeItems,
+  };
+  const notify = (
+    source: CatalogSource,
+    documents: Record<string, unknown>,
+    fromCache = false,
+  ): void =>
+    listeners[source]?.onChange({
+      documents: Object.entries(documents).map(([id, raw]): { id: string; raw: unknown } => ({
+        id,
+        raw,
+      })),
+      fromCache,
+    });
+  const fail = (source: CatalogSource): void =>
+    listeners[source]?.onError({ code: "permission-denied" });
   return {
     store: new CatalogStore(api, new CatalogMapper()),
     api,
     unsubscribe,
-    notify: (source, documents, fromCache = false): void =>
-      listeners[source]?.onChange({
-        documents: Object.entries(documents).map(([id, raw]): { id: string; raw: unknown } => ({
-          id,
-          raw,
-        })),
-        fromCache,
-      }),
-    fail: (source): void => listeners[source]?.onError({ code: "permission-denied" }),
+    notify,
+    fail,
+    failTwice: async (source): Promise<void> => {
+      const calls = subscribers[source].mock.calls.length;
+      fail(source);
+      await vi.waitFor((): void => {
+        expect(subscribers[source]).toHaveBeenCalledTimes(calls + 1);
+      });
+      fail(source);
+    },
+    load: (sections = {}, categories = {}, items): void => {
+      notify("sections", sections);
+      notify("categories", categories);
+      if (items) {
+        notify("items", items);
+      }
+    },
   };
 }

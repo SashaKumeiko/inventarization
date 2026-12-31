@@ -3,13 +3,16 @@ import * as Schema from "effect/Schema";
 import { CATEGORY_TONES } from "../consts/categoryTones.ts";
 import { OTHER_CATEGORY_ID } from "../consts/defaultCategories.ts";
 import { DEFAULT_SECTION_IDS } from "../consts/defaultSections.ts";
+import type { CatalogItem } from "../entities/catalogItem.ts";
 import type { Category, Section } from "../entities/section.ts";
+import { CatalogItemSchema } from "../schemas/catalogItem.ts";
 import { CategorySchema } from "../schemas/category.ts";
 import { SectionSchema } from "../schemas/section.ts";
 import { DEFAULT_SECTIONS, defaultCategories } from "../utils/defaults.ts";
 
 const decodeSection = Schema.decodeUnknownResult(SectionSchema);
 const decodeCategory = Schema.decodeUnknownResult(CategorySchema);
+const decodeItem = Schema.decodeUnknownResult(CatalogItemSchema);
 
 /**
  * Документи `sections` і `categories` → повні розділи й категорії (ADR-038): у вбудованого
@@ -78,5 +81,13 @@ export class CatalogMapper {
       order: order ?? defaults.length - 1,
       hidden,
     };
+  }
+
+  /** Позиція будь-якого розділу — запас чи річ. */
+  toItem(id: string, raw: unknown): CatalogItem | null {
+    const result = decodeItem(raw);
+    return Result.isFailure(result)
+      ? null
+      : { id, sectionId: result.success.module, categoryId: result.success.category };
   }
 }
