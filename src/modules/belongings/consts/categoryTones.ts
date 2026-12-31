@@ -1,28 +1,13 @@
 import type { TagTone } from "../../../shared/types/badgeTone.ts";
+import { DEFAULT_CATEGORY_TONES } from "../../catalog/index.ts";
 import type { BelongingCategory } from "../types/sections.ts";
 
-/** Колір плашки категорії: сусідні категорії розділу — різні, «Інше» — нейтральне. */
+/** Колір плашки категорії — з каталогу; id категорій різних розділів, крім «Інше», не повторюються. */
 export const BELONGING_CATEGORY_TONES: Record<BelongingCategory, TagTone> = {
-  outerwear: "blue",
-  everyday: "cyan",
-  underwear: "violet",
-  sport: "pink",
-  shoes: "blue",
-  care: "cyan",
-  cosmetics: "pink",
-  appliances: "violet",
-  chargers: "blue",
-  gadgets: "violet",
-  identity: "blue",
-  insurance: "cyan",
-  tickets: "violet",
-  cards: "pink",
-  plush: "pink",
-  construction: "blue",
-  boardGames: "violet",
-  outdoor: "cyan",
-  bags: "blue",
-  accessories: "pink",
-  leisure: "cyan",
-  other: "neutral",
+  ...DEFAULT_CATEGORY_TONES.clothes,
+  ...DEFAULT_CATEGORY_TONES.hygiene,
+  ...DEFAULT_CATEGORY_TONES.electronics,
+  ...DEFAULT_CATEGORY_TONES.documents,
+  ...DEFAULT_CATEGORY_TONES.toys,
+  ...DEFAULT_CATEGORY_TONES.otherBelongings,
 };

@@ -17,6 +17,7 @@ import {
   BelongingsListSettingsStore,
   BelongingsStore,
 } from "../../modules/belongings/composition.ts";
+import { CatalogApi, CatalogMapper, CatalogStore } from "../../modules/catalog/composition.ts";
 import {
   ChemicalMapper,
   ChemicalsApi,
@@ -56,6 +57,8 @@ export interface AppStores {
   auth: AuthStore;
   household: HouseholdStore;
   inviteShare: InviteShareStore;
+  /** Розділи й категорії «Запасів» і «Речей» (CAT-02). */
+  catalog: CatalogStore;
   chemicals: ChemicalsStore;
   pharmacy: PharmacyStore;
   pharmacyListSettings: PharmacyListSettingsStore;
@@ -93,6 +96,7 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
       new HouseholdJoiningService(householdApi, householdMapper),
     ),
     inviteShare: new InviteShareStore(new ShareApi()),
+    catalog: new CatalogStore(new CatalogApi(firebase.db), new CatalogMapper()),
     chemicals: new ChemicalsStore(new ChemicalsApi(firebase.db), new ChemicalMapper()),
     chemicalsListSettings: new ListSettingsStore(),
     pharmacy: new PharmacyStore(new PharmacyApi(firebase.db), new PharmacyMapper()),

@@ -14,10 +14,10 @@
 
 - Річ — документ у спільній `households/{householdId}/items` (ADR-032): `name`, `module`, `category`, `updatedAt`, `updatedBy` — і нічого більше (REQ-DATA-09). Поле «Чиє» — у BEL-04 (Q-24), поки не закладене.
 - Категорії розділу як тип — `BelongingCategoryOf<S>` (`types/sections.ts`); `BelongingCategory` — об'єднання всіх розділів. `sectionCategories(section)` і `findSectionCategory(section, id)` (`utils/sectionCategories.ts`) — категорії розділу і звуження рядка до них; ними користуються маппер і viewmodel.
-- `module` — розділ: `BELONGING_SECTIONS` (`consts/sections.ts`) у порядку нижньої панелі (Q-25): `clothes`, `hygiene`, `electronics`, `documents`, `toys`, `otherBelongings`. Категорії кожного розділу (Q-23) — `BELONGING_CATEGORIES` (`consts/categories.ts`), у кожного є `other`.
+- `module` — розділ: `BELONGING_SECTIONS` (`consts/sections.ts`) у порядку нижньої панелі (Q-25): `clothes`, `hygiene`, `electronics`, `documents`, `toys`, `otherBelongings`. Категорії кожного розділу (Q-23) — `BELONGING_CATEGORIES` (`consts/categories.ts`), у кожного є `other`. Обидва переліки й кольори плашок — з каталогу ([catalog.md](catalog.md)).
 - Розділи окремо від `MODULE_IDS` (модулі запасів). Тому `ItemSchema` речі не декодує, і список покупок та модулі запасів їх відкидають без окремого фільтра (REQ-BEL-02).
 - `BelongingSchema` (`schemas/`) декодує документ, невідомі поля відкидає. `BelongingMapper`: пошкоджений документ — `null`, store його відкидає (ADR-025); категорія не зі свого розділу — `other`. `toDto` пише лише поля речі, `updatedAt` ставить api (`serverTimestamp()`).
-- `firestore.rules` (`isValidBelonging`): рівно п'ять полів, назва до 80 символів, категорія зі свого розділу, `module` незмінний. Статус, пріоритет, кількість, `shoppingQuantity` й `inCart` у речі відхиляються. Переліки в правилах дублюють `consts/`; розбіжність ловлять тести правил.
+- `firestore.rules` (`isValidBelonging`): рівно п'ять полів, назва до 80 символів, `module` незмінний. Статус, пріоритет, кількість, `shoppingQuantity` й `inCart` у речі відхиляються. Розділ і категорію правила перевіряють під час створення й зміни категорії, зокрема власні — [catalog.md](catalog.md).
 
 ## Store і підписки
 
@@ -27,7 +27,7 @@
 
 ## Сторінка «Речі» (BEL-02)
 
-- Сторінка `belongings` у реєстрі (ADR-030) і пункт меню між «Запасами» й «Валізою»; пункт веде на перший розділ. Нижня панель — шість розділів у порядку Q-25, двома групами зі стрілками (ADR-031); розділи модуль дає записом `nav` зі сторінкою `belongings` (ADR-033), іконки розділів — в `appModules.ts`.
+- Сторінка `belongings` у реєстрі (ADR-030) і пункт меню між «Запасами» й «Валізою»; пункт веде на перший розділ. Нижня панель — шість розділів у порядку Q-25, двома групами зі стрілками (ADR-031); розділи модуль дає записом `nav` зі сторінкою `belongings` (ADR-033), іконки розділів — типові з каталогу ([catalog.md](catalog.md)).
 - Один маршрут `BELONGINGS_ROUTE` (`/belongings/:section?`) і один екран `BelongingsSectionScreen` на всі розділи: компонент бере розділ з адреси й передає в `useViewModel`, тож новий розділ — новий екземпляр viewmodel і порожній пошук. Адреси розділів — `BELONGING_SECTION_PATHS`, побудовані з `BELONGING_SECTIONS`; перший розділ — `BELONGINGS_START_PATH`: на нього ведуть пункт меню і адреса без розділу чи з невідомим.
 - `BelongingsSectionViewModel` фільтрує речі спільного store за розділом, сортує й рахує стан екрана (завантаження, офлайн без кешу, помилка з повтором, порожній розділ) так само, як списки запасів. Пошук за назвою — спільна частина `ListSearch` (REQ-UX-09).
 - Сортування — заголовками «Назва» і «Категорія» (як REQ-CHEM-07): новий стовпець — за зростанням, повторний дотик міняє напрям; категорії — у порядку розділу (Q-23), за рівності — за назвою. Типово — за назвою. Вибір один на всі розділи й зберігається на телефоні (`BelongingsListSettingsStore`, `persist`); невідоме збережене значення замінюється типовим. Кнопки «Сортувати» немає: рядки не змінюються на місці, тож порядок завжди актуальний.

@@ -1,15 +1,4 @@
-export const GROCERY_CATEGORIES = [
-  "produce",
-  "meatFish",
-  "dairy",
-  "bread",
-  "grains",
-  "preserves",
-  "drinks",
-  "sweets",
-  "saucesSpices",
-  "vegan",
-  "babyFood",
-  "babyDrinks",
-  "other",
-] as const;
+import { DEFAULT_CATEGORY_IDS } from "../../catalog/index.ts";
+
+/** Перелік — у каталозі (ADR-038); константа зникне, коли розділ братиме категорії з `CatalogStore` (CAT-04, CAT-05). */
+export const GROCERY_CATEGORIES = DEFAULT_CATEGORY_IDS.groceries;

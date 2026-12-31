@@ -14,6 +14,7 @@ import {
   BelongingsListSettingsStore,
   BelongingsStore,
 } from "../../../modules/belongings/composition.ts";
+import { CatalogMapper, CatalogStore } from "../../../modules/catalog/composition.ts";
 import {
   ChemicalMapper,
   ChemicalsStore,
@@ -172,6 +173,14 @@ export function createFakeAppStores(
       share: async (): Promise<void> => {},
       copyText: async (): Promise<void> => {},
     }),
+    catalog: new CatalogStore(
+      {
+        subscribeSections: (): (() => void) => (): void => {},
+        subscribeCategories: (): (() => void) => (): void => {},
+        waitForPendingWrites: async (): Promise<void> => {},
+      },
+      new CatalogMapper(),
+    ),
     chemicals: new ChemicalsStore(
       {
         ...emptyInventoryApi,

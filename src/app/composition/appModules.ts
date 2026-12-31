@@ -1,18 +1,4 @@
-import {
-  Apple,
-  Backpack,
-  Bath,
-  FileText,
-  HeartPulse,
-  House,
-  type LucideIcon,
-  Shirt,
-  ShoppingCart,
-  Smartphone,
-  SprayCan,
-  ToyBrick,
-  UserRound,
-} from "lucide-react";
+import { House, ShoppingCart, UserRound } from "lucide-react";
 import { PharmacyListScreen } from "../../modules/pharmacy/index.ts";
 import { GroceriesListScreen } from "../../modules/groceries/index.ts";
 import { PHARMACY_PATH, GROCERIES_PATH } from "../paths.ts";
@@ -21,9 +7,9 @@ import {
   BELONGING_SECTION_PATHS,
   BELONGING_SECTIONS,
   BELONGINGS_ROUTE,
-  type BelongingSection,
   BelongingsSectionScreen,
 } from "../../modules/belongings/index.ts";
+import { DEFAULT_SECTION_ICONS, sectionIcon } from "../../modules/catalog/index.ts";
 import { ChemicalsListScreen } from "../../modules/chemicals/index.ts";
 import {
   HouseholdSettingsScreen,
@@ -52,25 +38,7 @@ import {
 } from "../paths.ts";
 import { AccountScreen } from "../settings/index.ts";
 import type { AppModule, NavEntry } from "../registry/types.ts";
-import type { ModuleId } from "../../shared/types/module.ts";
 import type { AppStores } from "./appStores.ts";
-
-/** Іконки розділів сторінки «Речі» на нижній панелі. */
-const BELONGING_ICONS: Record<BelongingSection, LucideIcon> = {
-  clothes: Shirt,
-  hygiene: Bath,
-  electronics: Smartphone,
-  documents: FileText,
-  toys: ToyBrick,
-  otherBelongings: Backpack,
-};
-
-/** Іконки розділів сторінки «Запаси» на нижній панелі. */
-const STOCK_ICONS: Record<ModuleId, LucideIcon> = {
-  chemicals: SprayCan,
-  pharmacy: HeartPulse,
-  groceries: Apple,
-};
 
 /**
  * Реєстр модулів застосунку (ADR-015, ADR-018). Маршрути беруться з `index.ts`; `start` і
@@ -106,6 +74,8 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       ],
       reset: stores.household.reset,
     },
+    // Розділи й категорії (ADR-038): екранів ще немає; перед модулями, які їх читатимуть.
+    { id: "catalog", routes: [], start: stores.catalog.start, reset: stores.catalog.reset },
     {
       id: "shopping",
       routes: [
@@ -133,7 +103,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           page: "stocks",
           path: PHARMACY_PATH,
           label: uk.nav.pharmacy,
-          icon: STOCK_ICONS.pharmacy,
+          icon: sectionIcon(DEFAULT_SECTION_ICONS.pharmacy),
           order: 40,
         },
       ],
@@ -155,7 +125,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           page: "stocks",
           path: GROCERIES_PATH,
           label: uk.nav.groceries,
-          icon: STOCK_ICONS.groceries,
+          icon: sectionIcon(DEFAULT_SECTION_ICONS.groceries),
           order: 20,
         },
       ],
@@ -177,7 +147,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
           page: "stocks",
           path: CHEMICALS_PATH,
           label: uk.nav.chemicals,
-          icon: STOCK_ICONS.chemicals,
+          icon: sectionIcon(DEFAULT_SECTION_ICONS.chemicals),
           order: 30,
         },
       ],
@@ -199,7 +169,7 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
         page: "belongings",
         path: BELONGING_SECTION_PATHS[section],
         label: uk.belongings.sections[section],
-        icon: BELONGING_ICONS[section],
+        icon: sectionIcon(DEFAULT_SECTION_ICONS[section]),
         order,
       })),
       start: stores.belongings.start,

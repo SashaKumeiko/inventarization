@@ -11,7 +11,7 @@ import type { RawDocuments } from "../types/rawDocuments.ts";
 
 /**
  * Базовий доступ для читання `households/{householdId}/items` і спільних підписок Firestore.
- * Спадкоємці (`ItemsApi`, `TripApi`) отримують `protected readonly db`, шлях до `items`,
+ * Спадкоємці (`ItemsApi`, `TripApi`, `CatalogApi`) отримують `protected readonly db`, шлях до `items`,
  * `waitForPendingWrites` і підписку на довільний запит.
  */
 export abstract class ItemsReadApi {

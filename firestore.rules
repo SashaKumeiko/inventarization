@@ -36,11 +36,12 @@ rules_version = '2';
 // Document ID: {itemId} (auto-generated or client-specified ID)
 // Fields:
 //   - name: string (required, trimmed non-empty, <= 80 chars) - item name
-//   - module: string (required, enum: 'chemicals' | 'pharmacy' | 'groceries', immutable)
-//   - category: string (required, enum scoped to module)
-//       chemicals: 'laundry' | 'kitchen' | 'bathroom' | 'cleaning' | 'childCare' | 'babyLaundry' | 'other'
-//       pharmacy: 'pain' | 'fever' | 'antiseptics' | 'dressings' | 'allergy' | 'stomach' | 'skin' | 'vitamins' | 'child' | 'other'
-//       groceries: 'produce' | 'meatFish' | 'dairy' | 'bread' | 'grains' | 'preserves' | 'drinks' | 'sweets' | 'saucesSpices' | 'vegan' | 'babyFood' | 'babyDrinks' | 'other'
+//   - module: string (required, immutable) - section id: 'chemicals' | 'pharmacy' | 'groceries',
+//       or a custom section with page 'stocks'
+//   - category: string (required) - 'other', a built-in category of the section, or a custom one
+//       chemicals: 'laundry' | 'kitchen' | 'bathroom' | 'cleaning' | 'childCare' | 'babyLaundry'
+//       pharmacy: 'pain' | 'fever' | 'antiseptics' | 'dressings' | 'allergy' | 'stomach' | 'skin' | 'vitamins' | 'child'
+//       groceries: 'produce' | 'meatFish' | 'dairy' | 'bread' | 'grains' | 'preserves' | 'drinks' | 'sweets' | 'saucesSpices' | 'vegan' | 'babyFood' | 'babyDrinks'
 //   - status: string (required, enum: 'ok' | 'low' | 'urgent')
 //   - priority: string (optional, enum: 'necessary' | 'desirable', default 'necessary')
 //   - quantity: number | null (optional, 0..1000000000 if number) - current stock quantity
@@ -51,17 +52,48 @@ rules_version = '2';
 //
 // Belongings share households/{householdId}/items (ADR-032) with exactly these fields:
 //   - name: string (required, trimmed non-empty, <= 80 chars) - item name
-//   - module: string (required, enum: clothes | hygiene | electronics | documents | toys | otherBelongings, immutable)
-//   - category: string (required, enum scoped to module)
-//       clothes: outerwear | everyday | underwear | sport | shoes | other
-//       hygiene: care | cosmetics | appliances | other
-//       electronics: chargers | gadgets | other
-//       documents: identity | insurance | tickets | cards | other
-//       toys: plush | construction | boardGames | outdoor | other
-//       otherBelongings: bags | accessories | leisure | other
+//   - module: string (required, immutable) - section id: clothes | hygiene | electronics | documents |
+//       toys | otherBelongings, or a custom section with page 'belongings'
+//   - category: string (required) - 'other', a built-in category of the section, or a custom one
+//       clothes: outerwear | everyday | underwear | sport | shoes
+//       hygiene: care | cosmetics | appliances
+//       electronics: chargers | gadgets
+//       documents: identity | insurance | tickets | cards
+//       toys: plush | construction | boardGames | outdoor
+//       otherBelongings: bags | accessories | leisure
 //   - updatedAt: timestamp (required, == request.time) - server write timestamp
 //   - updatedBy: string (required, == request.auth.uid) - author UID
 //   No status, priority, quantity, shoppingQuantity, or inCart (REQ-DATA-09).
+//
+// For both kinds the section and category must exist on create and when category changes; other
+// updates keep working after a custom category is deleted. Hidden sections and categories are accepted.
+//
+// Collection: households/{householdId}/sections (ADR-038)
+// Document ID: {sectionId} - built-in section id (user changes only; no document means defaults)
+//   or a custom section's Firestore auto-ID (20 letters and digits)
+// Fields:
+//   - page: string (enum: 'stocks' | 'belongings'; custom: required, immutable; built-in: optional,
+//       must be the section's own page)
+//   - name: string (custom: required; trimmed non-empty, <= 24 chars) - section name
+//   - icon: string (custom: required; trimmed non-empty, <= 40 chars) - icon key
+//   - order: number (optional, -1000000000..1000000000, may be fractional) - position on the page
+//   - hidden: bool (optional)
+//   - updatedAt: timestamp (required, == request.time) - server write timestamp
+//   - updatedBy: string (required, == request.auth.uid) - author UID
+//   The app keeps the last visible section and deletes only empty ones: rules cannot count documents.
+//
+// Collection: households/{householdId}/categories (ADR-038)
+// Document ID: {sectionId}_{categoryId} - categoryId is 'other', a built-in category of the section
+//   (user changes only), or a custom category's Firestore auto-ID
+// Fields:
+//   - sectionId: string (required, == id prefix; a custom section must exist on create)
+//   - name: string (custom: required; trimmed non-empty, <= 30 chars) - category name
+//   - tone: string (optional, enum: 'blue' | 'cyan' | 'violet' | 'pink' | 'brown' | 'indigo' | 'plum' |
+//       'neutral') - badge color; the app uses 'neutral' only for 'other'
+//   - order: number (optional, -1000000000..1000000000, may be fractional) - position in the section
+//   - hidden: bool (optional; never true for 'other')
+//   - updatedAt: timestamp (required, == request.time) - server write timestamp
+//   - updatedBy: string (required, == request.auth.uid) - author UID
 //
 // Collection: households/{householdId}/tripLists (ADR-034)
 // Document ID: {listId} (auto-generated ID; on create 1..128 chars without '_')
@@ -162,6 +194,77 @@ service cloud.firestore {
         || isValidNonNegativeNumber(data[field], 1000000000);
     }
 
+    // Fractional and negative values are allowed: a moved element gets a value next to its neighbours.
+    function isValidOptionalOrder(data) {
+      return !('order' in data)
+        || (data.order is number && data.order >= -1000000000 && data.order <= 1000000000);
+    }
+
+    function isValidOptionalName(data, maxLen) {
+      return !('name' in data) || isValidNonEmptyString(data.name, maxLen);
+    }
+
+    // Custom sections and categories use Firestore auto-IDs, which never match a built-in id.
+    function isCustomId(value) {
+      return value is string && value.matches('^[A-Za-z0-9]{20}$');
+    }
+
+    function sectionPath(householdId, sectionId) {
+      return /databases/$(database)/documents/households/$(householdId)/sections/$(sectionId);
+    }
+
+    function categoryPath(householdId, sectionId, categoryId) {
+      return /databases/$(database)/documents/households/$(householdId)/categories/$(sectionId + '_' + categoryId);
+    }
+
+    // ===============================================================
+    // Sections and Categories (ADR-038)
+    // ===============================================================
+
+    // Page of a built-in section, null for any other id. Matches DEFAULT_SECTION_IDS
+    // (src/modules/catalog/consts/defaultSections.ts).
+    function builtInSectionPage(sectionId) {
+      return sectionId in ['chemicals', 'pharmacy', 'groceries'] ? 'stocks'
+        : sectionId in ['clothes', 'hygiene', 'electronics', 'documents', 'toys', 'otherBelongings'] ? 'belongings'
+        : null;
+    }
+
+    // Matches DEFAULT_CATEGORY_IDS (src/modules/catalog/consts/defaultCategories.ts).
+    // 'other' exists in every section, custom ones included, without a document.
+    function isBuiltInCategory(sectionId, categoryId) {
+      return categoryId == 'other'
+        || (sectionId == 'chemicals'
+          && categoryId in ['laundry', 'kitchen', 'bathroom', 'cleaning', 'childCare', 'babyLaundry'])
+        || (sectionId == 'pharmacy'
+          && categoryId in ['pain', 'fever', 'antiseptics', 'dressings', 'allergy', 'stomach', 'skin', 'vitamins', 'child'])
+        || (sectionId == 'groceries'
+          && categoryId in ['produce', 'meatFish', 'dairy', 'bread', 'grains', 'preserves', 'drinks', 'sweets', 'saucesSpices', 'vegan', 'babyFood', 'babyDrinks'])
+        || (sectionId == 'clothes'
+          && categoryId in ['outerwear', 'everyday', 'underwear', 'sport', 'shoes'])
+        || (sectionId == 'hygiene'
+          && categoryId in ['care', 'cosmetics', 'appliances'])
+        || (sectionId == 'electronics'
+          && categoryId in ['chargers', 'gadgets'])
+        || (sectionId == 'documents'
+          && categoryId in ['identity', 'insurance', 'tickets', 'cards'])
+        || (sectionId == 'toys'
+          && categoryId in ['plush', 'construction', 'boardGames', 'outdoor'])
+        || (sectionId == 'otherBelongings'
+          && categoryId in ['bags', 'accessories', 'leisure']);
+    }
+
+    // Built-in sections and categories cost no document reads. State after the write: a batch may not
+    // add an item to a section or category that the same batch deletes.
+    function isSectionOfPage(householdId, sectionId, page) {
+      return builtInSectionPage(sectionId) == page
+        || (isCustomId(sectionId) && getAfter(sectionPath(householdId, sectionId)).data.page == page);
+    }
+
+    function isExistingCategory(householdId, sectionId, categoryId) {
+      return isBuiltInCategory(sectionId, categoryId)
+        || (isCustomId(categoryId) && existsAfter(categoryPath(householdId, sectionId, categoryId)));
+    }
+
     // ===============================================================
     // Domain Validators
     // ===============================================================
@@ -197,16 +300,6 @@ service cloud.firestore {
         && data.updatedBy is string;
     }
 
-    // Matches CHEMICAL_CATEGORIES, PHARMACY_CATEGORIES, and GROCERY_CATEGORIES.
-    function isValidCategory(data) {
-      return (data.module == 'chemicals'
-          && data.category in ['laundry', 'kitchen', 'bathroom', 'cleaning', 'childCare', 'babyLaundry', 'other'])
-        || (data.module == 'pharmacy'
-          && data.category in ['pain', 'fever', 'antiseptics', 'dressings', 'allergy', 'stomach', 'skin', 'vitamins', 'child', 'other'])
-        || (data.module == 'groceries'
-          && data.category in ['produce', 'meatFish', 'dairy', 'bread', 'grains', 'preserves', 'drinks', 'sweets', 'saucesSpices', 'vegan', 'babyFood', 'babyDrinks', 'other']);
-    }
-
     // Matches PRIORITIES (src/shared/consts/priority.ts); optional for older docs.
     function isValidPriority(data) {
       return !('priority' in data) || data.priority in ['necessary', 'desirable'];
@@ -218,17 +311,15 @@ service cloud.firestore {
       return inCart is bool && !(inCart && data.status == 'ok');
     }
 
-    // 80 — ITEM_NAME_MAX_LENGTH (src/shared/consts/item.ts).
+    // Stock item. 80 — ITEM_NAME_MAX_LENGTH (src/shared/consts/item.ts).
     // priority, quantity, shoppingQuantity, and inCart are optional for backward compatibility with older docs.
     function isValidItem(data) {
       let required = ['name', 'module', 'category', 'status', 'updatedAt', 'updatedBy'];
       return data.keys().hasAll(required)
         && data.keys().hasOnly(required.concat(['priority', 'quantity', 'shoppingQuantity', 'inCart']))
         && isValidNonEmptyString(data.name, 80)
-        && data.module in ['chemicals', 'pharmacy', 'groceries']
         && data.status in ['ok', 'low', 'urgent']
         && isValidPriority(data)
-        && isValidCategory(data)
         && isValidOptionalQuantity(data, 'quantity')
         && isValidOptionalQuantity(data, 'shoppingQuantity')
         && isValidInCart(data)
@@ -236,38 +327,70 @@ service cloud.firestore {
         && data.updatedBy is string;
     }
 
-    // Matches BELONGING_CATEGORIES (src/modules/belongings/consts/categories.ts).
-    function isValidBelongingCategory(data) {
-      return (data.module == 'clothes'
-          && data.category in ['outerwear', 'everyday', 'underwear', 'sport', 'shoes', 'other'])
-        || (data.module == 'hygiene'
-          && data.category in ['care', 'cosmetics', 'appliances', 'other'])
-        || (data.module == 'electronics'
-          && data.category in ['chargers', 'gadgets', 'other'])
-        || (data.module == 'documents'
-          && data.category in ['identity', 'insurance', 'tickets', 'cards', 'other'])
-        || (data.module == 'toys'
-          && data.category in ['plush', 'construction', 'boardGames', 'outdoor', 'other'])
-        || (data.module == 'otherBelongings'
-          && data.category in ['bags', 'accessories', 'leisure', 'other']);
-    }
-
     // Belonging (REQ-DATA-09): exactly these fields, so stock fields (status, priority, quantity,
-    // shoppingQuantity, inCart) are rejected. Module is one of BELONGING_SECTIONS via the category check.
+    // shoppingQuantity, inCart) are rejected.
     // 80 — ITEM_NAME_MAX_LENGTH (src/shared/consts/item.ts).
     function isValidBelonging(data) {
       let fields = ['name', 'module', 'category', 'updatedAt', 'updatedBy'];
       return data.keys().hasAll(fields)
         && data.keys().hasOnly(fields)
         && isValidNonEmptyString(data.name, 80)
-        && isValidBelongingCategory(data)
         && data.updatedAt is timestamp
         && data.updatedBy is string;
     }
 
-    // Stock item or belonging; module is immutable, so an update never turns one into the other.
+    // Form only: module and category are checked by isInExistingCategory.
     function isValidItemDocument(data) {
       return isValidItem(data) || isValidBelonging(data);
+    }
+
+    // The two forms never overlap: a stock item always has status, a belonging never does.
+    function itemPage(data) {
+      return 'status' in data ? 'stocks' : 'belongings';
+    }
+
+    // The form matches the page of the section, and the category belongs to that section.
+    function isInExistingCategory(householdId, data) {
+      return isSectionOfPage(householdId, data.module, itemPage(data))
+        && isExistingCategory(householdId, data.module, data.category);
+    }
+
+    // Built-in section: only user changes, all optional. Custom section: page, name, and icon required.
+    // 24, 40 — SECTION_NAME_MAX_LENGTH, SECTION_ICON_MAX_LENGTH (src/modules/catalog/consts/limits.ts).
+    function isValidSection(data, sectionId) {
+      let builtInPage = builtInSectionPage(sectionId);
+      return hasRequiredFields(['updatedAt', 'updatedBy'])
+        && hasOnlyAllowedFields(['page', 'name', 'icon', 'order', 'hidden', 'updatedAt', 'updatedBy'])
+        && (builtInPage != null
+          ? data.get('page', builtInPage) == builtInPage
+          : isCustomId(sectionId)
+            && hasRequiredFields(['page', 'name', 'icon'])
+            && data.page in ['stocks', 'belongings'])
+        && isValidOptionalName(data, 24)
+        && (!('icon' in data) || isValidNonEmptyString(data.icon, 40))
+        && isValidOptionalOrder(data)
+        && data.get('hidden', false) is bool
+        && data.updatedAt is timestamp
+        && data.updatedBy is string;
+    }
+
+    // Built-in category (including 'other' of a custom section): only user changes. Custom: name required.
+    // 30 — CATEGORY_NAME_MAX_LENGTH (src/modules/catalog/consts/limits.ts); tones match CATEGORY_TONES.
+    function isValidCategory(data, documentId) {
+      let categoryId = documentId.split('_')[1];
+      return hasRequiredFields(['sectionId', 'updatedAt', 'updatedBy'])
+        && hasOnlyAllowedFields(['sectionId', 'name', 'tone', 'order', 'hidden', 'updatedAt', 'updatedBy'])
+        && documentId == data.sectionId + '_' + categoryId
+        && (builtInSectionPage(data.sectionId) != null || isCustomId(data.sectionId))
+        && (isBuiltInCategory(data.sectionId, categoryId)
+          || (isCustomId(categoryId) && hasRequiredFields(['name'])))
+        && isValidOptionalName(data, 30)
+        && data.get('tone', 'neutral') in ['blue', 'cyan', 'violet', 'pink', 'brown', 'indigo', 'plum', 'neutral']
+        && isValidOptionalOrder(data)
+        && data.get('hidden', false) is bool
+        && !(categoryId == 'other' && data.get('hidden', false))
+        && data.updatedAt is timestamp
+        && data.updatedBy is string;
     }
 
     // 40 — TRIP_LIST_NAME_MAX_LENGTH (src/modules/trip/consts/limits.ts). archivedAt: null — active,
@@ -398,16 +521,57 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Shared items subcollection for chemicals, pharmacy, groceries, shopping, and belongings (REQ-DATA-02, ADR-032).
+    // Shared items subcollection for stock items and belongings (REQ-DATA-02, ADR-032, ADR-038).
+    // Section and category are looked up only on create and on category change: finishing a purchase
+    // of many items must stay within 20 document reads per batch. Without that lookup the form is
+    // compared with the stored one, so a stock item never becomes a belonging or vice versa.
     match /households/{householdId}/items/{itemId} {
       allow read: if isMember(householdId);
       allow create: if isMember(householdId)
         && isValidItemDocument(request.resource.data)
-        && isStamped();
+        && isStamped()
+        && isInExistingCategory(householdId, request.resource.data);
       allow update: if isMember(householdId)
         && isValidItemDocument(request.resource.data)
         && isStamped()
-        && areImmutableFieldsUnchanged(['module']);
+        && areImmutableFieldsUnchanged(['module'])
+        && itemPage(request.resource.data) == itemPage(resource.data)
+        && (areImmutableFieldsUnchanged(['category'])
+          || isInExistingCategory(householdId, request.resource.data));
+      allow delete: if isMember(householdId);
+    }
+
+    // Sections (ADR-038): members only. Deleting a built-in section's document resets it to defaults.
+    // Rules cannot check that a deleted custom section is empty: the app does.
+    match /households/{householdId}/sections/{sectionId} {
+      allow read: if isMember(householdId);
+      allow create: if isMember(householdId)
+        && isValidSection(request.resource.data, sectionId)
+        && isStamped();
+      allow update: if isMember(householdId)
+        && isValidSection(request.resource.data, sectionId)
+        && isStamped()
+        && (builtInSectionPage(sectionId) != null || areImmutableFieldsUnchanged(['page']));
+      allow delete: if isMember(householdId);
+    }
+
+    // Categories (ADR-038): members only. Deleting the document of a built-in category or 'other'
+    // resets it to defaults; the category itself stays valid for items.
+    match /households/{householdId}/categories/{documentId} {
+      function isInExistingSection() {
+        let sectionId = request.resource.data.sectionId;
+        return builtInSectionPage(sectionId) != null
+          || existsAfter(sectionPath(householdId, sectionId));
+      }
+
+      allow read: if isMember(householdId);
+      allow create: if isMember(householdId)
+        && isValidCategory(request.resource.data, documentId)
+        && isStamped()
+        && isInExistingSection();
+      allow update: if isMember(householdId)
+        && isValidCategory(request.resource.data, documentId)
+        && isStamped();
       allow delete: if isMember(householdId);
     }
 

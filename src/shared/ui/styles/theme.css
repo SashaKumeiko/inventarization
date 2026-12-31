@@ -50,6 +50,12 @@
   --color-tag-violet-text: #4c2a91;
   --color-tag-pink-bg: #fbdcf3;
   --color-tag-pink-text: #7d1c66;
+  --color-tag-brown-bg: #ecdccf;
+  --color-tag-brown-text: #5b3a20;
+  --color-tag-indigo-bg: #c9cef8;
+  --color-tag-indigo-text: #2b2f86;
+  --color-tag-plum-bg: #ecc9d9;
+  --color-tag-plum-text: #6b1f45;
 
   --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-size-small: 0.75rem;
@@ -104,5 +110,11 @@
     --color-tag-violet-text: #dfd0ff;
     --color-tag-pink-bg: #5a2150;
     --color-tag-pink-text: #ffcdf4;
+    --color-tag-brown-bg: #4a3425;
+    --color-tag-brown-text: #f0d6c2;
+    --color-tag-indigo-bg: #2c3178;
+    --color-tag-indigo-text: #d0d5ff;
+    --color-tag-plum-bg: #552039;
+    --color-tag-plum-text: #ffcfe2;
   }
 }

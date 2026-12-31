@@ -1,12 +1,4 @@
-export const PHARMACY_CATEGORIES = [
-  "pain",
-  "fever",
-  "antiseptics",
-  "dressings",
-  "allergy",
-  "stomach",
-  "skin",
-  "vitamins",
-  "child",
-  "other",
-] as const;
+import { DEFAULT_CATEGORY_IDS } from "../../catalog/index.ts";
+
+/** Перелік — у каталозі (ADR-038); константа зникне, коли розділ братиме категорії з `CatalogStore` (CAT-04, CAT-05). */
+export const PHARMACY_CATEGORIES = DEFAULT_CATEGORY_IDS.pharmacy;

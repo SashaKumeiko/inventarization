@@ -1,13 +1,4 @@
-/**
- * Категорії хімії (REQ-CHEM-01) у порядку показу; доменна константа модуля (ADR-025).
- * Той самий перелік перевіряє `firestore.rules`, підписи — `uk.categories.chemicals`.
- */
-export const CHEMICAL_CATEGORIES = [
-  "laundry",
-  "kitchen",
-  "bathroom",
-  "cleaning",
-  "childCare",
-  "babyLaundry",
-  "other",
-] as const;
+import { DEFAULT_CATEGORY_IDS } from "../../catalog/index.ts";
+
+/** Перелік — у каталозі (ADR-038); константа зникне, коли розділ братиме категорії з `CatalogStore` (CAT-04, CAT-05). */
+export const CHEMICAL_CATEGORIES = DEFAULT_CATEGORY_IDS.chemicals;
