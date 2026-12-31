@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Button } from "../../../shared/ui/Button.tsx";
 import { FormFeedback } from "../../../shared/ui/FormFeedback.tsx";
 import { Sheet } from "../../../shared/ui/Sheet.tsx";
@@ -45,9 +45,19 @@ export function TripListDialog({
 }: TripListDialogProps): React.JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
 
-  useEffect((): void => {
+  // До ефектів форми: у закритій панелі поле назви не отримало б фокуса.
+  useLayoutEffect((): void => {
     ref.current?.showModal();
   }, []);
+
+  // Збережена панель зникає з DOM, а фокус на кнопку, що її відкрила, повертає лише close().
+  const save = (name: string): string | null => {
+    const error = onSave(name);
+    if (error === null) {
+      ref.current?.close();
+    }
+    return error;
+  };
 
   return (
     <Sheet ref={ref} title={dialog.title} closable onClose={onClose}>
@@ -59,7 +69,7 @@ export function TripListDialog({
           submitLabel={dialog.kind === "rename" ? texts.save : texts.create}
           nameMaxLength={nameMaxLength}
           allowUnchanged={dialog.kind === "copy"}
-          onSave={onSave}
+          onSave={save}
         />
       )}
       {dialog.kind === "menu" && (

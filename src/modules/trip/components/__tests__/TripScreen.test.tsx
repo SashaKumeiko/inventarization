@@ -14,13 +14,20 @@ import {
 import { TRIP_ROUTE, TRIP_START_PATH } from "../../consts/paths.ts";
 import { TripScreen } from "../TripScreen.tsx";
 
-// jsdom не вміє <dialog>: відкриття й закриття — лише властивість open.
+// jsdom не вміє <dialog>. Як і браузер, підміна під час відкриття ставить фокус на перший елемент
+// панелі (хрестик), а під час закриття повертає його туди, де він був.
+let opener: Element | null = null;
 function showModal(this: HTMLDialogElement): void {
+  opener = document.activeElement;
   this.open = true;
+  this.querySelector<HTMLElement>("button, input")?.focus();
 }
 
 function close(this: HTMLDialogElement): void {
   this.open = false;
+  if (opener instanceof HTMLElement) {
+    opener.focus();
+  }
   this.dispatchEvent(new Event("close"));
 }
 
@@ -37,6 +44,8 @@ function renderScreen(path: string = TRIP_START_PATH): ReturnType<typeof createT
   );
   return test;
 }
+
+const nameField = (): HTMLElement => screen.getByRole("textbox", { name: uk.trip.nameLabel });
 
 describe("TripScreen", (): void => {
   beforeAll((): void => {
@@ -67,6 +76,30 @@ describe("TripScreen", (): void => {
       updatedBy: "u1",
     });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("новий список і перейменування: фокус у полі назви, а після збереження — на кнопці, що відкрила панель", (): void => {
+    const test = renderScreen();
+    act((): void => test.load({ l1: tripListDocument }));
+
+    const create = screen.getByRole("button", { name: uk.trip.newList });
+    create.focus();
+    fireEvent.click(create);
+    expect(document.activeElement).toBe(nameField());
+    fireEvent.change(nameField(), { target: { value: "Карпати" } });
+    fireEvent.click(screen.getByRole("button", { name: uk.trip.create }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(create);
+
+    const actions = screen.getByRole("button", { name: uk.trip.listActions });
+    actions.focus();
+    fireEvent.click(actions);
+    fireEvent.click(screen.getByRole("button", { name: uk.trip.rename }));
+    expect(document.activeElement).toBe(nameField());
+    fireEvent.change(nameField(), { target: { value: "Озеро" } });
+    fireEvent.click(screen.getByRole("button", { name: uk.trip.save }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(actions);
   });
 
   it("вибір архівного списку показує плашку; меню [⋯] видаляє лише після підтвердження", (): void => {
@@ -326,6 +359,7 @@ describe("TripScreen", (): void => {
     const panel = within(screen.getByRole("dialog", { name: uk.trip.copyTitle }));
     const input = panel.getByRole<HTMLInputElement>("textbox", { name: uk.trip.nameLabel });
     expect(input.value).toBe(`Море${uk.trip.copySuffix}`);
+    expect(document.activeElement).toBe(input);
     const submit = panel.getByRole<HTMLButtonElement>("button", { name: uk.trip.create });
     expect(submit.disabled).toBe(false);
 
