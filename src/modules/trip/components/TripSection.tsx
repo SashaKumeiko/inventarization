@@ -1,7 +1,6 @@
 import { Button } from "../../../shared/ui/Button.tsx";
 import { HeaderSearch } from "../../../shared/ui/HeaderSearch.tsx";
 import { useViewModel } from "../../../shared/viewmodel/useViewModel.ts";
-import type { TripItemSection } from "../types/sections.ts";
 import { TripSectionViewModel } from "../viewmodels/TripSectionViewModel.ts";
 import { TripAddToListsSheet } from "./TripAddToListsSheet.tsx";
 import { TripConfirmSheet } from "./TripConfirmSheet.tsx";
@@ -9,7 +8,8 @@ import { TripSectionTable } from "./TripSectionTable.tsx";
 import styles from "./TripSection.module.css";
 
 interface TripSectionProps {
-  section: TripItemSection;
+  /** Id розділу в каталозі. */
+  section: string;
 }
 
 /**

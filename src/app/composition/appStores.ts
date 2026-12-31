@@ -1,15 +1,3 @@
-import {
-  GroceriesApi,
-  GroceriesMapper,
-  GroceriesStore,
-  GroceriesListSettingsStore,
-} from "../../modules/groceries/composition.ts";
-import {
-  PharmacyApi,
-  PharmacyMapper,
-  PharmacyStore,
-  PharmacyListSettingsStore,
-} from "../../modules/pharmacy/composition.ts";
 import { AuthApi, AuthMapper, AuthStore } from "../../modules/auth/composition.ts";
 import {
   BelongingMapper,
@@ -18,11 +6,11 @@ import {
   BelongingsStore,
 } from "../../modules/belongings/composition.ts";
 import {
-  ChemicalMapper,
-  ChemicalsApi,
-  ChemicalsStore,
-  ListSettingsStore,
-} from "../../modules/chemicals/composition.ts";
+  CatalogApi,
+  CatalogMapper,
+  CatalogRemovalService,
+  CatalogStore,
+} from "../../modules/catalog/composition.ts";
 import {
   HouseholdApi,
   HouseholdCreationService,
@@ -39,6 +27,13 @@ import {
   ShoppingStore,
 } from "../../modules/shopping/composition.ts";
 import {
+  StockMapper,
+  StocksApi,
+  StocksColumnsStore,
+  StocksListSettingsStore,
+  StocksStore,
+} from "../../modules/stocks/composition.ts";
+import {
   TripApi,
   TripListSettingsStore,
   TripRoadSettingsStore,
@@ -47,7 +42,6 @@ import {
   TripStore,
 } from "../../modules/trip/composition.ts";
 import type { FirebaseServices } from "../../shared/firebase/firebase.ts";
-import { InventoryColumnsStore } from "../../shared/inventory/index.ts";
 import { ConnectivityApi, ConnectivityStore } from "../connectivity/composition.ts";
 import { ServiceWorkerApi, UpdateStore } from "../pwa/composition.ts";
 
@@ -56,13 +50,14 @@ export interface AppStores {
   auth: AuthStore;
   household: HouseholdStore;
   inviteShare: InviteShareStore;
-  chemicals: ChemicalsStore;
-  pharmacy: PharmacyStore;
-  pharmacyListSettings: PharmacyListSettingsStore;
-  groceries: GroceriesStore;
-  groceriesListSettings: GroceriesListSettingsStore;
-  chemicalsListSettings: ListSettingsStore;
-  inventoryColumns: InventoryColumnsStore;
+  /** Розділи й категорії «Запасів» і «Речей» (CAT-02). */
+  catalog: CatalogStore;
+  /** Запаси всіх розділів (CAT-04). */
+  stocks: StocksStore;
+  /** Сортування кожного розділу запасів. */
+  stocksListSettings: StocksListSettingsStore;
+  /** Видимі стовпці, спільні для розділів запасів. */
+  stocksColumns: StocksColumnsStore;
   shopping: ShoppingStore;
   belongings: BelongingsStore;
   belongingsListSettings: BelongingsListSettingsStore;
@@ -83,7 +78,7 @@ export interface AppStores {
 export function createAppStores(firebase: FirebaseServices): AppStores {
   const householdApi = new HouseholdApi(firebase.db);
   const householdMapper = new HouseholdMapper();
-  const inventoryColumns = new InventoryColumnsStore();
+  const catalogApi = new CatalogApi(firebase.db);
   return {
     auth: new AuthStore(new AuthApi(firebase.auth), new AuthMapper()),
     household: new HouseholdStore(
@@ -93,13 +88,14 @@ export function createAppStores(firebase: FirebaseServices): AppStores {
       new HouseholdJoiningService(householdApi, householdMapper),
     ),
     inviteShare: new InviteShareStore(new ShareApi()),
-    chemicals: new ChemicalsStore(new ChemicalsApi(firebase.db), new ChemicalMapper()),
-    chemicalsListSettings: new ListSettingsStore(),
-    pharmacy: new PharmacyStore(new PharmacyApi(firebase.db), new PharmacyMapper()),
-    pharmacyListSettings: new PharmacyListSettingsStore(),
-    groceries: new GroceriesStore(new GroceriesApi(firebase.db), new GroceriesMapper()),
-    groceriesListSettings: new GroceriesListSettingsStore(),
-    inventoryColumns,
+    catalog: new CatalogStore(
+      catalogApi,
+      new CatalogMapper(),
+      new CatalogRemovalService(catalogApi),
+    ),
+    stocks: new StocksStore(new StocksApi(firebase.db), new StockMapper()),
+    stocksListSettings: new StocksListSettingsStore(),
+    stocksColumns: new StocksColumnsStore(),
     shopping: new ShoppingStore(new ShoppingApi(firebase.db), new ShoppingMapper()),
     shoppingListSettings: new ShoppingListSettingsStore(),
     belongings: new BelongingsStore(new BelongingsApi(firebase.db), new BelongingMapper()),

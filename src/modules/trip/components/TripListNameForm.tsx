@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../../../shared/ui/Button.tsx";
 import field from "../../../shared/ui/field.module.css";
 import { FormFeedback } from "../../../shared/ui/FormFeedback.tsx";
@@ -27,6 +27,12 @@ export function TripListNameForm({
 }: TripListNameFormProps): React.JSX.Element {
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  // Не autoFocus: у новій формі він спрацював би ще до відкриття панелі, і фокус дістався б хрестику.
+  useEffect((): void => {
+    nameRef.current?.focus();
+  }, []);
 
   return (
     <form
@@ -39,13 +45,11 @@ export function TripListNameForm({
       <label className={field.label}>
         {texts.nameLabel}
         <input
+          ref={nameRef}
           className={field.text}
           value={name}
           maxLength={nameMaxLength}
           enterKeyHint="done"
-          // Крок «Перейменувати» замінює кнопку меню, і фокус упав би на <body>: ставимо його в поле.
-          // oxlint-disable-next-line jsx-a11y/no-autofocus
-          autoFocus
           onChange={(event): void => setName(event.currentTarget.value)}
         />
       </label>

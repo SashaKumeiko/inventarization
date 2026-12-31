@@ -19,6 +19,7 @@ import {
   SETTINGS_ACCOUNT_PATH,
   SETTINGS_HOUSEHOLD_PATH,
   SETTINGS_PATH,
+  SETTINGS_SECTIONS_PATH,
   START_PATH,
 } from "../paths.ts";
 import { TRIP_START_PATH } from "../../modules/trip/index.ts";
@@ -110,6 +111,12 @@ const modules: AppModule[] = [
     id: "settings",
     routes: [
       {
+        path: `${SETTINGS_SECTIONS_PATH}/:page?`,
+        access: "member",
+        page: "settings",
+        Component: (): string => "Розділ розділів",
+      },
+      {
         path: SETTINGS_HOUSEHOLD_PATH,
         access: "member",
         page: "settings",
@@ -120,6 +127,7 @@ const modules: AppModule[] = [
     nav: [
       { page: "settings", path: SETTINGS_ACCOUNT_PATH, label: "Акаунт", icon: List, order: 20 },
       { page: "settings", path: SETTINGS_HOUSEHOLD_PATH, label: "Дім", icon: List, order: 10 },
+      { page: "settings", path: SETTINGS_SECTIONS_PATH, label: "Розділи", icon: List, order: 0 },
     ],
   },
 ];
@@ -397,18 +405,22 @@ describe("оболонка застосунку", (): void => {
   it("/settings веде на перший розділ; «Налаштування» мають нижню панель зі своїми розділами", (): void => {
     const router = renderAt(SETTINGS_PATH);
 
-    expect(router.state.location.pathname).toBe(SETTINGS_HOUSEHOLD_PATH);
-    screen.getByText("Розділ домогосподарства");
+    expect(router.state.location.pathname).toBe(SETTINGS_SECTIONS_PATH);
+    screen.getByText("Розділ розділів");
     const bottomNav = screen.getByRole("navigation", { name: uk.nav.ariaLabel });
     expect(
       within(bottomNav)
         .getAllByRole("link")
         .map((link): string | null => link.textContent),
-    ).toEqual(["Дім", "Акаунт"]);
-    expect(within(bottomNav).getByRole("link", { name: "Дім" }).getAttribute("aria-current")).toBe(
-      "page",
-    );
+    ).toEqual(["Розділи", "Дім", "Акаунт"]);
+    expect(
+      within(bottomNav).getByRole("link", { name: "Розділи" }).getAttribute("aria-current"),
+    ).toBe("page");
     expect(within(bottomNav).queryByRole("button")).toBeNull();
+
+    fireEvent.click(within(bottomNav).getByRole("link", { name: "Дім" }));
+    expect(router.state.location.pathname).toBe(SETTINGS_HOUSEHOLD_PATH);
+    screen.getByText("Розділ домогосподарства");
 
     fireEvent.click(within(bottomNav).getByRole("link", { name: "Акаунт" }));
 

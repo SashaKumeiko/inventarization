@@ -63,7 +63,9 @@ export function ShoppingListScreen(): React.JSX.Element {
       {view.content === "empty" && (
         <div className={styles.message}>
           <p>{texts.emptyMessage}</p>
-          <Button onClick={vm.openChemicals}>{texts.openChemicals}</Button>
+          {view.openSection !== null && (
+            <Button onClick={vm.openSection}>{view.openSection}</Button>
+          )}
         </div>
       )}
       {view.content === "filtered" && (

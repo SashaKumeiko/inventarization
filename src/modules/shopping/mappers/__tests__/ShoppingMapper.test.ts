@@ -38,9 +38,13 @@ describe("ShoppingMapper", (): void => {
     });
   });
 
-  it("річ (BEL-01) — не позиція списку покупок, навіть зі статусом", (): void => {
-    expect(
-      mapper.toEntity("b1", { ...itemDocument, module: "toys", category: "plush" }),
-    ).toBeNull();
+  it("річ (BEL-01) — не позиція списку покупок: у неї немає статусу", (): void => {
+    const { status: _status, inCart: _inCart, ...belonging } = itemDocument;
+    expect(mapper.toEntity("b1", { ...belonging, module: "toys", category: "plush" })).toBeNull();
+  });
+
+  it("позиція власного розділу лишає свої розділ і категорію", (): void => {
+    const own = { module: "Garage00000000000000", category: "Tools000000000000000" };
+    expect(mapper.toEntity("i1", { ...itemDocument, ...own })).toMatchObject(own);
   });
 });

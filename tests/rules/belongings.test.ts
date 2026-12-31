@@ -2,9 +2,9 @@ import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import type { FieldValue } from "firebase/firestore";
 import { beforeEach, describe, it } from "vitest";
 // oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
-import { BELONGING_CATEGORIES } from "../../src/modules/belongings/consts/categories.ts";
+import { DEFAULT_CATEGORY_IDS } from "../../src/modules/catalog/consts/defaultCategories.ts";
 // oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
-import { BELONGING_SECTIONS } from "../../src/modules/belongings/consts/sections.ts";
+import { DEFAULT_SECTION_IDS } from "../../src/modules/catalog/consts/defaultSections.ts";
 import { ITEM_NAME_MAX_LENGTH } from "../../src/shared/consts/item.ts";
 import { db, household, past, seed, setupTestEnv, stamp } from "./helpers.ts";
 
@@ -42,24 +42,14 @@ beforeEach((): Promise<void> =>
 );
 
 describe("речі: читання", (): void => {
-  it("учасник читає річ і запитує речі всіх розділів", async (): Promise<void> => {
+  it("учасник читає річ і всю колекцію items", async (): Promise<void> => {
     await assertSucceeds(ref().get());
-    await assertSucceeds(
-      db("alice")
-        .collection("households/h1/items")
-        .where("module", "in", [...BELONGING_SECTIONS])
-        .get(),
-    );
+    await assertSucceeds(db("alice").collection("households/h1/items").get());
   });
 
-  it("чужий і неавтентифікований користувач не читають речі", async (): Promise<void> => {
+  it("чужий не читає ні речі, ні всієї колекції items, неавтентифікований — речі", async (): Promise<void> => {
     await assertFails(ref("bob").get());
-    await assertFails(
-      db("bob")
-        .collection("households/h1/items")
-        .where("module", "in", [...BELONGING_SECTIONS])
-        .get(),
-    );
+    await assertFails(db("bob").collection("households/h1/items").get());
     await assertFails(db().doc(belongingPath).get());
   });
 });
@@ -75,10 +65,10 @@ describe("речі: створення", (): void => {
   });
 
   // Перелік у правилах має збігатися з кодом: нове значення в коді без правил тест зловить.
-  it.each(BELONGING_SECTIONS)(
-    "кожна категорія розділу %s з BELONGING_CATEGORIES дозволена",
+  it.each(DEFAULT_SECTION_IDS.belongings)(
+    "кожна категорія розділу %s з DEFAULT_CATEGORY_IDS дозволена",
     async (module): Promise<void> => {
-      for (const category of BELONGING_CATEGORIES[module]) {
+      for (const category of DEFAULT_CATEGORY_IDS[module]) {
         await assertSucceeds(create({ ...newBelonging("alice"), module, category }));
       }
     },

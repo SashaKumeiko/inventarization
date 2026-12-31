@@ -36,7 +36,7 @@
 
 /* Відмова сервера: липне під шапкою застосунку, як у списках запасів. */
 .alert {
-  composes: alert from "../../../shared/inventory/components/InventoryListScreen.module.css";
+  composes: alert from "../../../shared/ui/listScreen.module.css";
 }
 
 /*

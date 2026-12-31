@@ -1,13 +1,11 @@
 import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { deleteField, type FieldValue } from "firebase/firestore";
 import { beforeEach, describe, it } from "vitest";
-// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
-import { CHEMICAL_CATEGORIES } from "../../src/modules/chemicals/consts/categories.ts";
-// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
-import { GROCERY_CATEGORIES } from "../../src/modules/groceries/consts/categories.ts";
-// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне екран (React, CSS), а тут потрібна лише константа.
-import { PHARMACY_CATEGORIES } from "../../src/modules/pharmacy/consts/categories.ts";
-import { ITEM_NAME_MAX_LENGTH, MODULE_IDS } from "../../src/shared/consts/item.ts";
+// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне іконки (React), а тут потрібна лише константа.
+import { DEFAULT_CATEGORY_IDS } from "../../src/modules/catalog/consts/defaultCategories.ts";
+// oxlint-disable-next-line no-restricted-imports -- index.ts модуля тягне іконки (React), а тут потрібна лише константа.
+import { DEFAULT_SECTION_IDS } from "../../src/modules/catalog/consts/defaultSections.ts";
+import { ITEM_NAME_MAX_LENGTH } from "../../src/shared/consts/item.ts";
 import { PRIORITIES } from "../../src/shared/consts/priority.ts";
 import { STATUSES } from "../../src/shared/consts/status.ts";
 import { db, household, past, seed, setupTestEnv, stamp } from "./helpers.ts";
@@ -85,8 +83,8 @@ describe("items: створення", (): void => {
     await assertSucceeds(create({ ...newItem("alice"), status }));
   });
 
-  it.each(CHEMICAL_CATEGORIES)(
-    "категорія %s з CHEMICAL_CATEGORIES дозволена",
+  it.each(DEFAULT_CATEGORY_IDS.chemicals)(
+    "категорія %s з DEFAULT_CATEGORY_IDS.chemicals дозволена",
     async (category): Promise<void> => {
       await assertSucceeds(create({ ...newItem("alice"), category }));
     },
@@ -97,19 +95,19 @@ describe("items: створення", (): void => {
     await assertFails(create({ ...newItem("alice"), status: 1 }));
   });
 
-  it.each(MODULE_IDS)("модуль %s дозволений", async (module): Promise<void> => {
+  it.each(DEFAULT_SECTION_IDS.stocks)("модуль %s дозволений", async (module): Promise<void> => {
     await assertSucceeds(create({ ...newItem("alice"), module, category: "other" }));
   });
 
-  it.each(PHARMACY_CATEGORIES)(
-    "категорія %s з PHARMACY_CATEGORIES дозволена",
+  it.each(DEFAULT_CATEGORY_IDS.pharmacy)(
+    "категорія %s з DEFAULT_CATEGORY_IDS.pharmacy дозволена",
     async (category): Promise<void> => {
       await assertSucceeds(create({ ...newItem("alice"), module: "pharmacy", category }));
     },
   );
 
-  it.each(GROCERY_CATEGORIES)(
-    "категорія %s з GROCERY_CATEGORIES дозволена",
+  it.each(DEFAULT_CATEGORY_IDS.groceries)(
+    "категорія %s з DEFAULT_CATEGORY_IDS.groceries дозволена",
     async (category): Promise<void> => {
       await assertSucceeds(create({ ...newItem("alice"), module: "groceries", category }));
     },

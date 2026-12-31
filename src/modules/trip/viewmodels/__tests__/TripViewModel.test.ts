@@ -6,6 +6,7 @@ import {
   tripEntryDocument,
   tripListDocument,
 } from "./testTrip.ts";
+import type { CatalogSection, CatalogSections } from "../../../catalog/index.ts";
 import { TRIP_START_PATH } from "../../consts/paths.ts";
 import { TripViewModel } from "../TripViewModel.ts";
 
@@ -30,6 +31,18 @@ function activeLists(count: number): Record<string, unknown> {
       { ...tripListDocument, name: `Список ${index}` },
     ]),
   );
+}
+
+/** «Аптечка» каталогу зі змінами `changes`. */
+function patchPharmacy(
+  { stocks }: CatalogSections,
+  changes: Partial<CatalogSection>,
+): Partial<CatalogSections> {
+  return {
+    stocks: stocks.map((section): CatalogSection =>
+      section.id === "pharmacy" ? { ...section, ...changes } : section,
+    ),
+  };
 }
 
 describe("TripViewModel", (): void => {
@@ -388,11 +401,81 @@ describe("TripViewModel", (): void => {
     (section): void => {
       const test = createTestTrip();
       // Без розділу — напряму: помічник тесту за замовчуванням відкриває «В дорогу».
-      const vm = new TripViewModel(test.store, test.selection, test.connectivity, section);
+      const vm = new TripViewModel(
+        test.store,
+        test.selection,
+        test.connectivity,
+        test.catalog,
+        section,
+      );
 
-      expect(vm.getSnapshot()).toMatchObject({ redirect: TRIP_START_PATH, section: "road" });
+      expect(vm.getSnapshot()).toMatchObject({ redirect: TRIP_START_PATH, section: null });
     },
   );
+
+  describe("розділ з каталогу", (): void => {
+    const OWN_SECTION_ID = "Garage00000000000000";
+
+    it("каталог завантажується: невідомий розділ чекає лоадером, а не веде на «В дорогу»", (): void => {
+      const test = createTestTrip();
+      test.catalog.setState({ loading: true });
+      const vm = test.createViewModel(OWN_SECTION_ID);
+      test.load({ l1: tripListDocument });
+      expect(vm.getSnapshot()).toMatchObject({ redirect: null, section: null, content: "loading" });
+
+      test.setSections((sections): Partial<CatalogSections> =>
+        patchPharmacy(sections, { id: OWN_SECTION_ID, name: "Гараж" }),
+      );
+      expect(vm.getSnapshot()).toMatchObject({
+        redirect: null,
+        section: OWN_SECTION_ID,
+        content: "list",
+        texts: { documentTitle: uk.trip.documentTitle("Гараж") },
+      });
+    });
+
+    it("завантажився без такого розділу — перехід на «В дорогу»", (): void => {
+      const test = createTestTrip();
+      test.catalog.setState({ loading: true });
+      const vm = test.createViewModel(OWN_SECTION_ID);
+      expect(vm.getSnapshot().redirect).toBeNull();
+
+      test.catalog.setState({ loading: false });
+      expect(vm.getSnapshot().redirect).toBe(TRIP_START_PATH);
+    });
+
+    it("«В дорогу», вбудований розділ і адреса без розділу каталогу не чекають", (): void => {
+      const test = createTestTrip();
+      test.catalog.setState({ loading: true });
+      test.load({ l1: tripListDocument });
+
+      expect(test.createViewModel().getSnapshot()).toMatchObject({
+        section: "road",
+        content: "list",
+      });
+      expect(test.createViewModel("pharmacy").getSnapshot().section).toBe("pharmacy");
+      const vm = new TripViewModel(
+        test.store,
+        test.selection,
+        test.connectivity,
+        test.catalog,
+        undefined,
+      );
+      expect(vm.getSnapshot().redirect).toBe(TRIP_START_PATH);
+    });
+
+    it("відкритий розділ сховали — перехід на «В дорогу»", (): void => {
+      const test = createTestTrip();
+      const vm = test.createViewModel("pharmacy");
+      expect(vm.getSnapshot().redirect).toBeNull();
+
+      test.setSections((sections): Partial<CatalogSections> =>
+        patchPharmacy(sections, { hidden: true }),
+      );
+
+      expect(vm.getSnapshot().redirect).toBe(TRIP_START_PATH);
+    });
+  });
 
   it("розділ з адреси — у знімку й заголовку вкладки", (): void => {
     const vm = createTestTrip().createViewModel("pharmacy");

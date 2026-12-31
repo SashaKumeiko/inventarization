@@ -37,14 +37,3 @@ export function validateItemFields<Category extends string>(
   if (quantity === undefined) return uk.itemEditor.quantityInvalid;
   return { ...values, name, quantity };
 }
-
-/** Як `validateItemFields`, але ще й з категорією зі списку: для невідомої — null. */
-export function validateItemInput(
-  values: ItemEditorInput,
-  categories: readonly string[],
-  messages: NameMessages,
-): ItemEditorValues | string | null {
-  const validated = validateItemFields(values, messages);
-  if (typeof validated === "string") return validated;
-  return categories.includes(values.category) ? validated : null;
-}

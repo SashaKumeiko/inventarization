@@ -1,11 +1,10 @@
-/* Той самий вигляд і тултіп, що в іконки модуля в таблиці позицій; колір — приглушений текст. */
+/* Той самий вигляд і тултіп, що в іконки модуля в таблиці позицій. */
 .wrapper {
   composes: wrapper from "../../../shared/ui/ModuleIcon.module.css";
 }
 
 .icon {
   composes: icon from "../../../shared/ui/ModuleIcon.module.css";
-  color: var(--color-text-muted);
 }
 
 .tooltip {

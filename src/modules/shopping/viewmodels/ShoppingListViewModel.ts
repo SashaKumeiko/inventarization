@@ -1,13 +1,12 @@
 import { Column, SortDirection } from "../../../shared/consts/tableSort.ts";
 import { formatQuantity, parseQuantity } from "../../../shared/utils/quantity.ts";
 import { nextSort } from "../../../shared/utils/nextSort.ts";
-import type { ItemEditorInput } from "../../../shared/types/itemChanges.ts";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { validateItemInput } from "../../../shared/utils/itemValidators.ts";
+import { validateItemFields } from "../../../shared/utils/itemValidators.ts";
 import { PRIORITY_NECESSARY } from "../../../shared/consts/priority.ts";
 import { nextPriority } from "../../../shared/utils/nextPriority.ts";
 import { byName, byPriority, byStatus } from "../../../shared/utils/compareItems.ts";
-import type { ItemEditorValues } from "../../../shared/types/itemChanges.ts";
+import type { ItemEditorInput, ItemEditorValues } from "../../../shared/types/itemChanges.ts";
 import type { ItemEditorView } from "../../../shared/types/itemEditor.ts";
 import { changedItemFields } from "../../../shared/utils/changedItemFields.ts";
 import { createItemEditorView } from "../../../shared/utils/createItemEditorView.ts";
@@ -18,11 +17,27 @@ import type { SortColumn } from "../../../shared/types/tableSort.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
 import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
 import type { ListSearchActions, ListSearchView } from "../../../shared/types/listSearch.ts";
+import {
+  type CatalogSection,
+  type CatalogStore,
+  categoryOptions,
+  categoryPosition,
+  chosenCategory,
+  hasDefaultName,
+  sectionIcon,
+  sectionPosition,
+  shownCategory,
+  type ShownSection,
+  shownSection,
+  visibleSections,
+} from "../../catalog/index.ts";
 import type { ShoppingListSettingsStore } from "../stores/ShoppingListSettingsStore.ts";
 import type { ShoppingStore } from "../stores/ShoppingStore.ts";
 import type { ShoppingListSettings } from "../types/listSettings.ts";
 import type { ShoppingRow } from "../types/shoppingRow.ts";
-import { byCategory, byModule } from "../utils/compareRows.ts";
+
+/** Розділ, куди веде порожній список, поки його видно. */
+const CHEMICALS_SECTION_ID = "chemicals";
 
 /** Стан мережі: його передає корінь композиції, бо модуль не імпортує `app/`. */
 interface ConnectivitySource extends ViewSource {
@@ -36,6 +51,8 @@ export interface ShoppingListView {
   content: "table" | "loading" | "offline" | "empty" | "filtered" | null;
   /** Пошук у шапці серед видимих рядків; `null` — таблиці немає. */
   search: ListSearchView | null;
+  /** Кнопка порожнього списку: перейти до розділу запасів; `null` — видимих розділів немає. */
+  openSection: string | null;
   loadError: string | null;
   /** Лоадер у кнопці «Завершити покупки»: лише з мережею — офлайн відповіді сервера не буде. */
   finishing: boolean;
@@ -55,8 +72,9 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   private readonly settingsStore: ShoppingListSettingsStore;
   private readonly connectivity: ConnectivitySource;
   private readonly router: RouterNavigation;
-  /** Адреса екрана хімії: модуль не імпортує `app/` і модуль `chemicals`. */
-  private readonly chemicalsPath: string;
+  private readonly catalog: CatalogStore["state"];
+  /** Адреса розділу запасів за його id: модуль не імпортує `stocks`. */
+  private readonly sectionPath: (sectionId: string) => string;
   private readonly selection: StoreApi<{ id: string | null; original: ItemEditorValues | null }>;
   /** Пошук за назвою в шапці: прокручує до збігу серед видимих рядків у порядку таблиці. */
   private readonly listSearch: ListSearch;
@@ -68,7 +86,8 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     settingsStore: ShoppingListSettingsStore,
     connectivity: ConnectivitySource,
     router: RouterNavigation,
-    chemicalsPath: string,
+    catalog: CatalogStore["state"],
+    sectionPath: (sectionId: string) => string,
   ) {
     const selection = createStore<{ id: string | null; original: ItemEditorValues | null }>()(
       (): { id: string | null; original: ItemEditorValues | null } => ({
@@ -77,7 +96,7 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
       }),
     );
     const search = new ListSearch((): readonly ShoppingRow[] => this.getSnapshot().rows);
-    super([store.state, settingsStore.state, connectivity, selection, search.state]);
+    super([store.state, settingsStore.state, connectivity, catalog, selection, search.state]);
     this.listSearch = search;
     this.search = search.actions;
     this.selection = selection;
@@ -85,7 +104,8 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     this.settingsStore = settingsStore;
     this.connectivity = connectivity;
     this.router = router;
-    this.chemicalsPath = chemicalsPath;
+    this.catalog = catalog;
+    this.sectionPath = sectionPath;
   }
 
   protected createView(): ShoppingListView {
@@ -93,7 +113,6 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
       this.store.state.getState();
     const settings = this.activeSettings();
     const visibleItems = this.visibleItems(items, settings.onlyNecessary);
-    const selected = this.selectedItem(items);
     const cartCount = items.filter((item): boolean => item.inCart).length;
     const allMarked = visibleItems.length > 0 && visibleItems.every((item): boolean => item.inCart);
     // Без мережі відповіді сервера не буде: замість лоадера чи помилки — пояснення.
@@ -104,11 +123,12 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     const content = this.content(items.length, visibleItems.length, failed, offline, loading);
     return {
       texts: { ...uk.shopping, ...uk.itemTable },
-      editor: selected ? createItemEditorView(selected, this.categoryOptions(selected)) : null,
+      editor: this.editor(items),
       editError: editFailed ? uk.itemEditor.failed : null,
       rows,
       content,
       search: content === "table" ? this.listSearch.view(rows) : null,
+      openSection: this.openSectionLabel(),
       loadError: failed ? uk.shopping.loadFailed : null,
       finishing: finishing && online,
       finishError: finishFailed ? uk.shopping.finishFailed : null,
@@ -131,7 +151,7 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   }
 
   private rows(items: readonly Item[], settings: ShoppingListSettings): ShoppingRow[] {
-    return items.map((item): ShoppingRow => this.row(item)).toSorted(this.comparator(settings));
+    return items.toSorted(this.comparator(settings)).map((item): ShoppingRow => this.row(item));
   }
 
   private content(
@@ -157,16 +177,7 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   readonly openItem = (id: string): void => {
     const item = this.store.state.getState().items.find((known): boolean => known.id === id);
     if (item) {
-      this.selection.setState({
-        id,
-        original: {
-          name: item.name,
-          category: item.category,
-          status: item.status,
-          priority: item.priority,
-          quantity: item.quantity,
-        },
-      });
+      this.selection.setState({ id, original: item });
     }
   };
 
@@ -174,18 +185,18 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     this.selection.setState({ id: null, original: null });
   };
 
-  readonly saveItem = (values: ItemEditorInput): string | null => {
-    const item = this.store.state
-      .getState()
-      .items.find((known): boolean => known.id === this.selection.getState().id);
-    const categories = item ? this.categoryOptions(item).map(({ value }): string => value) : [];
-    const validated = validateItemInput(values, categories, uk.chemicals);
-    if (typeof validated === "string") return validated;
-    if (item && validated) {
-      this.store.updateItem(
-        item.id,
-        changedItemFields(this.selection.getState().original ?? item, validated),
-      );
+  /**
+   * Пише лише змінені поля (ADR-009); категорію — як картка «Запасів» (`chosenCategory`): якщо її
+   * сховали, поки картка відкрита, решта полів записується, а категорія в базі лишається.
+   */
+  readonly saveItem = (input: ItemEditorInput): string | null => {
+    const values = validateItemFields(input, uk.stocks);
+    if (typeof values === "string") return values;
+    const { original } = this.selection.getState();
+    const item = this.selectedItem(this.store.state.getState().items);
+    if (item && original) {
+      const category = chosenCategory(this.section(item), original.category, values.category);
+      this.store.updateItem(item.id, changedItemFields(original, { ...values, category }));
     }
     this.closeItem();
     return null;
@@ -199,10 +210,38 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     }
   };
 
-  private categoryOptions(item: Item): { value: string; label: string }[] {
-    return Object.entries(uk.categories[item.module]).map(
-      ([value, label]): { value: string; label: string } => ({ value, label }),
+  /** Розділ позиції, зокрема прихований: у «Покупках» вона лишається (REQ-CAT-03). */
+  private section({ module }: Item): ShownSection {
+    return shownSection(this.catalog.getState().sections.stocks, module);
+  }
+
+  /**
+   * Картка: лише видимі категорії розділу позиції. Категорія — з моменту відкриття, показана за
+   * поточним каталогом: прихована чи невідома — «Інше», як у таблиці.
+   */
+  private editor(items: readonly Item[]): ItemEditorView | null {
+    const { original } = this.selection.getState();
+    const item = this.selectedItem(items);
+    if (!item || !original) return null;
+    const section = this.section(item);
+    return createItemEditorView(
+      { ...item, category: shownCategory(section, original.category).id },
+      categoryOptions(section),
     );
+  }
+
+  /** Куди веде порожній список: до хімії, а якщо її сховано — до першого видимого розділу. */
+  private sectionToOpen(): CatalogSection | undefined {
+    const visible = visibleSections(this.catalog.getState().sections.stocks);
+    return visible.find(({ id }): boolean => id === CHEMICALS_SECTION_ID) ?? visible[0];
+  }
+
+  private openSectionLabel(): string | null {
+    const section = this.sectionToOpen();
+    if (!section) return null;
+    return section.id === CHEMICALS_SECTION_ID && hasDefaultName(section)
+      ? uk.shopping.openChemicals
+      : uk.shopping.openSection(section.name);
   }
 
   readonly retry = (): void => {
@@ -232,8 +271,11 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
     });
   };
 
-  readonly openChemicals = (): void => {
-    void this.router.navigate(this.chemicalsPath);
+  readonly openSection = (): void => {
+    const section = this.sectionToOpen();
+    if (section) {
+      void this.router.navigate(this.sectionPath(section.id));
+    }
   };
 
   readonly toggleStatusColumn = (): void => {
@@ -287,50 +329,47 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
       : settings;
   }
 
-  private row({
-    id,
-    name,
-    status,
-    priority,
-    module,
-    category,
-    inCart,
-    shoppingQuantity,
-  }: Item): ShoppingRow {
-    const labels: Partial<Record<string, string>> = uk.categories[module];
+  private row(item: Item): ShoppingRow {
+    const { id, name, status, priority, inCart, shoppingQuantity } = item;
+    const section = this.section(item);
+    const category = shownCategory(section, item.category);
     return {
       id,
       name,
       inCart,
-      module,
-      moduleLabel: uk.nav[module],
+      module: { id: section.id, label: section.name, icon: sectionIcon(section.icon) },
       quantity: shoppingQuantity,
       quantityLabel: formatQuantity(shoppingQuantity),
       cartToggleLabel: uk.shopping.cartToggle(name),
       status,
       priority,
       statusLabel: uk.statuses[status],
-      categoryLabel: labels[category] ?? uk.shopping.unknownCategory,
-      // Кольори категорій належать модулям; список покупок їх не знає.
-      categoryTone: "neutral",
+      categoryLabel: category.name,
+      categoryTone: category.tone,
     };
   }
 
-  /** За вибраним стовпцем у вибраному напрямку, далі завжди однаково: за статусом і назвою. */
+  /**
+   * За вибраним стовпцем у вибраному напрямку, далі завжди однаково: за статусом і назвою. Розділи й
+   * категорії — у порядку каталогу (REQ-CAT-04): категорії — розділ за розділом, бо спільного
+   * порядку в категорій різних розділів немає.
+   */
   private comparator({
     sortBy,
     sortDirection,
-  }: ShoppingListSettings): (a: ShoppingRow, b: ShoppingRow) => number {
-    const bySelected =
-      sortBy === Column.Name
-        ? byName
-        : sortBy === Column.Category
-          ? byCategory
-          : sortBy === Column.Module
-            ? byModule
-            : sortBy === Column.Priority
-              ? byPriority
-              : byStatus;
+  }: ShoppingListSettings): (a: Item, b: Item) => number {
+    const { stocks } = this.catalog.getState().sections;
+    const byModule = (a: Item, b: Item): number =>
+      sectionPosition(stocks, a.module) - sectionPosition(stocks, b.module);
+    const inSection = (item: Item): number => categoryPosition(this.section(item), item.category);
+    const comparators: Record<SortColumn, (a: Item, b: Item) => number> = {
+      [Column.Name]: byName,
+      [Column.Status]: byStatus,
+      [Column.Priority]: byPriority,
+      [Column.Module]: byModule,
+      [Column.Category]: (a, b): number => byModule(a, b) || inSection(a) - inSection(b),
+    };
+    const bySelected = comparators[sortBy];
     const sign = sortDirection === SortDirection.Descending ? -1 : 1;
     return (a, b): number => sign * bySelected(a, b) || byStatus(a, b) || byName(a, b);
   }

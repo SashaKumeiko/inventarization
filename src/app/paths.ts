@@ -4,20 +4,20 @@
  */
 export const SETTINGS_PATH = "/settings";
 
-/** Розділ «Домогосподарство» модуля `household` — перший розділ «Налаштувань». */
+/**
+ * Розділ «Розділи» модуля `catalog` — перший розділ «Налаштувань»; без параметра — розділи
+ * «Запасів».
+ */
+export const SETTINGS_SECTIONS_PATH = `${SETTINGS_PATH}/sections`;
+
+/** Розділ «Домогосподарство» модуля `household`. */
 export const SETTINGS_HOUSEHOLD_PATH = `${SETTINGS_PATH}/household`;
 
 /** Розділ «Акаунт» оболонки (`app/settings`): хто увійшов і вихід. */
 export const SETTINGS_ACCOUNT_PATH = `${SETTINGS_PATH}/account`;
 
 /** Перший розділ «Налаштувань»: на нього веде пункт меню й адреса `SETTINGS_PATH`. */
-export const SETTINGS_START_PATH = SETTINGS_HOUSEHOLD_PATH;
-
-/** Список побутової хімії модуля `chemicals`. */
-export const CHEMICALS_PATH = "/chemicals";
-
-export const PHARMACY_PATH = "/pharmacy";
-export const GROCERIES_PATH = "/groceries";
+export const SETTINGS_START_PATH = SETTINGS_SECTIONS_PATH;
 
 /** Список покупок модуля `shopping`. */
 export const SHOPPING_PATH = "/shopping";

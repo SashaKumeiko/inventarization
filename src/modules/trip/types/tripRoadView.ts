@@ -1,8 +1,8 @@
+import type { ItemModuleView } from "../../../shared/types/itemModuleView.ts";
 import type { ListSearchView } from "../../../shared/types/listSearch.ts";
 import type { TagTone } from "../../../shared/types/badgeTone.ts";
 import type { SortDirection } from "../../../shared/types/tableSort.ts";
 import type { TripRoadSortColumn } from "./listSettings.ts";
-import type { TripItemSection } from "./sections.ts";
 import type { TripMenuAction } from "./tripScreenView.ts";
 import type { TripRemoveView } from "./tripSectionView.ts";
 
@@ -22,9 +22,8 @@ export interface TripRoadRow {
   quantity: number;
   /** Кількість для показу. */
   quantityText: string;
-  /** Розділ «Валізи» позиції; `null` — `module` невідомий (іконки немає). */
-  section: TripItemSection | null;
-  sectionLabel: string;
+  /** Розділ позиції з каталогу, зокрема прихований; невідомий — «Інше». */
+  section: ItemModuleView;
   removeLabel: string;
 }
 
@@ -45,7 +44,6 @@ export interface TripRoadView {
     sectionLabel: string;
     removeLabel: string;
     empty: string;
-    addItems: string;
     clear: string;
     clearTitle: string;
     removeTitle: string;
@@ -61,6 +59,8 @@ export interface TripRoadView {
   rows: readonly TripRoadRow[];
   /** `null` — списку немає (шапка показує порожній стан сторінки). */
   content: "table" | "empty" | null;
+  /** Кнопка порожнього списку; `null` — список архівний або видимих розділів немає. */
+  addItems: string | null;
   search: ListSearchView | null;
   sortBy: TripRoadSortColumn;
   sortDirection: SortDirection;

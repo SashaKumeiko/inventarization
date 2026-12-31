@@ -1,0 +1,29 @@
+/* Висота — на два рядки назви (`--list-header-height` задає екран): навіть якщо назва
+   перенесеться через кнопку «Сортувати», таблиця не зсунеться. */
+.header {
+  composes: header from "../../../shared/ui/searchHeader.module.css";
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--list-header-height);
+}
+
+.title {
+  composes: title from "../../../shared/ui/listScreen.module.css";
+}
+
+.sort {
+  flex-shrink: 0;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  font-size: var(--font-size-small);
+}
+
+.iconButton {
+  composes: iconButton from "../../../shared/ui/listScreen.module.css";
+}
+
+.sortIcon {
+  width: 16px;
+  height: 16px;
+}

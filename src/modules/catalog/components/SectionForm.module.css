@@ -1,0 +1,31 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.previewLabel {
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+/*
+ * Пункт такої ж ширини, як на панелі, що гортається групами: чверть екрана без полів під стрілки
+ * (BottomNav.module.css). Так підпис обрізається там само, де й на панелі.
+ */
+.navItem {
+  composes: item from "../../../shared/ui/NavItemContent.module.css";
+  flex-shrink: 0;
+  width: calc((100vw - 2 * var(--nav-arrow-width)) / 4);
+  /* Не border: він забрав би ширину в підпису. */
+  box-shadow: 0 0 0 1px var(--color-border);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}

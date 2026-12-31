@@ -80,7 +80,7 @@ export function AppLayout(): React.JSX.Element {
         <BottomNav
           key={activePage}
           nav={nav}
-          activeGroup={vm.activeNavGroup(activePage, location.pathname)}
+          activeGroup={vm.activeNavGroup(nav, location.pathname)}
           locationKey={location.key}
           inert={menuOpen}
         />

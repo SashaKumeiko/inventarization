@@ -6,6 +6,8 @@ import { ViewModelContainerContext } from "../../../../shared/viewmodel/ViewMode
 import {
   belongingDocument,
   createTestBelongingsSection,
+  hideCategory,
+  patchSection,
 } from "../../viewmodels/__tests__/testBelongingsSection.ts";
 import { BELONGINGS_ROUTE } from "../../consts/paths.ts";
 import { BelongingsSectionScreen } from "../BelongingsSectionScreen.tsx";
@@ -130,6 +132,101 @@ describe("BelongingsSectionScreen", (): void => {
 
     expect(deleteItem).toHaveBeenCalledWith("h1", "b1");
     expect(screen.queryByRole("dialog", { name: uk.belongings.editorTitle })).toBeNull();
+  });
+
+  it("каталог дізнався про категорію, поки картка відкрита: список показує її, назва пишеться без категорії", (): void => {
+    const { notify, updateItem, setSections, catalog } = renderScreen("/belongings/clothes");
+    const loaded = catalog.getState().sections.belongings;
+    act((): void => {
+      setSections(hideCategory("clothes", "sport"));
+      notify({ b1: { ...belongingDocument, category: "sport" } });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Кросівки" }));
+    const card = within(screen.getByRole("dialog", { name: uk.belongings.editorTitle }));
+    const category = card.getByRole<HTMLSelectElement>("combobox", {
+      name: uk.itemTable.categoryLabel,
+    });
+    expect(category.value).toBe("other");
+
+    act((): void => setSections((): typeof loaded => loaded));
+    expect(category.value).toBe("sport");
+    const save = card.getByRole<HTMLButtonElement>("button", { name: uk.itemEditor.save });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(card.getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "Кеди" },
+    });
+    fireEvent.click(save);
+
+    expect(updateItem).toHaveBeenCalledExactlyOnceWith("h1", "b1", { name: "Кеди" }, "u1");
+  });
+
+  it("категорію сховали, поки картка відкрита: показано «Інше», назва пишеться без категорії", (): void => {
+    const { notify, setSections, updateItem } = renderScreen("/belongings/clothes");
+    act((): void => notify({ b1: { ...belongingDocument, name: "Кросівки", category: "shoes" } }));
+    fireEvent.click(screen.getByRole("button", { name: "Кросівки" }));
+    act((): void => setSections(hideCategory("clothes", "shoes")));
+
+    expect(
+      screen.getByRole<HTMLSelectElement>("combobox", { name: uk.itemTable.categoryLabel }).value,
+    ).toBe("other");
+    fireEvent.change(screen.getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "Кеди" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: uk.itemEditor.save }));
+
+    expect(updateItem).toHaveBeenCalledExactlyOnceWith("h1", "b1", { name: "Кеди" }, "u1");
+  });
+
+  it("вибрану у формі категорію видалили: показано «Інше», і річ додається в «Інше»", async (): Promise<void> => {
+    const { notify, setSections, add } = renderScreen("/belongings/clothes");
+    act((): void => notify({}));
+    fireEvent.click(screen.getByRole("button", { name: uk.belongings.addFirst }));
+    const form = within(screen.getByRole("dialog", { name: uk.belongings.addOpen }));
+    const category = form.getByRole<HTMLSelectElement>("combobox", {
+      name: uk.itemTable.categoryLabel,
+    });
+    fireEvent.change(category, { target: { value: "sport" } });
+    expect(category.value).toBe("sport");
+
+    act((): void => setSections(hideCategory("clothes", "sport")));
+
+    expect(category.value).toBe("other");
+    fireEvent.change(form.getByRole("textbox", { name: uk.itemTable.nameLabel }), {
+      target: { value: "М'яч" },
+    });
+    fireEvent.click(form.getByRole("button", { name: uk.belongings.add }));
+
+    expect(add.mock.calls[0]?.[1]).toMatchObject({ name: "М'яч", category: "other" });
+    await form.findByText(uk.belongings.addSucceeded("М'яч"));
+  });
+
+  it("типову категорію видалили, поки форма відкрита: теж «Інше»", (): void => {
+    const { notify, setSections } = renderScreen("/belongings/clothes");
+    act((): void => notify({}));
+    fireEvent.click(screen.getByRole("button", { name: uk.belongings.addFirst }));
+    const category = screen.getByRole<HTMLSelectElement>("combobox", {
+      name: uk.itemTable.categoryLabel,
+    });
+    expect(category.value).toBe("outerwear");
+
+    act((): void => setSections(hideCategory("clothes", "outerwear")));
+
+    expect(category.value).toBe("other");
+  });
+
+  it("відкритий розділ приховали — перехід на перший видимий; приховано всі — пояснення", (): void => {
+    const { setSections } = renderScreen("/belongings/clothes");
+
+    act((): void => setSections(patchSection("clothes", { hidden: true })));
+    screen.getByRole("heading", { level: 1, name: uk.belongings.sections.hygiene });
+
+    act((): void =>
+      setSections((sections): typeof sections =>
+        sections.map((section): (typeof sections)[number] => ({ ...section, hidden: true })),
+      ),
+    );
+    screen.getByText(uk.belongings.noSections);
+    expect(screen.queryByRole("button", { name: uk.belongings.addOpen })).toBeNull();
   });
 
   it("невідомий розділ веде на перший", (): void => {

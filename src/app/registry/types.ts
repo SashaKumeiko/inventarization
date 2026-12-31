@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
+import type { CatalogSections } from "../../modules/catalog/index.ts";
 import type { PAGE_IDS } from "./pages.ts";
 
 /**
@@ -17,7 +18,7 @@ export type AccessLevel = "public" | "signedIn" | "member";
 export type PageId = (typeof PAGE_IDS)[number];
 
 /**
- * Екран модуля за абсолютною адресою `path` (наприклад, `/chemicals/:itemId`). Екран учасника
+ * Екран модуля за абсолютною адресою `path` (наприклад, `/stocks/:section?`). Екран учасника
  * належить сторінці меню `page`.
  */
 export type ModuleRoute = {
@@ -33,7 +34,7 @@ export interface NavEntry {
   page: PageId;
   /** Адреса маршруту рівня `member` тієї самої сторінки `page`. */
   path: string;
-  /** Підпис з `shared/i18n/uk.ts`. */
+  /** Підпис з `shared/i18n/uk.ts` або назва розділу каталогу. */
   label: string;
   icon: LucideIcon;
   /** Позиція на панелі: менше число — лівіше. */
@@ -65,8 +66,11 @@ export interface ModuleContext {
 export interface AppModule {
   id: string;
   routes: ModuleRoute[];
-  /** Розділи модуля на нижніх панелях сторінок; модуль може мати кілька розділів. */
-  nav?: readonly NavEntry[];
+  /**
+   * Розділи модуля на нижніх панелях сторінок; модуль може мати кілька розділів. Розділи з
+   * позиціями — чиста функція від розділів каталогу: панель оновлюється разом із ним (ADR-039).
+   */
+  nav?: readonly NavEntry[] | ((catalog: CatalogSections) => readonly NavEntry[]);
   /**
    * Запуск підписок, коли відомий `householdId`. Модуль зі `start` — модуль даних: його `reset`
    * викликається й без виходу, коли домогосподарство зникло чи змінилося.

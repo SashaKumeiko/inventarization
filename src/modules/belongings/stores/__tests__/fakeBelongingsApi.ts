@@ -5,7 +5,7 @@ import { BelongingMapper } from "../../mappers/BelongingMapper.ts";
 import { BelongingsStore } from "../BelongingsStore.ts";
 
 // Тести stores і viewmodels не імпортують Timestamp напряму.
-export { belongingDocument } from "../../mappers/__tests__/documents.ts";
+export { belongingDocument, stockDocument } from "../../mappers/__tests__/documents.ts";
 
 /** Справжній store над підміненим api; тест сам повідомляє знімки й помилки підписки. */
 export function createTestBelongingsStore(): {

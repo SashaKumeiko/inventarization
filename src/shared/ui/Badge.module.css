@@ -67,3 +67,18 @@
   background: var(--color-tag-pink-bg);
   color: var(--color-tag-pink-text);
 }
+
+.brown {
+  background: var(--color-tag-brown-bg);
+  color: var(--color-tag-brown-text);
+}
+
+.indigo {
+  background: var(--color-tag-indigo-bg);
+  color: var(--color-tag-indigo-text);
+}
+
+.plum {
+  background: var(--color-tag-plum-bg);
+  color: var(--color-tag-plum-text);
+}

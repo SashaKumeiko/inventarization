@@ -1,16 +1,15 @@
-import type { ModuleId } from "../types/module.ts";
 import type { Status } from "../types/status.ts";
 import type { Priority } from "../types/priority.ts";
 
 /**
- * Позиція будь-якого модуля (`households/{householdId}/items/{id}`). `category` — рядок, бо
- * перелік категорій свій у кожного модуля: його перевіряє модуль і `firestore.rules`.
+ * Запас будь-якого розділу (`households/{householdId}/items/{id}`), розділ — `module`. `module` і
+ * `category` — рядки, бо розділи й категорії дає каталог (ADR-038); запис перевіряє `firestore.rules`.
  * Необов'язкові поля REQ-DATA-06 з'являться після MVP (CHEM-09, CHEM-12).
  */
 export interface Item {
   id: string;
   name: string;
-  module: ModuleId;
+  module: string;
   category: string;
   status: Status;
   priority: Priority;

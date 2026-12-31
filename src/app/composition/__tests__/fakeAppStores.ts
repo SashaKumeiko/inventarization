@@ -1,13 +1,3 @@
-import {
-  PharmacyStore,
-  PharmacyMapper,
-  PharmacyListSettingsStore,
-} from "../../../modules/pharmacy/composition.ts";
-import {
-  GroceriesStore,
-  GroceriesMapper,
-  GroceriesListSettingsStore,
-} from "../../../modules/groceries/composition.ts";
 import { type AuthApi, AuthMapper, AuthStore } from "../../../modules/auth/composition.ts";
 import {
   BelongingMapper,
@@ -15,10 +5,10 @@ import {
   BelongingsStore,
 } from "../../../modules/belongings/composition.ts";
 import {
-  ChemicalMapper,
-  ChemicalsStore,
-  ListSettingsStore,
-} from "../../../modules/chemicals/composition.ts";
+  type CatalogApi,
+  CatalogMapper,
+  CatalogStore,
+} from "../../../modules/catalog/composition.ts";
 import {
   HouseholdCreationService,
   HouseholdJoiningService,
@@ -33,13 +23,18 @@ import {
   ShoppingStore,
 } from "../../../modules/shopping/composition.ts";
 import {
+  StockMapper,
+  StocksColumnsStore,
+  StocksListSettingsStore,
+  StocksStore,
+} from "../../../modules/stocks/composition.ts";
+import {
   TripListSettingsStore,
   TripRoadSettingsStore,
   TripMapper,
   TripSelectionStore,
   TripStore,
 } from "../../../modules/trip/composition.ts";
-import { InventoryColumnsStore } from "../../../shared/inventory/index.ts";
 import type { Public } from "../../../shared/types/public.ts";
 import { ConnectivityStore } from "../../connectivity/composition.ts";
 import { type ServiceWorkerControl, UpdateStore } from "../../pwa/composition.ts";
@@ -64,6 +59,8 @@ export interface FakeAppStores {
   notifyProfile: (raw: unknown, metadata?: SnapshotMetadata) => void;
   /** Знімок `households/h1` (`null` — документа немає). */
   notifyHousehold: (raw: unknown, metadata?: SnapshotMetadata) => void;
+  /** Знімки каталогу: сирі документи `sections` і `categories` за id; завершують завантаження. */
+  notifyCatalog: (sections: Record<string, unknown>, categories?: Record<string, unknown>) => void;
   /** Помилка підписки на профіль, як від Firestore. */
   failProfile: (error: unknown) => void;
   /** Подія мережі браузера `online`/`offline`. */
@@ -72,6 +69,15 @@ export interface FakeAppStores {
 
 function snapshot(raw: unknown, metadata: SnapshotMetadata = {}): Parameters<SnapshotListener>[0] {
   return { raw, fromCache: false, hasPendingWrites: false, ...metadata };
+}
+
+type CatalogListener = Parameters<CatalogApi["subscribeSections"]>[1];
+
+function documents(byId: Record<string, unknown>): Parameters<CatalogListener>[0] {
+  return {
+    documents: Object.entries(byId).map(([id, raw]): { id: string; raw: unknown } => ({ id, raw })),
+    fromCache: false,
+  };
 }
 
 const householdId = "h1";
@@ -106,6 +112,8 @@ export function createFakeAppStores(
   let onProfileChange: SnapshotListener | undefined;
   let onProfileError: ErrorListener | undefined;
   let onHouseholdChange: SnapshotListener | undefined;
+  let onSectionsChange: CatalogListener | undefined;
+  let onCategoriesChange: CatalogListener | undefined;
   const householdApi: Public<HouseholdApi> = {
     subscribeProfile: (_uid, onChange, onError): (() => void) => {
       onProfileChange = onChange;
@@ -134,15 +142,6 @@ export function createFakeAppStores(
       stores.household.reset();
     }
   };
-  const emptyInventoryApi = {
-    updateItem: async (): Promise<void> => {},
-    deleteItem: async (): Promise<void> => {},
-    subscribe: (): (() => void) => (): void => {},
-    add: async (): Promise<void> => {},
-    setStatus: async (): Promise<void> => {},
-    waitForPendingWrites: async (): Promise<void> => {},
-  };
-  const inventoryColumns = new InventoryColumnsStore();
   const stores: AppStores = {
     auth: new AuthStore(
       {
@@ -172,22 +171,47 @@ export function createFakeAppStores(
       share: async (): Promise<void> => {},
       copyText: async (): Promise<void> => {},
     }),
-    chemicals: new ChemicalsStore(
+    catalog: new CatalogStore(
       {
-        ...emptyInventoryApi,
+        subscribeSections: (_householdId, onChange): (() => void) => {
+          onSectionsChange = onChange;
+          return (): void => {};
+        },
+        subscribeCategories: (_householdId, onChange): (() => void) => {
+          onCategoriesChange = onChange;
+          return (): void => {};
+        },
+        subscribeItems: (): (() => void) => (): void => {},
+        waitForPendingWrites: async (): Promise<void> => {},
+        createSection: async (): Promise<void> => {},
+        mergeSection: async (): Promise<void> => {},
+        updateSection: async (): Promise<void> => {},
+        createCategory: async (): Promise<void> => {},
+        mergeCategory: async (): Promise<void> => {},
+        updateCategory: async (): Promise<void> => {},
+        setSectionOrders: async (): Promise<void> => {},
+        setCategoryOrders: async (): Promise<void> => {},
+        deleteItem: async (): Promise<void> => {},
+      },
+      new CatalogMapper(),
+      {
+        removeCategory: async (): Promise<void> => {},
+        removeSection: async (): Promise<void> => {},
+      },
+    ),
+    stocks: new StocksStore(
+      {
         subscribe: (): (() => void) => (): void => {},
+        waitForPendingWrites: async (): Promise<void> => {},
         add: async (): Promise<void> => {},
         setStatus: async (): Promise<void> => {},
-        waitForPendingWrites: async (): Promise<void> => {},
+        updateItem: async (): Promise<void> => {},
+        deleteItem: async (): Promise<void> => {},
       },
-      new ChemicalMapper(),
+      new StockMapper(),
     ),
-    chemicalsListSettings: new ListSettingsStore(),
-    pharmacy: new PharmacyStore(emptyInventoryApi, new PharmacyMapper()),
-    pharmacyListSettings: new PharmacyListSettingsStore(),
-    groceries: new GroceriesStore(emptyInventoryApi, new GroceriesMapper()),
-    groceriesListSettings: new GroceriesListSettingsStore(),
-    inventoryColumns,
+    stocksListSettings: new StocksListSettingsStore(),
+    stocksColumns: new StocksColumnsStore(),
     shopping: new ShoppingStore(
       {
         subscribe: (): (() => void) => (): void => {},
@@ -249,6 +273,7 @@ export function createFakeAppStores(
     }),
   };
   stores.auth.start();
+  stores.catalog.start({ householdId, uid: "u1" });
   stores.connectivity.start();
   stores.update.register();
   return {
@@ -257,6 +282,10 @@ export function createFakeAppStores(
     announceUpdate: (): void => onNeedRefresh?.(),
     notifyProfile: (raw, metadata): void => onProfileChange?.(snapshot(raw, metadata)),
     notifyHousehold: (raw, metadata): void => onHouseholdChange?.(snapshot(raw, metadata)),
+    notifyCatalog: (sections, categories = {}): void => {
+      onSectionsChange?.(documents(sections));
+      onCategoriesChange?.(documents(categories));
+    },
     failProfile: (error): void => onProfileError?.(error),
     setOnline: (online): void => onOnlineChange?.(online),
   };

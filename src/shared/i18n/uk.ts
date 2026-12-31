@@ -143,9 +143,28 @@ export const uk = {
     noMatches: "Нічого не знайдено",
     counter: (current: number, total: number): string => `${current} з ${total}`,
   },
-  chemicals: {
-    title: "Побутова хімія",
-    documentTitle: "Побутова хімія · Домашні запаси",
+  /** Сторінка «Запаси»: тексти, спільні для розділів, і свої тексти вбудованих розділів. */
+  stocks: {
+    /** Лише поки розділ має типову назву; власному й перейменованому — назва з каталогу й `emptyMessage`. */
+    sections: {
+      chemicals: {
+        title: "Побутова хімія",
+        emptyMessage: "Тут ще немає позицій. Додайте те, що тримаєте вдома: порошок, мило, губки.",
+      },
+      pharmacy: {
+        title: "Аптечка",
+        emptyMessage: "В аптечці ще немає позицій. Додайте першу.",
+      },
+      groceries: {
+        title: "Продукти",
+        emptyMessage: "Продуктів ще немає. Додайте першу позицію.",
+      },
+    },
+    emptyMessage: (section: string): string =>
+      `У розділі «${section}» ще немає позицій. Додайте першу.`,
+    documentTitle: (section: string): string => `${section} · Домашні запаси`,
+    /** Усі розділи запасів приховано: лише коли двоє сховали останні одночасно. */
+    noSections: "Усі розділи цієї сторінки приховано.",
     namePlaceholder: "Нова позиція",
     add: "Додати",
     addOpen: "Додати позицію",
@@ -165,21 +184,10 @@ export const uk = {
     offlineMessage:
       "Немає мережі. Збережені позиції з'являться, коли вона повернеться. Нові можна додавати вже зараз.",
     retry: "Спробувати ще",
-    emptyMessage: "Тут ще немає позицій. Додайте те, що тримаєте вдома: порошок, мило, губки.",
     addFirst: "Додати першу позицію",
     sort: "Сортувати",
   },
-  pharmacy: {
-    title: "Аптечка",
-    documentTitle: "Аптечка · Домашні запаси",
-    emptyMessage: "В аптечці ще немає позицій. Додайте першу.",
-  },
-  groceries: {
-    title: "Продукти",
-    documentTitle: "Продукти · Домашні запаси",
-    emptyMessage: "Продуктів ще немає. Додайте першу позицію.",
-  },
-  /** Підписи категорій за модулем і id категорії: їх показують і модуль, і список покупок. */
+  /** Типові назви вбудованих категорій для каталогу (modules/catalog); екрани беруть їх з нього. */
   categories: {
     pharmacy: {
       pain: "Знеболювальні",
@@ -208,7 +216,7 @@ export const uk = {
       babyDrinks: "Дитячі напої",
       other: "Інше",
     },
-    /** Id з `BELONGING_CATEGORIES` усіх розділів (modules/belongings/consts/categories.ts). */
+    /** Id усіх розділів «Речей» з `DEFAULT_CATEGORY_IDS` (modules/catalog). */
     belongings: {
       outerwear: "Верхній одяг",
       everyday: "Повсякденний",
@@ -233,7 +241,7 @@ export const uk = {
       leisure: "Для відпочинку",
       other: "Інше",
     },
-    /** Id з `CHEMICAL_CATEGORIES` (modules/chemicals/consts/categories.ts). */
+    /** Id з `DEFAULT_CATEGORY_IDS.chemicals` (modules/catalog). */
     chemicals: {
       laundry: "Пральня",
       kitchen: "Кухня",
@@ -242,6 +250,132 @@ export const uk = {
       childCare: "Дитяча гігієна",
       babyLaundry: "Дитяче прання",
       other: "Інше",
+    },
+  },
+  /** Розділи й категорії (CAT-02). */
+  catalog: {
+    /** «Інше» власного розділу; у вбудованих — підписи з `categories`. */
+    otherCategory: "Інше",
+    /** Розділ позиції, якого немає в каталозі: видалений або ще не завантажений. */
+    unknownSection: "Інше",
+    /** Розділ «Розділи» сторінки «Налаштування» (CAT-07). */
+    navLabel: "Розділи",
+    title: "Розділи й категорії",
+    documentTitle: "Розділи й категорії · Домашні запаси",
+    pagesLabel: "Чиї розділи показано",
+    categoryCount: (count: number): string => `Категорій: ${count}`,
+    itemCount: (count: number): string => `Позицій: ${count}`,
+    newSection: "Новий розділ",
+    sectionActions: (name: string): string => `Дії з розділом «${name}»`,
+    edit: "Редагувати",
+    editTitle: "Редагувати розділ",
+    nameLabel: "Назва",
+    nameRequired: "Введіть назву розділу.",
+    nameTooLong: "Назва має містити не більше 24 символів.",
+    iconLabel: "Іконка",
+    previewLabel: "На нижній панелі",
+    create: "Створити",
+    save: "Зберегти",
+    refused: "Зараз не можна змінити. Спробуйте ще раз.",
+    loading: "Завантажуємо розділи…",
+    loadFailed: "Не вдалося завантажити розділи. Поки що їх не можна змінювати.",
+    retry: "Спробувати ще",
+    writeFailed: "Не вдалося зберегти зміни. Спробуйте ще раз.",
+    delete: "Видалити",
+    cancel: "Скасувати",
+    /** Порядок, приховування й видалення (CAT-09). */
+    moveUp: "Вище",
+    moveDown: "Нижче",
+    hide: "Сховати",
+    lastVisible: "Це останній видимий розділ сторінки, тож сховати його не можна.",
+    lastVisibleRemoval: "Це останній видимий розділ сторінки, тож видалити його не можна.",
+    itemsUnconfirmed:
+      "Видалити можна, коли сервер підтвердить, що розділ порожній. Для цього потрібен інтернет.",
+    hiddenSections: (count: number): string => `Приховані (${count})`,
+    restore: "Повернути",
+    restoreSection: (name: string): string => `Повернути розділ «${name}»`,
+    deleteSectionTitle: "Видалити розділ?",
+    deleteSectionQuestion: (name: string): string =>
+      `Розділ «${name}» порожній. Його буде видалено назавжди разом із категоріями.`,
+    sectionNotEmpty: "У розділі з'явилися позиції, тож видалити його вже не можна.",
+    itemsWithoutSection: (count: number): string => `Без розділу (${count})`,
+    itemsWithoutSectionHint: "Розділ цих позицій видалено. Тут їх можна лише видалити.",
+    unnamedItem: "Без назви",
+    deleteItem: (name: string): string => `Видалити «${name}»`,
+    deleteItemTitle: "Видалити позицію?",
+    deleteItemQuestion: (name: string): string => `Позицію «${name}» буде видалено назавжди.`,
+    /** Категорії розділу (CAT-08). */
+    addCategory: "Додати категорію",
+    addCategoryTo: (section: string): string => `Додати категорію в розділ «${section}»`,
+    newCategoryTitle: "Нова категорія",
+    categoryActions: (name: string): string => `Дії з категорією «${name}»`,
+    rename: "Перейменувати",
+    renameCategoryTitle: "Перейменувати категорію",
+    categoryNameRequired: "Введіть назву категорії.",
+    categoryNameTooLong: "Назва має містити не більше 30 символів.",
+    add: "Додати",
+    deleteCategoryTitle: "Видалити категорію?",
+    /** `other` — назва «Інше» в цьому розділі: її можна змінити. */
+    deleteCategoryQuestion: (name: string, count: number, other: string): string =>
+      count === 0
+        ? `У категорії «${name}» немає позицій.`
+        : `Позицій у категорії «${name}»: ${count}. Усі вони перейдуть у «${other}».`,
+    itemsUnknown: "Видалити можна, коли завантажаться позиції.",
+    tooManyItems: (max: number): string =>
+      `У категорії більше ${max} позицій: за один раз стільки не перенести. Спершу змініть категорію частини з них.`,
+    /**
+     * Назви іконок розділів для читача екрана; ключі — `SECTION_ICONS` (modules/catalog). Порядок
+     * ключів — порядок показу в сітці.
+     */
+    icons: {
+      apple: "Яблуко",
+      milk: "Молоко",
+      carrot: "Морква",
+      cookie: "Печиво",
+      utensils: "Виделка й ніж",
+      coffee: "Чашка",
+      wine: "Келих",
+      "spray-can": "Балончик",
+      "washing-machine": "Пральна машина",
+      bath: "Ванна",
+      scissors: "Ножиці",
+      "heart-pulse": "Серце з пульсом",
+      pill: "Пігулка",
+      baby: "Немовля",
+      shirt: "Футболка",
+      footprints: "Сліди",
+      umbrella: "Парасоля",
+      gem: "Коштовність",
+      backpack: "Рюкзак",
+      wallet: "Гаманець",
+      "key-round": "Ключ",
+      gift: "Подарунок",
+      package: "Коробка",
+      smartphone: "Смартфон",
+      laptop: "Ноутбук",
+      tv: "Телевізор",
+      camera: "Фотоапарат",
+      plug: "Штекер",
+      lightbulb: "Лампочка",
+      "file-text": "Документ",
+      "book-open": "Книга",
+      pencil: "Олівець",
+      "toy-brick": "Кубик конструктора",
+      "gamepad-2": "Геймпад",
+      music: "Нота",
+      dumbbell: "Гантель",
+      bike: "Велосипед",
+      car: "Автомобіль",
+      tent: "Намет",
+      wrench: "Гайковий ключ",
+      hammer: "Молоток",
+      "paint-roller": "Малярний валик",
+      sprout: "Паросток",
+      "tree-pine": "Ялинка",
+      "paw-print": "Лапка",
+      snowflake: "Сніжинка",
+      sofa: "Диван",
+      bed: "Ліжко",
     },
   },
   shopping: {
@@ -256,14 +390,14 @@ export const uk = {
     finishFailed: "Не вдалося завершити покупки. Спробуйте ще раз.",
     title: "Список покупок",
     documentTitle: "Список покупок · Домашні запаси",
-    /** Категорія, якої не знає ця версія застосунку. */
-    unknownCategory: "Інше",
     loading: "Завантажуємо список…",
     loadFailed: "Не вдалося завантажити список покупок.",
     offlineMessage: "Немає мережі. Список з'явиться, коли вона повернеться.",
     retry: "Спробувати ще",
     emptyMessage: "Усе є — купувати нічого",
     openChemicals: "Перейти до хімії",
+    /** Коли хімію перейменовано чи сховано. */
+    openSection: (section: string): string => `Перейти до «${section}»`,
   },
   /** Сторінка «Речі» (BEL-02): розділи — пункти її нижньої панелі й заголовки екранів. */
   belongings: {
@@ -273,7 +407,7 @@ export const uk = {
       electronics: "Техніка",
       documents: "Документи",
       toys: "Іграшки",
-      otherBelongings: "Інше",
+      otherBelongings: "Інші речі",
     },
     documentTitle: (section: string): string => `${section} · Речі · Домашні запаси`,
     loading: "Завантажуємо речі…",
@@ -282,6 +416,8 @@ export const uk = {
       "Немає мережі. Збережені речі з'являться, коли вона повернеться. Нові можна додавати вже зараз.",
     retry: "Спробувати ще",
     emptyMessage: (section: string): string => `У розділі «${section}» ще немає речей.`,
+    /** Усі розділи «Речей» приховано: лише коли двоє сховали останні одночасно. */
+    noSections: "Усі розділи цієї сторінки приховано.",
     /** Додавання, картка й видалення речі (BEL-03). */
     namePlaceholder: "Нова річ",
     add: "Додати",
@@ -301,7 +437,7 @@ export const uk = {
   trip: {
     title: "Валіза",
     documentTitle: (section: string): string => `${section} · Валіза · Домашні запаси`,
-    /** Закріплений розділ «Валізи»; решта підписів — з «Запасів» і «Речей» (TRIP-03). */
+    /** Закріплений розділ «Валізи»; решта підписів — з каталогу. */
     sections: {
       road: "В дорогу",
     },
@@ -353,7 +489,6 @@ export const uk = {
     outOfStock: "Немає вдома",
     sectionEmpty: (section: string): string => `У розділі «${section}» ще немає позицій.`,
     openSource: (section: string): string => `Додати в «${section}»`,
-    unknownCategory: "Інше",
     addToLists: "Додати в списки",
     addToListsOf: (name: string): string => `Додати «${name}» у списки`,
     listsLabel: "Списки",

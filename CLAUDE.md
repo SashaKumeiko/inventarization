@@ -50,10 +50,10 @@
 ```
 src/
   app/              # маршрути, навігація, реєстрація модулів, захист маршрутів (вхід)
-    registry/       # типи реєстру модулів (маршрути з рівнем доступу й сторінкою меню, розділи нижньої панелі), сторінки меню, start/reset і зв'язка auth → household → модулі (ADR-018, ADR-030, ADR-035)
+    registry/       # типи реєстру модулів (маршрути з рівнем доступу й сторінкою меню, розділи нижньої панелі — сталі або з каталогу, ADR-039), сторінки меню, start/reset і зв'язка auth → household → модулі (ADR-018, ADR-030, ADR-035)
     layout/         # кореневий макет (підказка оновлення) і макет учасника: шапка з бургером, меню сторінок, нижня панель сторінки з розділами (шари viewmodels/components; ADR-033)
     access/         # захист маршрутів за рівнем доступу (шари viewmodels/components)
-    settings/       # розділ «Акаунт» сторінки «Налаштування»: хто увійшов і вихід (шари viewmodels/components; ADR-035)
+    settings/       # розділ «Акаунт» сторінки «Налаштування»: хто увійшов і вихід (шари viewmodels/components; ADR-035); решта її розділів — модулів `catalog` і `household`
     error/          # екран помилки рендеру на кореневому маршруті (шари viewmodels/components)
     pwa/            # service worker і підказка оновлення (шари api/stores/viewmodels/components)
     connectivity/   # стан мережі (navigator.onLine і події) для захисту маршрутів та індикатора офлайну (шари api/stores)
@@ -61,29 +61,29 @@ src/
   modules/
     auth/           # вхід, вихід, профіль
     household/      # домогосподарство, запрошення, учасники (та сама структура; services/ — batch створення й приєднання, utils/ — код запрошення й перевірка імен)
-    chemicals/      # побутова хімія
+    stocks/         # «Запаси»: продукти, хімія, аптечка (ADR-040); один store і екран на всі розділи, розділ — з адреси (`/stocks/:section?`), розділи й категорії — з каталогу
       api/          # доступ до даних: лише Firebase SDK і DTO
-      mappers/      # класи складного мапінгу DTO ↔ сутність (ChemicalMapper)
+      mappers/      # класи складного мапінгу DTO ↔ сутність (StockMapper)
       stores/       # стан модуля: клас XxxStore з readonly state (Zustand)
       viewmodels/   # логіка екранів: класи XxxViewModel
       components/   # відображення
       index.ts      # публічний інтерфейс для інших модулів і app/: екрани й типи
       composition.ts # класи api, маппера, store й viewmodels — лише для кореня композиції (ADR-028)
-      entities/     # сутності модуля, лише типи (ChemicalItem)
-      types/        # типи запитів і допоміжні, лише типи (NewChemicalItem, ChemicalCategory)
-      consts/       # константи модуля, без типів (CHEMICAL_CATEGORIES)
+      entities/     # сутності модуля, лише типи (Belonging у belongings)
+      types/        # типи запитів і допоміжні, лише типи (NewStockItem, StocksState)
+      consts/       # константи модуля, без типів (STOCKS_PATH)
       dto/ schemas/ # як у shared/, якщо модулю потрібні свої (auth/dto: AuthUserDto)
-    pharmacy/       # аптечка (та сама структура)
     maintenance/    # регулярне обслуговування (та сама структура)
     shopping/       # список покупок (та сама структура)
-    belongings/     # сторінка «Речі»: позиції items з розділами BELONGING_SECTIONS у module, без статусів і покупок (ADR-032); один екран на всі розділи, розділ — з адреси
-    trip/           # «Валіза»: списки tripLists і записи tripEntries/{listId}_{itemId}, позиції items читає сама (ADR-034); сторінка — шапка з вибором і керуванням списками над розділом з адреси (`/trip/:section?`, ADR-036): «В дорогу» закріплений, решта — розділи запасів і речей
+    belongings/     # сторінка «Речі»: позиції items без статусів і покупок (ADR-032); розділи й категорії — з каталогу (ADR-039); один екран на всі розділи, розділ — з адреси
+    trip/           # «Валіза»: списки tripLists і записи tripEntries/{listId}_{itemId}, позиції items читає сама (ADR-034); сторінка — шапка з вибором і керуванням списками над розділом з адреси (`/trip/:section?`, ADR-036): «В дорогу» закріплений, решта — видимі розділи каталогу: спершу речі, потім запаси (ADR-041)
+    catalog/        # розділи «Запасів» і «Речей» та їх категорії: типові — у коді, у Firestore — лише зміни користувача (ADR-038), їх накладає `CatalogStore`; `services/` — видалення категорії й розділу одним batch; екран «Розділи й категорії» — перший розділ «Налаштувань» (`/settings/sections/:page?`); типові переліки інші модулі беруть з його `index.ts`, сам він інших модулів не імпортує
   shared/
     firebase/       # лише ініціалізація Firebase (getFirebase() → db, auth) і snapshotOptions
     api/            # базові класи api, спільні для модулів (ItemsApi — позиції в households/{id}/items, ADR-028)
     entities/       # сутності застосунку, лише типи (Item, Household, UserProfile, AuthUser)
-    types/          # типи запитів і допоміжні, лише типи (Status, ModuleId, Public)
-    consts/         # константи, без типів (STATUSES, MODULE_IDS)
+    types/          # типи запитів і допоміжні, лише типи (Status, ItemModuleView, Public)
+    consts/         # константи, без типів (STATUSES, ITEM_NAME_MAX_LENGTH)
     schemas/        # Effect Schema документів Firestore з простими перетвореннями (ItemSchema, TimestampToDate)
     dto/            # типи DTO, похідні від схем, без значень (ItemDto = ItemSchema["Encoded"])
     ui/             # спільні компоненти (Button, Spinner, Badge, ItemTable)
@@ -121,7 +121,7 @@ Api, mappers, services, stores і viewmodels — класи; залежност�
 
 **api/** — доступ до даних.
 
-- Клас `new ChemicalsApi(db)`, `new AuthApi(auth)` (ADR-021, ADR-028) з методами читання/запису і підписки (`subscribe(householdId, onChange)`, `setStatus(id, status)`).
+- Клас `new StocksApi(db)`, `new AuthApi(auth)` (ADR-021, ADR-028) з методами читання/запису і підписки (`subscribe(householdId, onChange)`, `setStatus(id, status)`).
 - Лише Firebase SDK: єдиний шар, де імпортується SDK (крім `shared/api/`, `shared/firebase/` і `Timestamp` у `schemas/`). Читає й пише DTO (типи з `dto/`), підписка віддає сирі дані (`snapshot.data(snapshotOptions)`, Firebase `User`); під час запису сам ставить `serverTimestamp()`.
 - Api над позиціями (`items`) наслідує `ItemsApi` із `shared/api/`: у базовому класі — шлях до колекції, `add`, підписка на переданий запит і `waitForPendingWrites`; у класі модуля — лише його запит. `shared/api/` імпортують лише `api/` модулів (ADR-028).
 - Не знає сутностей, схем, мапперів і `effect`. Ніякої логіки інтерфейсу і стану.
@@ -133,7 +133,7 @@ Api, mappers, services, stores і viewmodels — класи; залежност�
 
 **mappers/** — перетворення DTO ↔ сутність.
 
-- Класи без стану в модулі, якому належить сутність: `ChemicalMapper { toEntity(id, raw: unknown): ChemicalItem | null; toDto(item: NewChemicalItem): NewItemDto }`, `AuthMapper`.
+- Класи без стану в модулі, якому належить сутність: `StockMapper { toEntity(id, raw: unknown): Item | null; toDto(item: NewStockItem): NewItemDto }`, `AuthMapper`.
 - Декодують через схеми з `schemas/` і роблять те, що незручно в схемі: кілька джерел, значення за замовчуванням, умови, відкидання пошкоджених документів (ADR-025), звуження категорії.
 - Правило: просте перетворення одного поля в одне (`Timestamp` → `Date`, перелік) — у схемі; складне — у класі маппера. Без Firebase SDK.
 
@@ -148,7 +148,7 @@ Api, mappers, services, stores і viewmodels — класи; залежност�
 
 **viewmodels/** — уся логіка екранів.
 
-- Клас на кожен екран, що наслідує `ViewModel<View, Params>` з `shared/viewmodel/`: `new ChemicalsListViewModel(store, router)`. Store — лише як тип; навігація — `router.navigate()` з конструктора, без `useNavigate`.
+- Клас на кожен екран, що наслідує `ViewModel<View, Params>` з `shared/viewmodel/`: `new JoinViewModel(store, router)`. Store — лише як тип; навігація — `router.navigate()` з конструктора, без `useNavigate`.
 - `createView()` — готовий знімок `view`: дані для відображення, вже відфільтровані, відсортовані, пораховані й відформатовані. Обчислення — методи класу, а не окремі `*Logic.ts`. Обробники — методи-стрілки (`toggleStatus`, `markBought`).
 - Новий клас — рядок `provide(XxxViewModel, (…params) => new XxxViewModel(…, …params))` у `app/composition/appContainer.ts`.
 
@@ -163,6 +163,7 @@ Api, mappers, services, stores і viewmodels — класи; залежност�
 - Структура:
   - `households/{householdId}` — `name`, `ownerId`, `memberIds: string[]`, `inviteCode` (8 символів без 0/O, 1/I; незмінний), `createdAt`
   - `households/{householdId}/items/{itemId}` — позиції всіх модулів (поле `module`); `inCart: boolean` — спільна відмітка «у кошику», у старих документах поля може не бути (= `false`)
+  - `households/{householdId}/sections/{sectionId}` і `households/{householdId}/categories/{sectionId}_{categoryId}` — власні розділи й категорії та зміни вбудованих; id — значення `module` і `category` позицій, немає документа — діє типове значення (ADR-038)
   - `households/{householdId}/maintenanceTasks/{taskId}`
   - `users/{uid}` — `displayName`, `householdId` (незмінний: профіль створюється лише разом із членством, OUT-02)
   - `invites/{code}` — `householdId`, `updatedAt`, `updatedBy`; id документа — код запрошення (ADR-029)
@@ -246,7 +247,7 @@ Api, mappers, services, stores і viewmodels — класи; залежност�
 - `DECISIONS.md` — архітектурні рішення (ADR); на початку — зміст: номер, назва і статус кожного ADR.
 - `TICKETS.md` — відкриті тікети (⬜, 🔄, ⏸) і таблиця епіків.
 - `TICKETS-DONE.md` — архів виконаних тікетів (✅).
-- `modules/<модуль>.md` — документація модуля (шаблон — `modules/chemicals.md`).
+- `modules/<модуль>.md` — документація модуля (шаблон — `modules/stocks.md`).
 - `GUIDE.md` — інструкція: Firebase, локальний запуск, деплой, встановлення (з'являється в SETUP-05).
 
 Правила:
@@ -262,7 +263,7 @@ Api, mappers, services, stores і viewmodels — класи; залежност�
 - `docs/REQUIREMENTS.md` не змінюй без мого підтвердження.
 - Якщо тікет посилається на відкрите питання `Q-…` без відповіді — спитай перед початком, не приймай пропозицію за замовчуванням мовчки.
 - Один тікет — один коміт (або кілька, але з ID тікета в повідомленні: «CHEM-03: ...»).
-- Після кожного тікета — два рев'ю окремими агентами з чистим контекстом: перше — оптимальна архітектура (шари, межі модулів, залежності, відповідність ADR), друге — зайвий код і чистота коду (дублювання, мертвий код, надмірні абстракції й залежності, читабельність). Рев'юери нічого не змінюють, лише звітують. Виправлення робить окремий агент, після чого перевірки запускаються знову.
+- Після кожного тікета — два рев'ю окремими агентами з чистим контекстом: перше — оптимальна архітектура (шари, межі модулів, залежності, відповідність ADR), друге — зайвий код і чистота коду (дублювання, мертвий код, надмірні абстракції й залежності, читабельність). Рев'юери нічого не змінюють, лише звітують. Виправлення робить окремий агент, після чого перевірки запускаються знову. Малі тікети об'єднуються парами: один агент реалізації й один раунд двох рев'ю на пару (рішення власника).
 - Не комітити без рев'ю власника. Агент тікета лише залишає зміни в робочій копії. Основна сесія показує їх власнику разом з підсумком обох рев'ю і комітить тільки після його згоди.
 
 ## Не робити зараз

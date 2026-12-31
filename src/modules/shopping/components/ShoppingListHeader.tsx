@@ -5,7 +5,6 @@ import type { ListSearchActions, ListSearchView } from "../../../shared/types/li
 import { Button } from "../../../shared/ui/Button.tsx";
 import { HeaderSearch } from "../../../shared/ui/HeaderSearch.tsx";
 import { SettingsOption } from "../../../shared/ui/SettingsOption.tsx";
-import screen from "../../../shared/ui/standaloneScreen.module.css";
 import { TableSettings } from "../../../shared/ui/TableSettings.tsx";
 import type { ShoppingListView } from "../viewmodels/ShoppingListViewModel.ts";
 import styles from "./ShoppingListHeader.module.css";
@@ -50,7 +49,7 @@ export function ShoppingListHeader({
   return (
     <header className={styles.header} data-searching={search?.expanded === true}>
       <HeaderSearch view={search} actions={searchActions}>
-        <h1 className={`${screen.title} ${styles.title}`}>{texts.title}</h1>
+        <h1 className={styles.title}>{texts.title}</h1>
         {showMarkAll && (
           <span className={styles.markAllWrapper}>
             <Button

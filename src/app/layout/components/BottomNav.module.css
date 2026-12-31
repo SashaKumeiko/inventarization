@@ -1,9 +1,6 @@
 /* Панель доходить до краю екрана, а пункти стоять над домашнім індикатором (REQ-IOS-01).
    Горизонтальний жест панель обробляє сама (свайп груп), вертикальний лишається браузеру. */
 .nav {
-  /* Ширина поля під стрілку: вужча за мінімум зони дотику — погоджений виняток (ADR-031). */
-  --nav-arrow-width: 28px;
-
   display: flex;
   position: fixed;
   right: 0;
@@ -75,76 +72,12 @@
   min-width: 0;
 }
 
-/* Уся висота панелі — зона дотику, не менша за 44×44 px. */
+/* Вигляд пункту — спільний з прев'ю розділу у формі розділу. */
 .link {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: var(--touch-target-min);
-  min-height: var(--nav-height);
-  padding: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
+  composes: item from "../../../shared/ui/NavItemContent.module.css";
   text-decoration: none;
 }
 
 .link:focus-visible {
   outline-offset: -2px;
-}
-
-.iconWrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 28px;
-  border-radius: var(--radius-pill);
-}
-
-.count {
-  position: absolute;
-  top: -4px;
-  left: calc(50% + 8px);
-  min-width: 18px;
-  padding: 1px 4px;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
-}
-
-.icon {
-  width: 24px;
-  height: 24px;
-}
-
-.label {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.link:active .iconWrap {
-  background: var(--color-pressed);
-}
-
-/* Активний пункт: заливка-«пігулка» під іконкою, товща іконка і жирний підпис, не лише колір. */
-.link[aria-current="page"] {
-  color: var(--color-accent);
-  font-weight: 700;
-}
-
-.link[aria-current="page"] .iconWrap {
-  background: var(--color-accent-soft);
-}
-
-.link[aria-current="page"] .icon {
-  stroke-width: 2.5;
 }

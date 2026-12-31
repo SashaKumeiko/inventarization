@@ -4,7 +4,7 @@ import type { Status } from "../types/status.ts";
 import { ItemsApi } from "./ItemsApi.ts";
 
 /**
- * Доступ до позицій запасів (хімія, аптечка, продукти, покупки): додає `setStatus`, якого немає в
+ * Доступ до позицій запасів (`StocksApi`, `ShoppingApi`): додає `setStatus`, якого немає в
  * `ItemsApi`, щоб речі (`BelongingsApi`) не успадковували непотрібний їм метод.
  */
 export abstract class StockItemsApi extends ItemsApi {

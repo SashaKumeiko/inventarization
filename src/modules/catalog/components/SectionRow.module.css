@@ -1,0 +1,95 @@
+.section + .section {
+  border-top: 1px solid var(--color-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+}
+
+/* Увесь рядок до [⋯] — зона дотику. */
+.toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 60px;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.toggle:active {
+  background: var(--color-pressed);
+}
+
+.toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+.chevron,
+.icon {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.chevron {
+  width: 20px;
+  height: 20px;
+  transform: rotate(-90deg);
+}
+
+.toggle[aria-expanded="true"] .chevron {
+  transform: none;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.menu {
+  composes: iconButton from "../../../shared/ui/listScreen.module.css";
+}
+
+/* Категорії — під назвою розділу: відступ на стрілку й іконку. */
+.categories {
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-2) calc(20px + 24px + 3 * var(--space-2));
+  list-style: none;
+}
+
+.category {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
+}
+
+.category .count {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.addCategory {
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}

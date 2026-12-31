@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { belongingDocument, createTestBelongingsStore } from "./fakeBelongingsApi.ts";
+import {
+  belongingDocument,
+  createTestBelongingsStore,
+  stockDocument,
+} from "./fakeBelongingsApi.ts";
 
 const member = { householdId: "h1", uid: "u1" };
 const noop = (): void => {};
@@ -31,24 +35,27 @@ describe("BelongingsStore", (): void => {
     vi.restoreAllMocks();
   });
 
-  it("підписується на домогосподарство й показує речі без пошкоджених", (): void => {
+  it("підписується на домогосподарство й показує речі всіх розділів, зокрема невідомих, без запасів і пошкоджених", (): void => {
     expect(test.subscribe.mock.calls[0]?.[0]).toBe("h1");
     expect(test.store.state.getState()).toMatchObject({ items: [], loading: true });
 
     test.notify({
       b1: belongingDocument,
       b2: { ...belongingDocument, module: "toys", category: "plush" },
-      b3: { ...belongingDocument, module: "unknown" },
+      b3: { ...belongingDocument, module: "Books000000000000000", category: "other" },
+      b4: { ...belongingDocument, name: 1 },
+      i1: stockDocument,
     });
 
     expect(test.store.state.getState()).toMatchObject({
       items: [
         { id: "b1", module: "clothes", category: "shoes" },
         { id: "b2", module: "toys", category: "plush" },
+        { id: "b3", module: "Books000000000000000", category: "other" },
       ],
       loading: false,
     });
-    expect(test.store.state.getState().items).toHaveLength(2);
+    expect(test.store.state.getState().items).toHaveLength(3);
   });
 
   it("наступний знімок замінює речі", (): void => {
@@ -63,6 +70,18 @@ describe("BelongingsStore", (): void => {
     expect(test.store.state.getState()).toMatchObject({ loading: true, awaitingServer: true });
 
     test.notify({});
+    expect(test.store.state.getState()).toMatchObject({
+      items: [],
+      loading: false,
+      awaitingServer: false,
+    });
+  });
+
+  it("у кеші лише запаси — чи є речі, знає сервер", (): void => {
+    test.notify({ i1: stockDocument }, true);
+    expect(test.store.state.getState()).toMatchObject({ loading: true, awaitingServer: true });
+
+    test.notify({ i1: stockDocument });
     expect(test.store.state.getState()).toMatchObject({
       items: [],
       loading: false,

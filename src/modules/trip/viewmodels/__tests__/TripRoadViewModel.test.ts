@@ -1,8 +1,9 @@
+import { Car, HeartPulse, Package, Shirt } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { formatQuantity } from "../../../../shared/utils/quantity.ts";
 import { TRIP_ENTRY_QUANTITY_MAX } from "../../consts/limits.ts";
-import { TRIP_SECTION_PATHS } from "../../consts/paths.ts";
+import type { CatalogSection, CatalogSections } from "../../../catalog/index.ts";
 import {
   archivedTripListDocument,
   belongingItemDocument,
@@ -35,6 +36,13 @@ function loadTwoLists(): ReturnType<typeof createTestTrip> {
   return test;
 }
 
+const hide = (section: CatalogSection): CatalogSection => ({ ...section, hidden: true });
+
+/** Id позицій у порядку таблиці. */
+const itemIds = (
+  vm: ReturnType<ReturnType<typeof createTestTrip>["createRoadViewModel"]>,
+): string[] => vm.getSnapshot().rows.map(({ itemId }): string => itemId);
+
 describe("TripRoadViewModel", (): void => {
   afterEach((): void => {
     localStorage.clear();
@@ -53,21 +61,21 @@ describe("TripRoadViewModel", (): void => {
         itemId: "i2",
         name: "Анорак",
         categoryLabel: uk.categories.belongings.outerwear,
-        categoryTone: "neutral",
+        categoryTone: "blue",
         packed: false,
         packedLabel: uk.trip.togglePacked("Анорак"),
         quantity: 1,
         quantityText: "1",
-        section: "clothes",
-        sectionLabel: uk.belongings.sections.clothes,
+        section: { id: "clothes", label: uk.belongings.sections.clothes, icon: Shirt },
         removeLabel: uk.trip.removeFromList("Анорак"),
       },
       expect.objectContaining({
         id: "l1_s1",
         packed: false,
         quantity: 3,
-        section: "pharmacy",
+        section: { id: "pharmacy", label: uk.nav.pharmacy, icon: HeartPulse },
         categoryLabel: uk.categories.pharmacy.dressings,
+        categoryTone: "violet",
       }),
       expect.objectContaining({ id: "l1_i1", packed: true, quantity: 2 }),
     ]);
@@ -270,8 +278,24 @@ describe("TripRoadViewModel", (): void => {
 
     expect(vm.getSnapshot()).toMatchObject({ content: "empty", search: null, rows: [] });
     vm.addItems();
-    expect(test.navigate).toHaveBeenCalledWith(TRIP_SECTION_PATHS.clothes);
+    expect(test.navigate).toHaveBeenCalledWith("/trip/clothes");
     expect(vm.getSnapshot().texts.empty).toBe(uk.trip.roadEmpty);
+  });
+
+  it("видимих розділів немає: порожній список лише пояснює, без «Додати речі»", (): void => {
+    const test = createTestTrip();
+    test.load({ l1: tripListDocument });
+    const vm = test.createRoadViewModel();
+    expect(vm.getSnapshot().addItems).toBe(uk.trip.addItems);
+
+    test.setSections(({ belongings, stocks }): CatalogSections => ({
+      belongings: belongings.map(hide),
+      stocks: stocks.map(hide),
+    }));
+
+    expect(vm.getSnapshot()).toMatchObject({ content: "empty", readOnly: false, addItems: null });
+    vm.addItems();
+    expect(test.navigate).not.toHaveBeenCalled();
   });
 
   it("порожній архівний список — лише пояснення, без пропозиції йти до розділів", (): void => {
@@ -282,6 +306,7 @@ describe("TripRoadViewModel", (): void => {
     expect(test.createRoadViewModel().getSnapshot()).toMatchObject({
       content: "empty",
       readOnly: true,
+      addItems: null,
       texts: { empty: uk.trip.roadEmptyArchived },
     });
   });
@@ -317,6 +342,118 @@ describe("TripRoadViewModel", (): void => {
 
     expect(test.createRoadViewModel().getSnapshot().sortBy).toBe("module");
     expect(test.settings.state.getState().sortBy).toBe("name");
+  });
+
+  describe("розділ позиції з каталогу", (): void => {
+    const own: CatalogSection = {
+      id: "Garage00000000000000",
+      page: "stocks",
+      name: "Гараж",
+      icon: "car",
+      order: 9,
+      hidden: false,
+      categories: [
+        {
+          id: "Tools000000000000000",
+          sectionId: "Garage00000000000000",
+          name: "Інструменти",
+          tone: "brown",
+          order: 0,
+          hidden: false,
+        },
+      ],
+    };
+
+    /** Речі, аптечка й позиція власного розділу запасів, якого каталог ще не знає. */
+    function loadOwn(): ReturnType<typeof createTestTrip> {
+      const test = createTestTrip();
+      test.load(
+        { l1: tripListDocument },
+        {
+          l1_g1: tripEntryDocument("l1", "g1"),
+          l1_i1: tripEntryDocument("l1", "i1"),
+          l1_s1: tripEntryDocument("l1", "s1"),
+        },
+        {
+          ...ITEMS,
+          g1: {
+            ...stockItemDocument,
+            name: "Аптечка в авто",
+            module: own.id,
+            category: "Tools000000000000000",
+          },
+        },
+      );
+      return test;
+    }
+
+    it("невідомий — «Інше» з коробкою, у кінці; коли каталог його дізнався — назва, іконка й місце", (): void => {
+      const test = loadOwn();
+      const vm = test.createRoadViewModel();
+      vm.sortBy("module");
+
+      expect(itemIds(vm)).toEqual(["i1", "s1", "g1"]);
+      expect(vm.getSnapshot().rows[2]).toMatchObject({
+        section: { id: own.id, label: "Інше", icon: Package },
+        categoryLabel: "Інше",
+        categoryTone: "neutral",
+      });
+
+      test.setSections(({ stocks }): Partial<CatalogSections> => ({ stocks: [own, ...stocks] }));
+
+      expect(itemIds(vm)).toEqual(["i1", "g1", "s1"]);
+      expect(vm.getSnapshot().rows[1]).toMatchObject({
+        section: { label: "Гараж", icon: Car },
+        categoryLabel: "Інструменти",
+        categoryTone: "brown",
+      });
+    });
+
+    it("за категорією — розділ за розділом у порядку каталогу, невідомий розділ — у кінці", (): void => {
+      const test = createTestTrip();
+      const items = {
+        g1: { ...stockItemDocument, name: "Автоаптечка", module: own.id },
+        s1: { ...stockItemDocument, name: "Вітамін C", category: "vitamins" },
+        s2: { ...stockItemDocument, name: "Анальгін", category: "pain" },
+        i1: { ...ITEMS.i1, name: "Чоботи" },
+        i2: { ...ITEMS.i2, name: "Шуба" },
+        i3: { ...ITEMS.i1, name: "Берет", category: "unknown" },
+      };
+      test.load(
+        { l1: tripListDocument },
+        Object.fromEntries(
+          Object.keys(items).map((id): [string, unknown] => [
+            `l1_${id}`,
+            tripEntryDocument("l1", id),
+          ]),
+        ),
+        items,
+      );
+      const vm = test.createRoadViewModel();
+
+      vm.sortBy("category");
+      expect(itemIds(vm)).toEqual(["i2", "i1", "i3", "s2", "s1", "g1"]);
+
+      vm.sortBy("category");
+      expect(itemIds(vm)).toEqual(["g1", "s1", "s2", "i3", "i1", "i2"]);
+    });
+
+    it("прихований — рядок лишається з назвою й іконкою; «Додати речі» його оминає", (): void => {
+      const test = loadOwn();
+      const vm = test.createRoadViewModel();
+      test.setSections(({ belongings }): Partial<CatalogSections> => ({
+        belongings: belongings.map((section): CatalogSection =>
+          section.id === "clothes" ? { ...section, name: "Гардероб", hidden: true } : section,
+        ),
+      }));
+
+      expect(vm.getSnapshot().rows.find(({ itemId }): boolean => itemId === "i1")).toMatchObject({
+        section: { id: "clothes", label: "Гардероб", icon: Shirt },
+        categoryLabel: uk.categories.belongings.shoes,
+      });
+      vm.addItems();
+      expect(test.navigate).toHaveBeenCalledExactlyOnceWith("/trip/hygiene");
+    });
   });
 
   it("пошук за назвою — серед рядків у порядку таблиці", (): void => {

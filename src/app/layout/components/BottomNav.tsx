@@ -24,7 +24,8 @@ interface BottomNavProps {
  * (`nav.paged`), стрілки ‹ › по краях і свайп гортають групи; поля під стрілки є по обидва боки
  * весь час, тож пункти не зсуваються, а стрілка з'являється, лише коли в той бік є розділи. Коли
  * група одна, полів і стрілок немає: пункти на всю ширину. Показана група — стан інтерфейсу: під час відкриття
- * сторінки й після кожного переходу це група активного розділу. Коли натиснута стрілка зникає в
+ * сторінки, після кожного переходу й коли активний розділ опинився в іншій групі (змінився каталог,
+ * ADR-039) це група активного розділу. Коли натиснута стрілка зникає в
  * кінці гортання, фокус переходить на протилежну, щоб не губитися.
  */
 export function BottomNav({
@@ -33,15 +34,17 @@ export function BottomNav({
   locationKey,
   inert,
 }: BottomNavProps): React.JSX.Element {
-  const [shownGroup, setShownGroup] = useState(activeGroup ?? 0);
-  const [shownLocationKey, setShownLocationKey] = useState(locationKey);
-  // Зміна стану під час рендеру при зміні адреси — без рендеру зі схованим активним розділом.
-  if (shownLocationKey !== locationKey) {
-    setShownLocationKey(locationKey);
+  const [selectedGroup, setSelectedGroup] = useState(activeGroup ?? 0);
+  const [active, setActive] = useState({ locationKey, group: activeGroup });
+  // Зміна стану під час рендеру — без рендеру зі схованим активним розділом.
+  if (active.locationKey !== locationKey || active.group !== activeGroup) {
+    setActive({ locationKey, group: activeGroup });
     if (activeGroup !== null) {
-      setShownGroup(activeGroup);
+      setSelectedGroup(activeGroup);
     }
   }
+  // Груп могло стати менше, поки панель відкрита.
+  const shownGroup = Math.min(selectedGroup, Math.max(nav.groups.length - 1, 0));
   // `undefined` — на сторінці немає розділів (тип масиву не враховує індекс за межами).
   const group = nav.groups[shownGroup] as NavGroup | undefined;
   const previousArrow = useRef<HTMLButtonElement>(null);
@@ -49,10 +52,10 @@ export function BottomNav({
 
   const show = (direction: SwipeDirection): void => {
     if (direction === "previous" && group?.hasPrevious === true) {
-      setShownGroup(shownGroup - 1);
+      setSelectedGroup(shownGroup - 1);
     }
     if (direction === "next" && group?.hasNext === true) {
-      setShownGroup(shownGroup + 1);
+      setSelectedGroup(shownGroup + 1);
     }
   };
   const swipe = useHorizontalSwipe(show);

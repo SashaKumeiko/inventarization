@@ -1,26 +1,17 @@
-import { Apple, HeartPulse, SprayCan } from "lucide-react";
-import { uk } from "../i18n/uk.ts";
-import type { ModuleId } from "../types/module.ts";
+import type { ItemModuleView } from "../types/itemModuleView.ts";
 import styles from "./ModuleIcon.module.css";
 import { useLongPressTooltip } from "../hooks/useLongPressTooltip.ts";
 
-const MODULE_ICONS = {
-  chemicals: SprayCan,
-  groceries: Apple,
-  pharmacy: HeartPulse,
-} as const;
-
-export function ModuleIcon({ module }: { module: ModuleId }): React.JSX.Element {
+/** Іконка розділу позиції; назва — тултіпом після довгого дотику. Свій колір мають лише вбудовані розділи. */
+export function ModuleIcon({ id, label, icon: Icon }: ItemModuleView): React.JSX.Element {
   const { tooltipId, open, consumeLongPress, triggerProps } = useLongPressTooltip();
-  const Icon = MODULE_ICONS[module];
-  const label = uk.nav[module];
 
   return (
     <span className={styles.wrapper}>
       <button
         type="button"
         className={styles.icon}
-        data-module={module}
+        data-module={id}
         aria-label={label}
         aria-describedby={tooltipId}
         {...triggerProps}

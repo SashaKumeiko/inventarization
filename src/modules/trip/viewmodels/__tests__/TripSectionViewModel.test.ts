@@ -3,6 +3,7 @@ import { Column, SortDirection } from "../../../../shared/consts/tableSort.ts";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { formatQuantity } from "../../../../shared/utils/quantity.ts";
 import { TRIP_ENTRY_QUANTITY_MAX } from "../../consts/limits.ts";
+import type { CatalogSection, CatalogSections } from "../../../catalog/index.ts";
 import {
   archivedTripListDocument,
   belongingItemDocument,
@@ -50,7 +51,7 @@ describe("TripSectionViewModel", (): void => {
         id: "i2",
         name: "Анорак",
         categoryLabel: uk.categories.belongings.outerwear,
-        categoryTone: "neutral",
+        categoryTone: "blue",
         taking: false,
         statusLabel: uk.trip.notTaking,
         toggleLabel: uk.trip.toggleTaking("Анорак"),
@@ -60,6 +61,29 @@ describe("TripSectionViewModel", (): void => {
       expect.objectContaining({ id: "i3", taking: false }),
     ]);
     expect(Object.keys(view.rows[0] ?? {})).not.toContain("quantity");
+  });
+
+  it("назва, категорії й адреса порожнього розділу — з каталогу, зокрема після його зміни", (): void => {
+    const test = createTestTrip();
+    const vm = test.createSectionViewModel("pharmacy");
+    test.load({ l1: tripListDocument }, {}, { s1: stockItemDocument });
+    test.setSections(({ stocks }): Partial<CatalogSections> => ({
+      stocks: stocks.map((section): CatalogSection => ({
+        ...section,
+        name: `${section.name} 2`,
+        categories: section.categories.map((category): (typeof section.categories)[number] => ({
+          ...category,
+          hidden: category.id === "dressings",
+        })),
+      })),
+    }));
+
+    expect(vm.getSnapshot()).toMatchObject({
+      texts: { title: "Аптечка 2", empty: uk.trip.sectionEmpty("Аптечка 2") },
+      rows: [{ id: "s1", categoryLabel: "Інше", categoryTone: "neutral" }],
+    });
+    vm.openSource();
+    expect(test.navigate).toHaveBeenCalledExactlyOnceWith("/stocks/pharmacy");
   });
 
   it("перейменування позиції одразу видно в розділі: ті самі позиції, а не копії", (): void => {
@@ -91,7 +115,7 @@ describe("TripSectionViewModel", (): void => {
     ]);
   });
 
-  it("сортування заголовками: категорія за підписом, статус — «Беремо» вище; повтор змінює напрям", (): void => {
+  it("сортування заголовками: категорія — у порядку розділу, статус — «Беремо» вище; повтор змінює напрям", (): void => {
     const test = createTestTrip();
     const vm = test.createSectionViewModel("clothes");
     test.load({ l1: tripListDocument }, { l1_i3: tripEntryDocument("l1", "i3") }, ITEMS);
@@ -105,8 +129,8 @@ describe("TripSectionViewModel", (): void => {
     expect(names()).toEqual(["Анорак", "Кросівки", "Футболка"]);
 
     vm.sortBy(Column.Category);
-    // «Взуття», «Верхній одяг», «Повсякденний» — за абеткою.
-    expect(names()).toEqual(["Анорак", "Кросівки", "Футболка"]);
+    // «Верхній одяг», «Повсякденний», «Взуття» — порядок каталогу, а не абетка.
+    expect(names()).toEqual(["Анорак", "Футболка", "Кросівки"]);
     expect(test.settings.state.getState()).toEqual({
       sortBy: Column.Category,
       sortDirection: SortDirection.Ascending,
@@ -352,6 +376,6 @@ describe("TripSectionViewModel", (): void => {
     expect(vm.getSnapshot().texts.empty).toBe(uk.trip.sectionEmpty(uk.belongings.sections.toys));
 
     vm.openSource();
-    expect(test.navigate).toHaveBeenCalledWith("/source/toys");
+    expect(test.navigate).toHaveBeenCalledWith("/belongings/toys");
   });
 });

@@ -16,9 +16,7 @@
 }
 
 .title {
-  composes: title from "../../../shared/ui/standaloneScreen.module.css";
-  flex: 1;
-  font-size: 1.25rem;
+  composes: title from "../../../shared/ui/listScreen.module.css";
 }
 
 /* Порожній розділ: пояснення й перехід туди, де позиції додають. */

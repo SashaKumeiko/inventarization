@@ -3,13 +3,13 @@ import { SERVER_ANSWER_TIMEOUT_MS } from "../consts/timeouts.ts";
 import type { Member } from "../types/member.ts";
 import type { RawDocuments } from "../types/rawDocuments.ts";
 
-/** Спільні поля стану підписки на позиції (`InventoryStore`, `BelongingsStore`, `ShoppingStore`). */
+/** Спільні поля стану підписки на позиції (`StocksStore`, `BelongingsStore`, `ShoppingStore`). */
 export interface ItemsSubscriptionState<Item> {
   items: readonly Item[];
   loading: boolean;
   awaitingServer: boolean;
   loadFailed: boolean;
-  editFailed: boolean;
+  editFailed?: boolean;
   rejectedName?: string | null;
 }
 
@@ -35,10 +35,11 @@ interface ItemsSubscriptionOptions<Item, State extends ItemsSubscriptionState<It
   decode: (id: string, raw: unknown) => Item | null;
   filter?: (item: Item) => boolean;
   /**
-   * За замовчуванням порожнім вважається кеш без жодного документа; у «Покупках» — без жодної
-   * позиції після фільтрації, бо в кеші можуть бути лише позиції «є».
+   * Що завершує завантаження. `items` (за замовчуванням) — перша позиція, хоч би й з кешу: без
+   * позицій кеш міг мати лише чужі документи. `server` — лише відповідь сервера, а позиції з кешу
+   * видно одразу: для екранів, де частина переліку може бути порожньою (`StocksStore`).
    */
-  awaitServerWhenEmpty?: "documents" | "items";
+  loadedBy?: "items" | "server";
 }
 
 /**
@@ -61,7 +62,7 @@ export class ItemsSubscription<
   private readonly initialState: State;
   private readonly decode: (id: string, raw: unknown) => Item | null;
   private readonly filter: ((item: Item) => boolean) | undefined;
-  private readonly awaitServerWhenEmpty: "documents" | "items";
+  private readonly loadedBy: "items" | "server";
 
   constructor(
     store: StoreApi<State>,
@@ -73,7 +74,7 @@ export class ItemsSubscription<
     this.initialState = options.initialState;
     this.decode = options.decode;
     this.filter = options.filter;
-    this.awaitServerWhenEmpty = options.awaitServerWhenEmpty ?? "documents";
+    this.loadedBy = options.loadedBy ?? "items";
   }
 
   get member(): Member | null {
@@ -98,54 +99,53 @@ export class ItemsSubscription<
     }
   };
 
-  /** Повертає `true`, якщо сервер підтвердив запис; відмова зберігає `rejectedName`. */
-  readonly add = async (
-    name: string,
-    write: (member: Member) => Promise<void>,
+  /**
+   * Запис від імені учасника: `true` — сервер підтвердив. Відмову після виходу `onReject` уже не
+   * отримує.
+   */
+  readonly write = async (
+    action: (member: Member) => Promise<void>,
+    onReject: () => void,
   ): Promise<boolean> => {
     const member = this.#member;
     if (!member) {
       return false;
     }
-    this.patch({ rejectedName: null });
     try {
-      await write(member);
+      await action(member);
       return true;
     } catch (error: unknown) {
       console.error(error);
       if (this.#member === member) {
-        this.patch({ rejectedName: name });
+        onReject();
       }
       return false;
     }
   };
 
-  /** Пише лише змінені поля (ADR-009); після відмови підписка сама поверне дані сервера. */
-  readonly updateItem = (id: string, changes: Changes): void => {
-    const member = this.#member;
-    if (!member || Object.keys(changes).length === 0) {
-      return;
+  /** Повертає `true`, якщо сервер підтвердив запис; відмова зберігає `rejectedName`. */
+  readonly add = async (
+    name: string,
+    action: (member: Member) => Promise<void>,
+  ): Promise<boolean> => {
+    if (!this.#member) {
+      return false;
     }
-    this.patch({ editFailed: false });
-    this.api.updateItem(member.householdId, id, changes, member.uid).catch((): void => {
-      if (this.#member === member) {
-        this.patch({ editFailed: true });
-      }
-    });
+    this.patch({ rejectedName: null });
+    return this.write(action, (): void => this.patch({ rejectedName: name }));
   };
 
-  readonly deleteItem = (id: string): void => {
-    const member = this.#member;
-    if (!member) {
-      return;
+  /** Пише лише змінені поля (ADR-009); після відмови підписка сама поверне дані сервера. */
+  readonly updateItem = (id: string, changes: Changes): void => {
+    if (Object.keys(changes).length > 0) {
+      this.edit(({ householdId, uid }): Promise<void> =>
+        this.api.updateItem(householdId, id, changes, uid),
+      );
     }
-    this.patch({ editFailed: false });
-    this.api.deleteItem(member.householdId, id).catch((): void => {
-      if (this.#member === member) {
-        this.patch({ editFailed: true });
-      }
-    });
   };
+
+  readonly deleteItem = (id: string): void =>
+    this.edit(({ householdId }): Promise<void> => this.api.deleteItem(householdId, id));
 
   readonly reset = (): void => {
     this.#unsubscribe?.();
@@ -155,6 +155,14 @@ export class ItemsSubscription<
     this.#member = null;
     this.store.setState(this.initialState);
   };
+
+  /** Зміна чи видалення: нова спроба прибирає `editFailed`, відмова ставить. */
+  private edit(action: (member: Member) => Promise<void>): void {
+    if (this.#member) {
+      this.patch({ editFailed: false });
+      void this.write(action, (): void => this.patch({ editFailed: true }));
+    }
+  }
 
   private patch(changes: Partial<ItemsSubscriptionState<Item>>): void {
     this.store.setState((state): State => ({ ...state, ...changes }));
@@ -181,20 +189,11 @@ export class ItemsSubscription<
     // SDK відхиляє очікування, коли змінився користувач.
     await this.api.waitForPendingWrites().catch((error: unknown): void => console.error(error));
     if (run === this.#run) {
-      this.subscribe(householdId, (): void => this.patch({ loadFailed: true }));
+      this.subscribe(householdId, (): void => this.patch({ loading: false, loadFailed: true }));
     }
   }
 
   private receive({ documents, fromCache }: RawDocuments): void {
-    if (
-      this.awaitServerWhenEmpty === "documents" &&
-      fromCache &&
-      documents.length === 0 &&
-      this.store.getState().loading
-    ) {
-      this.patch({ awaitingServer: true });
-      return;
-    }
     const items = documents.flatMap(({ id, raw }): Item[] => {
       const item = this.decode(id, raw);
       if (!item) {
@@ -203,12 +202,11 @@ export class ItemsSubscription<
       return this.filter && !this.filter(item) ? [] : [item];
     });
     if (
-      this.awaitServerWhenEmpty === "items" &&
       fromCache &&
-      items.length === 0 &&
-      this.store.getState().loading
+      this.store.getState().loading &&
+      (items.length === 0 || this.loadedBy === "server")
     ) {
-      this.patch({ awaitingServer: true });
+      this.patch({ items, awaitingServer: true });
       return;
     }
     this.patch({

@@ -7,6 +7,7 @@ import { Sheet } from "../../../shared/ui/Sheet.tsx";
 import { TruncatedSelect } from "../../../shared/ui/TruncatedSelect.tsx";
 import type { BelongingInput } from "../types/belonging.ts";
 import type { BelongingEditorView, BelongingsSectionView } from "../types/sectionView.ts";
+import { selectedCategory } from "../../../shared/utils/selectedCategory.ts";
 import styles from "./BelongingForm.module.css";
 
 interface BelongingEditorSheetProps extends Pick<
@@ -39,10 +40,12 @@ export function BelongingEditorSheet({
   onClose,
 }: BelongingEditorSheetProps): React.JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [initial] = useState<BelongingInput>({ name: editor.name, category: editor.category });
-  const [values, setValues] = useState<BelongingInput>(initial);
+  const [initialName] = useState(editor.name);
+  const [name, setName] = useState(initialName);
+  const [chosenCategory, setChosenCategory] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const changed = values.name !== initial.name || values.category !== initial.category;
+  const category = selectedCategory(categories, chosenCategory, editor.category);
+  const changed = name !== initialName || category !== editor.category;
 
   useEffect((): void => {
     dialog.current?.showModal();
@@ -63,25 +66,21 @@ export function BelongingEditorSheet({
           className={styles.form}
           onSubmit={(event): void => {
             event.preventDefault();
-            setError(onSave(values));
+            setError(onSave({ name, category }));
           }}
         >
           <label className={field.label}>
             {texts.nameLabel}
             <input
               className={field.text}
-              value={values.name}
+              value={name}
               maxLength={nameMaxLength}
-              onChange={(event): void => setValues({ ...values, name: event.currentTarget.value })}
+              onChange={(event): void => setName(event.currentTarget.value)}
             />
           </label>
           <label className={field.label}>
             {texts.categoryLabel}
-            <TruncatedSelect
-              value={values.category}
-              options={categories}
-              onChange={(category): void => setValues({ ...values, category })}
-            />
+            <TruncatedSelect value={category} options={categories} onChange={setChosenCategory} />
           </label>
           <FormFeedback error={error} />
           <div className={styles.actions}>

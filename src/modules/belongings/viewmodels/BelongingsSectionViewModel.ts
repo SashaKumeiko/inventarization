@@ -9,44 +9,48 @@ import { itemNameError } from "../../../shared/utils/itemValidators.ts";
 import { AddFeedback } from "../../../shared/viewmodel/AddFeedback.ts";
 import { ListSearch } from "../../../shared/viewmodel/ListSearch.ts";
 import { ViewModel, type ViewSource } from "../../../shared/viewmodel/ViewModel.ts";
-import { BELONGING_CATEGORY_TONES } from "../consts/categoryTones.ts";
-import { BELONGINGS_START_PATH } from "../consts/paths.ts";
-import { BELONGING_SECTIONS } from "../consts/sections.ts";
+import {
+  type CatalogSection,
+  type CatalogStore,
+  categoryOptions,
+  categoryPosition,
+  chosenCategory,
+  isOffered,
+  OTHER_CATEGORY_ID,
+  type PickedSection,
+  pickSection,
+  shownCategory,
+} from "../../catalog/index.ts";
 import type { Belonging } from "../entities/belonging.ts";
 import type { BelongingsListSettingsStore } from "../stores/BelongingsListSettingsStore.ts";
 import type { BelongingsStore } from "../stores/BelongingsStore.ts";
 import type { BelongingChanges, BelongingInput } from "../types/belonging.ts";
 import type { BelongingsSortColumn, BelongingsSortSettings } from "../types/listSettings.ts";
 import type {
-  BelongingCategoryOption,
   BelongingEditorView,
   BelongingRow,
   BelongingsSectionView,
 } from "../types/sectionView.ts";
-import type { BelongingSection } from "../types/sections.ts";
-import { findSectionCategory, sectionCategories } from "../utils/sectionCategories.ts";
+import { belongingSectionPath } from "../utils/sectionPath.ts";
 
 interface Connectivity extends ViewSource {
   getState: () => { online: boolean };
 }
 
-/** Відкрита картка: значення на момент відкриття — з ними порівнюються зміни (ADR-009). */
+/** Відкрита картка: річ на момент відкриття — з нею порівнюються зміни (ADR-009). */
 interface Selection {
-  id: string | null;
-  original: BelongingInput | null;
+  original: Belonging | null;
   confirmingDelete: boolean;
 }
 
-const CLOSED: Selection = { id: null, original: null, confirmingDelete: false };
-
-/** Розділ, на який веде адреса без розділу чи з невідомим. */
-const FIRST_SECTION = BELONGING_SECTIONS[0];
+const CLOSED: Selection = { original: null, confirmingDelete: false };
 
 /**
  * Екран розділу сторінки «Речі»: речі одного розділу зі спільного store, сортування заголовками
  * стовпців (назва, категорія) і пошук за назвою в шапці (REQ-BEL-04, BEL-02); швидке додавання,
  * картка з назвою й категорією та видалення з підтвердженням (REQ-BEL-02, REQ-BEL-03, BEL-03).
- * Форма й картка пропонують і приймають лише категорії розділу. Розділ — параметр адреси: новий
+ * Розділ, його назва й категорії — з каталогу, тож змінюються й на відкритому екрані (ADR-039);
+ * форма й картка пропонують і приймають лише видимі категорії. Розділ — параметр адреси: новий
  * розділ — новий екземпляр, тож пошук і форма починаються спочатку.
  */
 export class BelongingsSectionViewModel extends ViewModel<
@@ -59,8 +63,9 @@ export class BelongingsSectionViewModel extends ViewModel<
   >;
   private readonly settings: Pick<BelongingsListSettingsStore, "state" | "update">;
   private readonly connectivity: Connectivity;
-  /** Розділ з адреси; `null` — адреса без розділу чи з невідомим. */
-  private readonly section: BelongingSection | null;
+  private readonly catalog: CatalogStore["state"];
+  /** Id розділу з адреси. */
+  private readonly sectionId: string | undefined;
   private readonly listSearch: ListSearch;
   private readonly addFeedback: AddFeedback;
   private readonly selection: StoreApi<Selection>;
@@ -71,16 +76,26 @@ export class BelongingsSectionViewModel extends ViewModel<
     store: Pick<BelongingsStore, "state" | "retry" | "add" | "updateItem" | "deleteItem">,
     settings: Pick<BelongingsListSettingsStore, "state" | "update">,
     connectivity: Connectivity,
-    section: string | undefined,
+    catalog: CatalogStore["state"],
+    sectionId: string | undefined,
   ) {
     const search = new ListSearch((): readonly BelongingRow[] => this.getSnapshot().rows);
     const addFeedback = new AddFeedback();
     const selection = createStore<Selection>()((): Selection => CLOSED);
-    super([store.state, settings.state, connectivity, search.state, addFeedback.state, selection]);
+    super([
+      store.state,
+      settings.state,
+      connectivity,
+      catalog,
+      search.state,
+      addFeedback.state,
+      selection,
+    ]);
     this.store = store;
     this.settings = settings;
     this.connectivity = connectivity;
-    this.section = BELONGING_SECTIONS.find((known): boolean => known === section) ?? null;
+    this.catalog = catalog;
+    this.sectionId = sectionId;
     this.listSearch = search;
     this.search = search.actions;
     this.addFeedback = addFeedback;
@@ -88,32 +103,20 @@ export class BelongingsSectionViewModel extends ViewModel<
   }
 
   protected createView(): BelongingsSectionView {
-    const section = this.currentSection();
+    const { section, redirectId, placeholder } = this.pick();
     const { items, loading, awaitingServer, loadFailed, rejectedName, editFailed } =
       this.store.state.getState();
     const sort = this.settings.state.getState();
-    const rows = items
-      .filter((item): boolean => item.module === section)
-      .toSorted(this.comparator(section, sort))
-      .map(({ id, name, category }): BelongingRow => ({
-        id,
-        name,
-        categoryLabel: uk.categories.belongings[category],
-        categoryTone: BELONGING_CATEGORY_TONES[category],
-      }));
+    const rows = section ? this.rows(section, items, sort) : [];
     const { online } = this.connectivity.getState();
     const failed = loadFailed && online;
     const offline = !online && (awaitingServer || loadFailed);
-    const content = this.content(rows.length > 0, failed, offline, loading);
-    const title = uk.belongings.sections[section];
-    const sectionValues = sectionCategories(section);
-    const categories = sectionValues.map((value): BelongingCategoryOption => ({
-      value,
-      label: uk.categories.belongings[value],
-    }));
+    const content = section ? this.content(rows.length > 0, failed, offline, loading) : placeholder;
+    const title = section?.name ?? uk.menu.belongings;
+    const categories = section ? categoryOptions(section) : [];
     const addFeedback = this.addFeedback.view(uk.belongings);
     return {
-      redirect: this.section === null ? BELONGINGS_START_PATH : null,
+      redirect: redirectId === null ? null : belongingSectionPath(redirectId),
       texts: {
         title,
         documentTitle: uk.belongings.documentTitle(title),
@@ -122,6 +125,7 @@ export class BelongingsSectionViewModel extends ViewModel<
         loading: uk.belongings.loading,
         offline: uk.belongings.offlineMessage,
         empty: uk.belongings.emptyMessage(title),
+        noSections: uk.belongings.noSections,
         retry: uk.belongings.retry,
         namePlaceholder: uk.belongings.namePlaceholder,
         add: uk.belongings.add,
@@ -136,17 +140,19 @@ export class BelongingsSectionViewModel extends ViewModel<
       rows,
       content,
       search: content === "table" ? this.listSearch.view(rows) : null,
-      loadError: failed ? uk.belongings.loadFailed : null,
+      loadError: section && failed ? uk.belongings.loadFailed : null,
       sortBy: sort.sortBy,
       sortDirection: sort.sortDirection,
       nameMaxLength: ITEM_NAME_MAX_LENGTH,
+      hasSection: section !== undefined,
       categories,
-      defaultCategory: sectionValues[0] ?? "other",
+      defaultCategory: categories[0]?.value ?? OTHER_CATEGORY_ID,
+      otherCategory: OTHER_CATEGORY_ID,
       adding: addFeedback.adding,
       addSuccess: addFeedback.success,
       addError: rejectedName === null ? null : uk.belongings.addFailed(rejectedName),
       editError: editFailed ? uk.belongings.editFailed : null,
-      editor: this.editor(items),
+      editor: section ? this.editor(section, items) : null,
     };
   }
 
@@ -159,19 +165,19 @@ export class BelongingsSectionViewModel extends ViewModel<
 
   /**
    * Швидке додавання в поточний розділ: лише назва й категорія (REQ-UX-08, REQ-BEL-03). Повертає
-   * текст помилки (назва, чужа категорія чи відмова сервера) або `null`, якщо річ додано.
+   * текст помилки (назва, чужа чи прихована категорія, відмова сервера) або `null`, якщо річ додано.
    */
   readonly add = async ({ name: value, category }: BelongingInput): Promise<string | null> => {
     const name = value.trim();
     const nameError = itemNameError(name, uk.belongings);
     if (nameError !== null) return nameError;
-    const section = this.currentSection();
-    const sectionCategory = findSectionCategory(section, category);
-    // Форма пропонує лише категорії розділу, тож інтерфейс сюди не доходить: це лише захист запису.
-    if (sectionCategory === null) return uk.belongings.addFailed(name);
+    const { section } = this.pick();
+    // Форма пропонує лише видимі категорії розділу, тож інтерфейс сюди не доходить: це лише захист
+    // запису.
+    if (!section || !isOffered(section, category)) return uk.belongings.addFailed(name);
     const saved = await this.addFeedback.track(
       name,
-      this.store.add({ name, module: section, category: sectionCategory }),
+      this.store.add({ name, module: section.id, category }),
       this.connectivity.getState().online,
     );
     return saved ? null : uk.belongings.addFailed(name);
@@ -180,36 +186,30 @@ export class BelongingsSectionViewModel extends ViewModel<
   readonly clearAddFeedback = (): void => this.addFeedback.clear();
 
   readonly openItem = (id: string): void => {
-    const item = this.find(id);
-    if (item) {
-      this.selection.setState({
-        id,
-        original: { name: item.name, category: item.category },
-        confirmingDelete: false,
-      });
-    }
+    const original = this.find(id);
+    if (original) this.selection.setState({ original, confirmingDelete: false });
   };
 
   readonly closeItem = (): void => this.selection.setState(CLOSED);
 
   /**
-   * Пише лише змінені назву й категорію (ADR-009); категорія — лише з розділу речі. Повертає
-   * текст помилки назви або `null`, і тоді картка закривається.
+   * Пише лише змінені назву й категорію (ADR-009); категорію — як картка «Запасів»
+   * (`chosenCategory`): «Інше», показане замість прихованої чи невідомої, — не зміна. Повертає текст
+   * помилки назви або `null`, і тоді картка закривається.
    */
-  readonly saveItem = ({ name: value, category }: BelongingInput): string | null => {
-    const { id, original } = this.selection.getState();
-    const item = id === null ? undefined : this.find(id);
+  readonly saveItem = ({ name: value, category: chosen }: BelongingInput): string | null => {
+    const { original } = this.selection.getState();
+    const { section } = this.pick();
     const name = value.trim();
     const nameError = itemNameError(name, uk.belongings);
     if (nameError !== null) return nameError;
-    if (item && original) {
-      const sectionCategory = findSectionCategory(item.module, category);
+    if (section && original && this.find(original.id)) {
+      const category = chosenCategory(section, original.category, chosen);
       const changes: BelongingChanges = {
         ...(name !== original.name && { name }),
-        ...(sectionCategory !== null &&
-          sectionCategory !== original.category && { category: sectionCategory }),
+        ...(category !== original.category && { category }),
       };
-      this.store.updateItem(item.id, changes);
+      this.store.updateItem(original.id, changes);
     }
     this.closeItem();
     return null;
@@ -224,15 +224,30 @@ export class BelongingsSectionViewModel extends ViewModel<
 
   /** Видаляє відкриту річ, лише якщо видалення вже підтверджено. */
   readonly deleteItem = (): void => {
-    const { id, confirmingDelete } = this.selection.getState();
-    if (id !== null && confirmingDelete) {
-      this.store.deleteItem(id);
+    const { original, confirmingDelete } = this.selection.getState();
+    if (original && confirmingDelete) {
+      this.store.deleteItem(original.id);
       this.closeItem();
     }
   };
 
-  private currentSection(): BelongingSection {
-    return this.section ?? FIRST_SECTION;
+  private pick(): PickedSection {
+    const { sections, loading } = this.catalog.getState();
+    return pickSection(sections.belongings, loading, this.sectionId);
+  }
+
+  private rows(
+    section: CatalogSection,
+    items: readonly Belonging[],
+    sort: BelongingsSortSettings,
+  ): readonly BelongingRow[] {
+    return items
+      .filter((item): boolean => item.module === section.id)
+      .toSorted(this.comparator(section, sort))
+      .map(({ id, name, category }): BelongingRow => {
+        const shown = shownCategory(section, category);
+        return { id, name, categoryLabel: shown.name, categoryTone: shown.tone };
+      });
   }
 
   private find(id: string): Belonging | undefined {
@@ -240,18 +255,19 @@ export class BelongingsSectionViewModel extends ViewModel<
   }
 
   /**
-   * Картка показує поточні дані речі; річ видалили — картка закривається. `selection` при цьому
-   * лишається (`createView()` стан не змінює): якщо документ повернеться з тим самим id (сервер
-   * відхилив чуже видалення), картка відкриється знову — рідкісний і нешкідливий випадок.
+   * Id категорії — з моменту відкриття картки, а чи показати її, чи «Інше», вирішує поточний
+   * каталог. Річ видалили — картка закривається. `selection` при цьому лишається (`createView()`
+   * стан не змінює): якщо документ повернеться з тим самим id (сервер відхилив чуже видалення),
+   * картка відкриється знову — рідкісний і нешкідливий випадок.
    */
-  private editor(items: readonly Belonging[]): BelongingEditorView | null {
-    const { id, confirmingDelete } = this.selection.getState();
-    const item = items.find((known): boolean => known.id === id);
-    return item
+  private editor(section: CatalogSection, items: readonly Belonging[]): BelongingEditorView | null {
+    const { original, confirmingDelete } = this.selection.getState();
+    const item = items.find(({ id }): boolean => id === original?.id);
+    return original && item
       ? {
           id: item.id,
           name: item.name,
-          category: item.category,
+          category: shownCategory(section, original.category).id,
           confirmingDelete,
           deleteQuestion: uk.belongings.deleteQuestion(item.name),
         }
@@ -270,14 +286,13 @@ export class BelongingsSectionViewModel extends ViewModel<
     return loading ? "loading" : "empty";
   }
 
-  /** Категорії — у порядку розділу (Q-23), а не за абеткою; за рівності — за назвою. */
+  /** Категорії — у порядку розділу, а не за абеткою; за рівності — за назвою. */
   private comparator(
-    section: BelongingSection,
+    section: CatalogSection,
     { sortBy, sortDirection }: BelongingsSortSettings,
   ): (a: Belonging, b: Belonging) => number {
-    const categories: readonly string[] = sectionCategories(section);
     const byCategory = (a: Belonging, b: Belonging): number =>
-      categories.indexOf(a.category) - categories.indexOf(b.category);
+      categoryPosition(section, a.category) - categoryPosition(section, b.category);
     const selected = sortBy === Column.Category ? byCategory : byName;
     const sign = sortDirection === SortDirection.Descending ? -1 : 1;
     return (a, b): number => sign * selected(a, b) || byName(a, b);

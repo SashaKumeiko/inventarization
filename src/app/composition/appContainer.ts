@@ -1,44 +1,46 @@
-import { PharmacyListViewModel } from "../../modules/pharmacy/composition.ts";
-import { GroceriesListViewModel } from "../../modules/groceries/composition.ts";
 import { LoginViewModel } from "../../modules/auth/composition.ts";
 import { BelongingsSectionViewModel } from "../../modules/belongings/composition.ts";
-import { BELONGING_SECTION_PATHS } from "../../modules/belongings/index.ts";
-import { ChemicalsListViewModel } from "../../modules/chemicals/composition.ts";
+import { belongingSectionPath } from "../../modules/belongings/index.ts";
+import { SectionsViewModel } from "../../modules/catalog/composition.ts";
+import type { CatalogPage, CatalogSection } from "../../modules/catalog/index.ts";
 import {
   HouseholdSettingsViewModel,
   JoinViewModel,
   OnboardingViewModel,
 } from "../../modules/household/composition.ts";
 import { ShoppingListViewModel } from "../../modules/shopping/composition.ts";
+import { StocksSectionViewModel } from "../../modules/stocks/composition.ts";
+import { stockSectionPath } from "../../modules/stocks/index.ts";
 import {
   TripRoadViewModel,
   TripSectionViewModel,
   TripViewModel,
 } from "../../modules/trip/composition.ts";
-import type { TripItemSection } from "../../modules/trip/index.ts";
 import type { RouterNavigation } from "../../shared/types/router.ts";
 import { provide, ViewModelContainer } from "../../shared/viewmodel/ViewModelContainer.ts";
 import { AccessGateViewModel } from "../access/composition.ts";
 import { ErrorScreenViewModel } from "../error/composition.ts";
 import { AppLayoutViewModel, RootLayoutViewModel } from "../layout/composition.ts";
-import { CHEMICALS_PATH, GROCERIES_PATH, PHARMACY_PATH } from "../paths.ts";
 import { UpdatePromptViewModel } from "../pwa/composition.ts";
+import { SETTINGS_SECTIONS_PATH } from "../paths.ts";
 import type { AppModule } from "../registry/types.ts";
 import { AccountViewModel } from "../settings/composition.ts";
 import type { AppStores } from "./appStores.ts";
 
-/** Розділи «Запасів» і «Речей» з тими самими позиціями, що й розділи «Валізи»: туди веде порожній розділ. */
-const TRIP_SOURCE_PATHS: Record<TripItemSection, string> = {
-  ...BELONGING_SECTION_PATHS,
-  pharmacy: PHARMACY_PATH,
-  chemicals: CHEMICALS_PATH,
-  groceries: GROCERIES_PATH,
-};
+/** Адреса розділу на його сторінці — «Запаси» чи «Речі»: туди веде порожній розділ «Валізи». */
+function sourceSectionPath({ page, id }: CatalogSection): string {
+  return page === "stocks" ? stockSectionPath(id) : belongingSectionPath(id);
+}
+
+/** Адреса керування розділами сторінки `page` у «Налаштуваннях». */
+function catalogPagePath(page: CatalogPage): string {
+  return `${SETTINGS_SECTIONS_PATH}/${page}`;
+}
 
 /**
  * Контейнер viewmodels (ADR-028): для кожного класу — фабрика з уже створеними stores, роутером
- * і реєстром модулів; параметри екрана (`access`, `section`) фабрика отримує від `useViewModel`. Новий
- * екран — рядок тут.
+ * і реєстром модулів; параметри екрана (`access`, `section`, `page`) фабрика отримує від
+ * `useViewModel`. Новий екран — рядок тут.
  */
 export function createAppContainer(
   stores: AppStores,
@@ -58,33 +60,15 @@ export function createAppContainer(
         new HouseholdSettingsViewModel(stores.household, stores.inviteShare),
     ),
     provide(
-      ChemicalsListViewModel,
-      (): ChemicalsListViewModel =>
-        new ChemicalsListViewModel(
-          stores.chemicals,
-          stores.chemicalsListSettings,
-          stores.inventoryColumns,
+      StocksSectionViewModel,
+      (section): StocksSectionViewModel =>
+        new StocksSectionViewModel(
+          stores.stocks,
+          stores.stocksListSettings.forSection(section),
+          stores.stocksColumns,
           stores.connectivity.state,
-        ),
-    ),
-    provide(
-      PharmacyListViewModel,
-      (): PharmacyListViewModel =>
-        new PharmacyListViewModel(
-          stores.pharmacy,
-          stores.pharmacyListSettings,
-          stores.inventoryColumns,
-          stores.connectivity.state,
-        ),
-    ),
-    provide(
-      GroceriesListViewModel,
-      (): GroceriesListViewModel =>
-        new GroceriesListViewModel(
-          stores.groceries,
-          stores.groceriesListSettings,
-          stores.inventoryColumns,
-          stores.connectivity.state,
+          stores.catalog.state,
+          section,
         ),
     ),
     provide(
@@ -95,7 +79,8 @@ export function createAppContainer(
           stores.shoppingListSettings,
           stores.connectivity.state,
           router,
-          CHEMICALS_PATH,
+          stores.catalog.state,
+          stockSectionPath,
         ),
     ),
     provide(
@@ -105,18 +90,35 @@ export function createAppContainer(
           stores.belongings,
           stores.belongingsListSettings,
           stores.connectivity.state,
+          stores.catalog.state,
           section,
         ),
     ),
     provide(
+      SectionsViewModel,
+      (page): SectionsViewModel => new SectionsViewModel(stores.catalog, catalogPagePath, page),
+    ),
+    provide(
       TripViewModel,
       (section): TripViewModel =>
-        new TripViewModel(stores.trip, stores.tripSelection, stores.connectivity.state, section),
+        new TripViewModel(
+          stores.trip,
+          stores.tripSelection,
+          stores.connectivity.state,
+          stores.catalog.state,
+          section,
+        ),
     ),
     provide(
       TripRoadViewModel,
       (): TripRoadViewModel =>
-        new TripRoadViewModel(stores.trip, stores.tripSelection, stores.tripRoadSettings, router),
+        new TripRoadViewModel(
+          stores.trip,
+          stores.tripSelection,
+          stores.tripRoadSettings,
+          router,
+          stores.catalog.state,
+        ),
     ),
     provide(
       TripSectionViewModel,
@@ -126,7 +128,8 @@ export function createAppContainer(
           stores.tripSelection,
           stores.tripListSettings,
           router,
-          TRIP_SOURCE_PATHS,
+          stores.catalog.state,
+          sourceSectionPath,
           section,
         ),
     ),
@@ -140,11 +143,19 @@ export function createAppContainer(
         new AccessGateViewModel(stores.auth, stores.household, stores.connectivity, access),
     ),
     provide(ErrorScreenViewModel, (): ErrorScreenViewModel => new ErrorScreenViewModel(router)),
-    provide(RootLayoutViewModel, (): RootLayoutViewModel => new RootLayoutViewModel(modules)),
+    provide(
+      RootLayoutViewModel,
+      (): RootLayoutViewModel => new RootLayoutViewModel(modules, stores.catalog.state),
+    ),
     provide(
       AppLayoutViewModel,
       (): AppLayoutViewModel =>
-        new AppLayoutViewModel(stores.connectivity, modules, stores.shopping.state),
+        new AppLayoutViewModel(
+          stores.connectivity,
+          modules,
+          stores.shopping.state,
+          stores.catalog.state,
+        ),
     ),
     provide(
       AccountViewModel,

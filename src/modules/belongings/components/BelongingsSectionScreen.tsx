@@ -15,7 +15,7 @@ import styles from "./BelongingsSectionScreen.module.css";
 /**
  * Екран розділу сторінки «Речі»: шапка з назвою розділу, «+» і пошуком, таблиця речей розділу або
  * завантаження, офлайн, помилка чи порожній стан із «Додати першу річ». Дотик до назви відкриває
- * картку речі. Розділ — з адреси; без нього чи з невідомим — перехід на перший розділ.
+ * картку речі. Розділ — з адреси; без нього, з невідомим чи прихованим — перехід на перший видимий.
  */
 export function BelongingsSectionScreen(): React.JSX.Element {
   const { section } = useParams();
@@ -41,15 +41,17 @@ export function BelongingsSectionScreen(): React.JSX.Element {
       <header className={styles.header} data-searching={view.search?.expanded === true}>
         <HeaderSearch view={view.search} actions={vm.search}>
           <h1 className={styles.title}>{texts.title}</h1>
-          <Button
-            variant="secondary"
-            className={styles.iconButton}
-            aria-label={texts.addOpen}
-            aria-haspopup="dialog"
-            onClick={openAdd}
-          >
-            <Plus aria-hidden="true" />
-          </Button>
+          {view.hasSection && (
+            <Button
+              variant="secondary"
+              className={styles.iconButton}
+              aria-label={texts.addOpen}
+              aria-haspopup="dialog"
+              onClick={openAdd}
+            >
+              <Plus aria-hidden="true" />
+            </Button>
+          )}
         </HeaderSearch>
       </header>
       <Sheet ref={addRef} title={texts.addOpen} closable onClose={vm.clearAddFeedback}>
@@ -59,6 +61,7 @@ export function BelongingsSectionScreen(): React.JSX.Element {
           nameMaxLength={view.nameMaxLength}
           categories={view.categories}
           defaultCategory={view.defaultCategory}
+          otherCategory={view.otherCategory}
           adding={view.adding}
           addSuccess={view.addSuccess}
           nameRef={nameRef}
@@ -105,6 +108,11 @@ export function BelongingsSectionScreen(): React.JSX.Element {
         </output>
       )}
       {view.content === "offline" && <output className={styles.message}>{texts.offline}</output>}
+      {view.content === "noSections" && (
+        <div className={styles.message}>
+          <p>{texts.noSections}</p>
+        </div>
+      )}
       {view.content === "empty" && (
         <div className={styles.message}>
           <p>{texts.empty}</p>

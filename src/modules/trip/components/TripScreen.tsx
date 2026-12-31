@@ -17,7 +17,7 @@ import styles from "./TripScreen.module.css";
  * з плашкою «Список в архіві · Розархівувати»; без активних списків — порожній стан зі «Створити
  * список» і «Відкрити архів (N)». Під шапкою — розділ з адреси (TRIP-03): «В дорогу» (TRIP-04,
  * над ним — плашка «Усе зібрано · Архівувати список», коли список зібрано) або розділ з позиціями
- * запасів чи речей; без розділу чи з невідомим — перехід на «В дорогу».
+ * запасів чи речей; без розділу, з прихованим чи невідомим — перехід на «В дорогу».
  */
 export function TripScreen(): React.JSX.Element {
   const { section } = useParams();
@@ -126,6 +126,7 @@ export function TripScreen(): React.JSX.Element {
         </output>
       )}
       {view.content === "list" &&
+        view.section !== null &&
         (view.section === TRIP_ROAD_SECTION ? (
           <TripRoad />
         ) : (

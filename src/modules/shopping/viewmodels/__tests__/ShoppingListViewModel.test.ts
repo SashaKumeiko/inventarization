@@ -1,36 +1,29 @@
-import { createStore, type StoreApi } from "zustand/vanilla";
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { Car, Package, SprayCan } from "lucide-react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uk } from "../../../../shared/i18n/uk.ts";
 import { Column } from "../../../../shared/consts/tableSort.ts";
-import type { RouterNavigation } from "../../../../shared/types/router.ts";
-import { createTestShoppingStore, itemDocument } from "../../stores/__tests__/fakeShoppingApi.ts";
-import { ShoppingListSettingsStore } from "../../stores/ShoppingListSettingsStore.ts";
-import { ShoppingListViewModel, type ShoppingListView } from "../ShoppingListViewModel.ts";
+import type { CatalogSection } from "../../../catalog/index.ts";
+import type { ShoppingListViewModel, ShoppingListView } from "../ShoppingListViewModel.ts";
+import { createTestShoppingList, itemDocument } from "./testShoppingList.ts";
 
 describe("ShoppingListViewModel", (): void => {
-  let test: ReturnType<typeof createTestShoppingStore>;
-  let connectivity: StoreApi<{ online: boolean }>;
-  let navigate: Mock<RouterNavigation["navigate"]>;
+  let test: ReturnType<typeof createTestShoppingList>;
   let vm: ShoppingListViewModel;
   const names = (): string[] => vm.getSnapshot().rows.map((row): string => row.name);
+  /** Змінює один розділ каталогу. */
+  const patchSection = (id: string, changes: Partial<CatalogSection>): void =>
+    test.setSections((sections): readonly CatalogSection[] =>
+      sections.map((section): CatalogSection =>
+        section.id === id ? { ...section, ...changes } : section,
+      ),
+    );
   const search = (): ShoppingListView["search"] => vm.getSnapshot().search;
 
   beforeEach((): void => {
     vi.useFakeTimers();
     vi.spyOn(console, "error").mockImplementation((): void => {});
-    test = createTestShoppingStore();
-    test.store.start({ householdId: "h1", uid: "u1" });
-    connectivity = createStore<{ online: boolean }>()((): { online: boolean } => ({
-      online: true,
-    }));
-    navigate = vi.fn<RouterNavigation["navigate"]>().mockResolvedValue(undefined);
-    vm = new ShoppingListViewModel(
-      test.store,
-      new ShoppingListSettingsStore(),
-      connectivity,
-      { navigate },
-      "/chemicals",
-    );
+    test = createTestShoppingList();
+    ({ vm } = test);
   });
 
   afterEach((): void => {
@@ -59,7 +52,7 @@ describe("ShoppingListViewModel", (): void => {
     expect(names()).toEqual(["Мило", "Хліб"]);
   });
 
-  it("сортує за розділом і повертає сортування за статусом, коли стовпець приховано", (): void => {
+  it("сортує за розділом у порядку каталогу й повертає сортування за статусом, коли стовпець приховано", (): void => {
     test.notify({
       i1: { ...itemDocument, name: "Мило", module: "chemicals" },
       i2: { ...itemDocument, name: "Хліб", module: "groceries" },
@@ -67,7 +60,7 @@ describe("ShoppingListViewModel", (): void => {
     });
     expect(vm.getSnapshot().settings.showModule).toBe(true);
     vm.sortBy(Column.Module);
-    expect(names()).toEqual(["Вітамін", "Хліб", "Мило"]);
+    expect(names()).toEqual(["Хліб", "Мило", "Вітамін"]);
     vm.toggleModuleColumn();
     expect(vm.getSnapshot().settings).toMatchObject({ showModule: false, sortBy: Column.Status });
     vm.toggleModuleColumn();
@@ -189,11 +182,10 @@ describe("ShoppingListViewModel", (): void => {
       });
     });
 
-    it("типово — за статусом («немає» зверху), далі за назвою; категорія з uk, колір нейтральний", (): void => {
+    it("типово — за статусом («немає» зверху), далі за назвою; розділ, категорія й колір — з каталогу", (): void => {
       expect(names()).toEqual(["Губки", "Їдкий засіб", "Відбілювач", "Ялинкове мило"]);
       expect(vm.getSnapshot().rows[0]).toEqual({
-        module: "chemicals",
-        moduleLabel: "Хімія",
+        module: { id: "chemicals", label: "Хімія", icon: SprayCan },
         id: "i2",
         inCart: false,
         cartToggleLabel: uk.shopping.cartToggle("Губки"),
@@ -204,9 +196,12 @@ describe("ShoppingListViewModel", (): void => {
         quantity: 0,
         quantityLabel: "0",
         categoryLabel: "Кухня",
+        categoryTone: "violet",
+      });
+      expect(vm.getSnapshot().rows[1]).toMatchObject({
+        categoryLabel: "Інше",
         categoryTone: "neutral",
       });
-      expect(vm.getSnapshot().rows[1]?.categoryLabel).toBe(uk.shopping.unknownCategory);
     });
 
     it("повторний вибір статусу перевертає напрям; однакові — далі за назвою А–Я", (): void => {
@@ -228,13 +223,13 @@ describe("ShoppingListViewModel", (): void => {
       expect(names()).toEqual(ascending.toReversed());
     });
 
-    it("за категорією — за підписом, далі за статусом і назвою", (): void => {
+    it("за категорією — у порядку розділу в каталозі, далі за статусом і назвою", (): void => {
       vm.sortBy("category");
-      // Ванна, Інше, Кухня, Пральня.
-      expect(names()).toEqual(["Ялинкове мило", "Їдкий засіб", "Губки", "Відбілювач"]);
+      // Пральня, Кухня, Ванна, Інше.
+      expect(names()).toEqual(["Відбілювач", "Губки", "Ялинкове мило", "Їдкий засіб"]);
 
       vm.sortBy("category");
-      expect(names()).toEqual(["Відбілювач", "Губки", "Їдкий засіб", "Ялинкове мило"]);
+      expect(names()).toEqual(["Їдкий засіб", "Ялинкове мило", "Губки", "Відбілювач"]);
     });
 
     it("схований стовпець сортування — за статусом, а з поверненням стовпця вибір повертається", (): void => {
@@ -299,14 +294,14 @@ describe("ShoppingListViewModel", (): void => {
       test.finishShopping.mockReturnValueOnce(new Promise<void>((): void => {}));
       vm.finishShopping();
       expect(vm.getSnapshot().finishing).toBe(true);
-      connectivity.setState({ online: false });
+      test.connectivity.setState({ online: false });
       expect(vm.getSnapshot().finishing).toBe(false);
     });
     it("лоадер, поки сервер не відповів; без мережі — пояснення", (): void => {
       test.notify({}, true);
       expect(vm.getSnapshot().content).toBe("loading");
 
-      connectivity.setState({ online: false });
+      test.connectivity.setState({ online: false });
       expect(vm.getSnapshot().content).toBe("offline");
     });
 
@@ -314,8 +309,9 @@ describe("ShoppingListViewModel", (): void => {
       test.notify({});
 
       expect(vm.getSnapshot().content).toBe("empty");
-      vm.openChemicals();
-      expect(navigate).toHaveBeenCalledWith("/chemicals");
+      expect(vm.getSnapshot().openSection).toBe(uk.shopping.openChemicals);
+      vm.openSection();
+      expect(test.navigate).toHaveBeenCalledWith("/stocks/chemicals");
     });
 
     it("помилка завантаження з «Спробувати ще»", (): void => {
@@ -330,6 +326,159 @@ describe("ShoppingListViewModel", (): void => {
       test.notify({ i1: itemDocument });
 
       expect(vm.getSnapshot().content).toBe("table");
+    });
+  });
+
+  describe("розділ і категорія з каталогу", (): void => {
+    const own: CatalogSection = {
+      id: "Garage00000000000000",
+      page: "stocks",
+      name: "Гараж",
+      icon: "car",
+      order: 9,
+      hidden: false,
+      categories: [
+        {
+          id: "Tools000000000000000",
+          sectionId: "Garage00000000000000",
+          name: "Інструменти",
+          tone: "brown",
+          order: 0,
+          hidden: false,
+        },
+      ],
+    };
+    const ownItem = {
+      ...itemDocument,
+      name: "Свердло",
+      module: own.id,
+      category: "Tools000000000000000",
+    };
+    const input = { name: "Гель", status: "low", priority: "necessary", quantity: "" } as const;
+
+    it("позиція власного розділу: поки каталог не завантажено — «Інше» з коробкою, далі — її розділ", (): void => {
+      const onChange = vi.fn<() => void>();
+      const unsubscribe = vm.subscribe(onChange);
+      test.notify({ i1: ownItem, i2: itemDocument });
+      vm.sortBy(Column.Module);
+      expect(vm.getSnapshot().rows).toMatchObject([
+        { id: "i2" },
+        {
+          id: "i1",
+          module: { id: own.id, label: "Інше", icon: Package },
+          categoryLabel: "Інше",
+          categoryTone: "neutral",
+        },
+      ]);
+
+      onChange.mockClear();
+      test.setSections((sections): readonly CatalogSection[] => [own, ...sections]);
+      unsubscribe();
+
+      expect(onChange).toHaveBeenCalled();
+      expect(vm.getSnapshot().rows).toMatchObject([
+        {
+          id: "i1",
+          module: { label: "Гараж", icon: Car },
+          categoryLabel: "Інструменти",
+          categoryTone: "brown",
+        },
+        { id: "i2" },
+      ]);
+    });
+
+    it("картка позиції невідомого розділу: лише «Інше», решта полів записується", (): void => {
+      test.notify({ i1: ownItem });
+      vm.openItem("i1");
+      expect(vm.getSnapshot().editor).toMatchObject({
+        category: "other",
+        categories: [{ value: "other", label: "Інше" }],
+      });
+
+      vm.saveItem({ ...input, category: "other" });
+
+      expect(test.updateItem).toHaveBeenCalledExactlyOnceWith("h1", "i1", { name: "Гель" }, "u1");
+    });
+
+    it("позиція прихованого розділу лишається з його назвою, іконкою й категоріями", (): void => {
+      test.notify({ i1: { ...itemDocument, category: "kitchen" } });
+      patchSection("chemicals", { name: "Побут", icon: "car", hidden: true });
+
+      expect(vm.getSnapshot().rows).toMatchObject([
+        { module: { id: "chemicals", label: "Побут", icon: Car }, categoryLabel: "Кухня" },
+      ]);
+    });
+
+    it("категорії з різних розділів — розділ за розділом", (): void => {
+      test.notify({
+        i1: { ...itemDocument, name: "Пігулки", module: "pharmacy", category: "pain" },
+        i2: { ...itemDocument, name: "Мило", category: "other" },
+        i3: { ...itemDocument, name: "Хліб", module: "groceries", category: "bread" },
+        i4: { ...itemDocument, name: "Губки", category: "kitchen" },
+      });
+      vm.sortBy(Column.Category);
+
+      expect(names()).toEqual(["Хліб", "Губки", "Мило", "Пігулки"]);
+    });
+
+    describe("категорію сховали, поки картка відкрита", (): void => {
+      beforeEach((): void => {
+        test.notify({ i1: { ...itemDocument, category: "kitchen" } });
+        vm.openItem("i1");
+        test.setSections((sections): readonly CatalogSection[] =>
+          sections.map((section): CatalogSection => ({
+            ...section,
+            categories: section.categories.map((category): (typeof section.categories)[number] => ({
+              ...category,
+              hidden: category.id === "kitchen",
+            })),
+          })),
+        );
+      });
+
+      it("картка її більше не пропонує", (): void => {
+        expect(vm.getSnapshot().editor?.categories.map(({ value }): string => value)).not.toContain(
+          "kitchen",
+        );
+      });
+
+      // «kitchen» — форма ще тримає сховану категорію, «other» — вибрано ту, що показана замість неї.
+      it.each(["kitchen", "other"])(
+        "у формі «%s»: решта полів записується, категорія — ні",
+        (category): void => {
+          expect(vm.saveItem({ ...input, category })).toBeNull();
+
+          expect(test.updateItem).toHaveBeenCalledExactlyOnceWith(
+            "h1",
+            "i1",
+            { name: "Гель" },
+            "u1",
+          );
+          expect(vm.getSnapshot().editor).toBeNull();
+        },
+      );
+
+      it("вибрана замість неї видима категорія записується", (): void => {
+        vm.saveItem({ ...input, category: "bathroom" });
+
+        expect(test.updateItem.mock.calls[0]?.[2]).toMatchObject({ category: "bathroom" });
+      });
+    });
+
+    it("порожній список веде до перейменованої хімії за новою назвою, а без неї — до першого видимого", (): void => {
+      test.notify({});
+      patchSection("chemicals", { name: "Побут" });
+      expect(vm.getSnapshot().openSection).toBe(uk.shopping.openSection("Побут"));
+
+      patchSection("chemicals", { hidden: true });
+      expect(vm.getSnapshot().openSection).toBe(uk.shopping.openSection("Продукти"));
+      vm.openSection();
+      expect(test.navigate).toHaveBeenCalledExactlyOnceWith("/stocks/groceries");
+
+      test.setSections((sections): readonly CatalogSection[] =>
+        sections.map((section): CatalogSection => ({ ...section, hidden: true })),
+      );
+      expect(vm.getSnapshot().openSection).toBeNull();
     });
   });
 

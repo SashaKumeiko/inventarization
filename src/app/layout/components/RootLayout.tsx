@@ -5,13 +5,13 @@ import { RootLayoutViewModel } from "../viewmodels/RootLayoutViewModel.ts";
 
 /** Кореневий макет над усіма маршрутами: підказка оновлення видна й на екранах без панелі. */
 export function RootLayout(): React.JSX.Element {
-  const [, vm] = useViewModel(RootLayoutViewModel);
+  const [view, vm] = useViewModel(RootLayoutViewModel);
   const matches = useMatches();
 
   return (
     <>
       <Outlet />
-      <UpdatePrompt aboveBottomNav={vm.hasBottomNav(matches)} />
+      <UpdatePrompt aboveBottomNav={vm.hasBottomNav(view, matches)} />
     </>
   );
 }

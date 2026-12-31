@@ -2,7 +2,7 @@ import { Column } from "../consts/tableSort.ts";
 import type { TagTone } from "../types/badgeTone.ts";
 import type { Status } from "../types/status.ts";
 import type { Priority } from "../types/priority.ts";
-import type { ModuleId } from "../types/module.ts";
+import type { ItemModuleView } from "../types/itemModuleView.ts";
 import { uk } from "../i18n/uk.ts";
 import type { SortColumn, SortDirection } from "../types/tableSort.ts";
 import type { ListSearchView } from "../types/listSearch.ts";
@@ -38,7 +38,7 @@ interface ItemTableProps {
     name: string;
     status: Status;
     priority: Priority;
-    module?: ModuleId;
+    module?: ItemModuleView;
     statusLabel: string;
     quantityLabel?: string;
     quantity: number | null;
@@ -192,7 +192,7 @@ export function ItemTable({
                     />
                   </td>
                 )}
-                {showModule && <td>{row.module && <ModuleIcon module={row.module} />}</td>}
+                {showModule && <td>{row.module && <ModuleIcon {...row.module} />}</td>}
                 {showStatus && <td className={styles.badgeCell}>{status}</td>}
                 {showCategory && (
                   <td className={styles.badgeCell}>
