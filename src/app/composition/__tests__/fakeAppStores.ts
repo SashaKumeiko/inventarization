@@ -1,13 +1,3 @@
-import {
-  PharmacyStore,
-  PharmacyMapper,
-  PharmacyListSettingsStore,
-} from "../../../modules/pharmacy/composition.ts";
-import {
-  GroceriesStore,
-  GroceriesMapper,
-  GroceriesListSettingsStore,
-} from "../../../modules/groceries/composition.ts";
 import { type AuthApi, AuthMapper, AuthStore } from "../../../modules/auth/composition.ts";
 import {
   BelongingMapper,
@@ -19,11 +9,6 @@ import {
   CatalogMapper,
   CatalogStore,
 } from "../../../modules/catalog/composition.ts";
-import {
-  ChemicalMapper,
-  ChemicalsStore,
-  ListSettingsStore,
-} from "../../../modules/chemicals/composition.ts";
 import {
   HouseholdCreationService,
   HouseholdJoiningService,
@@ -38,13 +23,18 @@ import {
   ShoppingStore,
 } from "../../../modules/shopping/composition.ts";
 import {
+  StockMapper,
+  StocksColumnsStore,
+  StocksListSettingsStore,
+  StocksStore,
+} from "../../../modules/stocks/composition.ts";
+import {
   TripListSettingsStore,
   TripRoadSettingsStore,
   TripMapper,
   TripSelectionStore,
   TripStore,
 } from "../../../modules/trip/composition.ts";
-import { InventoryColumnsStore } from "../../../shared/inventory/index.ts";
 import type { Public } from "../../../shared/types/public.ts";
 import { ConnectivityStore } from "../../connectivity/composition.ts";
 import { type ServiceWorkerControl, UpdateStore } from "../../pwa/composition.ts";
@@ -152,15 +142,6 @@ export function createFakeAppStores(
       stores.household.reset();
     }
   };
-  const emptyInventoryApi = {
-    updateItem: async (): Promise<void> => {},
-    deleteItem: async (): Promise<void> => {},
-    subscribe: (): (() => void) => (): void => {},
-    add: async (): Promise<void> => {},
-    setStatus: async (): Promise<void> => {},
-    waitForPendingWrites: async (): Promise<void> => {},
-  };
-  const inventoryColumns = new InventoryColumnsStore();
   const stores: AppStores = {
     auth: new AuthStore(
       {
@@ -204,22 +185,19 @@ export function createFakeAppStores(
       },
       new CatalogMapper(),
     ),
-    chemicals: new ChemicalsStore(
+    stocks: new StocksStore(
       {
-        ...emptyInventoryApi,
         subscribe: (): (() => void) => (): void => {},
+        waitForPendingWrites: async (): Promise<void> => {},
         add: async (): Promise<void> => {},
         setStatus: async (): Promise<void> => {},
-        waitForPendingWrites: async (): Promise<void> => {},
+        updateItem: async (): Promise<void> => {},
+        deleteItem: async (): Promise<void> => {},
       },
-      new ChemicalMapper(),
+      new StockMapper(),
     ),
-    chemicalsListSettings: new ListSettingsStore(),
-    pharmacy: new PharmacyStore(emptyInventoryApi, new PharmacyMapper()),
-    pharmacyListSettings: new PharmacyListSettingsStore(),
-    groceries: new GroceriesStore(emptyInventoryApi, new GroceriesMapper()),
-    groceriesListSettings: new GroceriesListSettingsStore(),
-    inventoryColumns,
+    stocksListSettings: new StocksListSettingsStore(),
+    stocksColumns: new StocksColumnsStore(),
     shopping: new ShoppingStore(
       {
         subscribe: (): (() => void) => (): void => {},

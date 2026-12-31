@@ -13,6 +13,8 @@ import {
   type CatalogSection,
   type CatalogStore,
   OTHER_CATEGORY_ID,
+  type PickedSection,
+  pickSection,
   shownCategory,
   visibleCategories,
 } from "../../catalog/index.ts";
@@ -99,7 +101,7 @@ export class BelongingsSectionViewModel extends ViewModel<
   }
 
   protected createView(): BelongingsSectionView {
-    const section = this.section();
+    const { section, redirectId, placeholder } = this.pick();
     const { items, loading, awaitingServer, loadFailed, rejectedName, editFailed } =
       this.store.state.getState();
     const sort = this.settings.state.getState();
@@ -107,17 +109,14 @@ export class BelongingsSectionViewModel extends ViewModel<
     const { online } = this.connectivity.getState();
     const failed = loadFailed && online;
     const offline = !online && (awaitingServer || loadFailed);
-    const redirect = this.redirect(section);
-    const content = section
-      ? this.content(rows.length > 0, failed, offline, loading)
-      : this.contentWithoutSection(redirect);
+    const content = section ? this.content(rows.length > 0, failed, offline, loading) : placeholder;
     const title = section?.name ?? uk.menu.belongings;
     const categories = (section ? visibleCategories(section) : []).map(
       ({ id, name }): BelongingCategoryOption => ({ value: id, label: name }),
     );
     const addFeedback = this.addFeedback.view(uk.belongings);
     return {
-      redirect,
+      redirect: redirectId === null ? null : belongingSectionPath(redirectId),
       texts: {
         title,
         documentTitle: uk.belongings.documentTitle(title),
@@ -145,7 +144,7 @@ export class BelongingsSectionViewModel extends ViewModel<
       sortBy: sort.sortBy,
       sortDirection: sort.sortDirection,
       nameMaxLength: ITEM_NAME_MAX_LENGTH,
-      canAdd: section !== undefined,
+      hasSection: section !== undefined,
       categories,
       defaultCategory: categories[0]?.value ?? OTHER_CATEGORY_ID,
       adding: addFeedback.adding,
@@ -171,7 +170,7 @@ export class BelongingsSectionViewModel extends ViewModel<
     const name = value.trim();
     const nameError = itemNameError(name, uk.belongings);
     if (nameError !== null) return nameError;
-    const section = this.section();
+    const { section } = this.pick();
     // Форма пропонує лише видимі категорії розділу, тож інтерфейс сюди не доходить: це лише захист
     // запису.
     if (!section || !this.isOffered(section, category)) return uk.belongings.addFailed(name);
@@ -200,7 +199,7 @@ export class BelongingsSectionViewModel extends ViewModel<
    */
   readonly saveItem = ({ name: value, category }: BelongingInput): string | null => {
     const { original } = this.selection.getState();
-    const section = this.section();
+    const { section } = this.pick();
     const name = value.trim();
     const nameError = itemNameError(name, uk.belongings);
     if (nameError !== null) return nameError;
@@ -232,25 +231,9 @@ export class BelongingsSectionViewModel extends ViewModel<
     }
   };
 
-  /** Розділ з адреси, якщо він є в каталозі й не прихований. */
-  private section(): CatalogSection | undefined {
-    return this.visibleSections().find(({ id }): boolean => id === this.sectionId);
-  }
-
-  private visibleSections(): readonly CatalogSection[] {
-    return this.catalog.getState().sections.belongings.filter(({ hidden }): boolean => !hidden);
-  }
-
-  /**
-   * Поки каталог завантажується, адреса без розділу чи з невідомим лишається: першим користувач міг
-   * поставити інший розділ, а невідомий може виявитися власним.
-   */
-  private redirect(section: CatalogSection | undefined): string | null {
+  private pick(): PickedSection<CatalogSection> {
     const { sections, loading } = this.catalog.getState();
-    const known = sections.belongings.some(({ id }): boolean => id === this.sectionId);
-    if (section || (loading && !known)) return null;
-    const [first] = this.visibleSections();
-    return first ? belongingSectionPath(first.id) : null;
+    return pickSection(sections.belongings, loading, this.sectionId);
   }
 
   private isOffered(section: CatalogSection, category: string): boolean {
@@ -305,12 +288,6 @@ export class BelongingsSectionViewModel extends ViewModel<
     if (failed) return null;
     if (offline) return "offline";
     return loading ? "loading" : "empty";
-  }
-
-  /** Розділу з адреси немає серед видимих: ще завантажується або видимих розділів немає зовсім. */
-  private contentWithoutSection(redirect: string | null): BelongingsSectionView["content"] {
-    if (redirect !== null) return null;
-    return this.catalog.getState().loading ? "loading" : "noSections";
   }
 
   /** Категорії — у порядку розділу, а не за абеткою; за рівності — за назвою. */

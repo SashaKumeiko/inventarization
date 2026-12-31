@@ -18,9 +18,7 @@ import {
   DEFAULT_SECTION_IDS,
   sectionIcon,
 } from "../../../modules/catalog/index.ts";
-import { ChemicalsListViewModel } from "../../../modules/chemicals/composition.ts";
-import { GroceriesListViewModel } from "../../../modules/groceries/composition.ts";
-import { PharmacyListViewModel } from "../../../modules/pharmacy/composition.ts";
+import { StocksSectionViewModel } from "../../../modules/stocks/composition.ts";
 import { MODULE_IDS } from "../../../shared/consts/item.ts";
 import { SHOPPING_PATH } from "../../paths.ts";
 import { pageSections } from "../../registry/navigation.ts";
@@ -233,9 +231,12 @@ describe("каталог без змін користувача", (): void => {
 
   it("форми розділів пропонують ті самі категорії в тому самому порядку", (): void => {
     const offered = {
-      groceries: container.create(GroceriesListViewModel, []).getSnapshot().categories,
-      chemicals: container.create(ChemicalsListViewModel, []).getSnapshot().categories,
-      pharmacy: container.create(PharmacyListViewModel, []).getSnapshot().categories,
+      ...Object.fromEntries(
+        sections.stocks.map(({ id }): [string, readonly CategoryOption[]] => [
+          id,
+          container.create(StocksSectionViewModel, [id]).getSnapshot().categories,
+        ]),
+      ),
       ...Object.fromEntries(
         sections.belongings.map(({ id }): [string, readonly CategoryOption[]] => [
           id,

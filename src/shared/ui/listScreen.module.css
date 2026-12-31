@@ -1,0 +1,48 @@
+/* Спільне для екранів зі списком: «Запаси», «Речі», «Валіза». Екран бере класи через `composes`. */
+
+.screen {
+  /* Висота шапки екрана: таблиця не зсувається, коли розгорнуто пошук, а відмови липнуть під нею. */
+  --list-header-height: 3.125rem;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+/* Лоадер, порожній стан, пояснення без мережі чи помилка на місці таблиці. */
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.message p {
+  margin: 0;
+}
+
+/* Кнопка-іконка в шапці екрана. */
+.iconButton {
+  flex-shrink: 0;
+  padding: var(--space-2);
+}
+
+/* Відмова сервера: липне під шапкою застосунку, тож її видно й тоді, коли список прокручено. */
+.alert {
+  position: sticky;
+  top: calc(var(--header-height) + env(safe-area-inset-top));
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-status-urgent-bg);
+  color: var(--color-status-urgent-text);
+}
+
+/* Поки розгорнуто пошук, липне й шапка екрана: відмова стає під нею, а не під неї. */
+.screen:has(> [data-searching="true"]) .alert {
+  top: calc(var(--header-height) + env(safe-area-inset-top) + var(--list-header-height));
+}

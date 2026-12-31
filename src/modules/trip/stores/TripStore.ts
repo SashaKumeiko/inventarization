@@ -375,7 +375,7 @@ export class TripStore {
   /**
    * Домогосподарство щойно створено — правила можуть ще не бачити його й відхилити підписку. Тому
    * після першої відмови чекаємо, доки сервер підтвердить записи; друга — вже помилка (як у
-   * `InventoryStore`).
+   * `ItemsSubscription`).
    */
   private async resubscribe(source: TripSource, householdId: string): Promise<void> {
     const run = this.#run;

@@ -41,7 +41,7 @@ export function BelongingsSectionScreen(): React.JSX.Element {
       <header className={styles.header} data-searching={view.search?.expanded === true}>
         <HeaderSearch view={view.search} actions={vm.search}>
           <h1 className={styles.title}>{texts.title}</h1>
-          {view.canAdd && (
+          {view.hasSection && (
             <Button
               variant="secondary"
               className={styles.iconButton}

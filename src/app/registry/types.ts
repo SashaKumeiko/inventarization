@@ -18,7 +18,7 @@ export type AccessLevel = "public" | "signedIn" | "member";
 export type PageId = (typeof PAGE_IDS)[number];
 
 /**
- * Екран модуля за абсолютною адресою `path` (наприклад, `/chemicals/:itemId`). Екран учасника
+ * Екран модуля за абсолютною адресою `path` (наприклад, `/stocks/:section?`). Екран учасника
  * належить сторінці меню `page`.
  */
 export type ModuleRoute = {

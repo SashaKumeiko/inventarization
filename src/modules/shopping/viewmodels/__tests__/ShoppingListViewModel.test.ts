@@ -29,7 +29,7 @@ describe("ShoppingListViewModel", (): void => {
       new ShoppingListSettingsStore(),
       connectivity,
       { navigate },
-      "/chemicals",
+      "/stocks/chemicals",
     );
   });
 
@@ -315,7 +315,7 @@ describe("ShoppingListViewModel", (): void => {
 
       expect(vm.getSnapshot().content).toBe("empty");
       vm.openChemicals();
-      expect(navigate).toHaveBeenCalledWith("/chemicals");
+      expect(navigate).toHaveBeenCalledWith("/stocks/chemicals");
     });
 
     it("помилка завантаження з «Спробувати ще»", (): void => {

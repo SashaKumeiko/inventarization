@@ -13,12 +13,6 @@ export const SETTINGS_ACCOUNT_PATH = `${SETTINGS_PATH}/account`;
 /** Перший розділ «Налаштувань»: на нього веде пункт меню й адреса `SETTINGS_PATH`. */
 export const SETTINGS_START_PATH = SETTINGS_HOUSEHOLD_PATH;
 
-/** Список побутової хімії модуля `chemicals`. */
-export const CHEMICALS_PATH = "/chemicals";
-
-export const PHARMACY_PATH = "/pharmacy";
-export const GROCERIES_PATH = "/groceries";
-
 /** Список покупок модуля `shopping`. */
 export const SHOPPING_PATH = "/shopping";
 

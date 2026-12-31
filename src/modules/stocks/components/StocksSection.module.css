@@ -1,0 +1,11 @@
+.screen {
+  composes: screen from "../../../shared/ui/listScreen.module.css";
+}
+
+.message {
+  composes: message from "../../../shared/ui/listScreen.module.css";
+}
+
+.alert {
+  composes: alert from "../../../shared/ui/listScreen.module.css";
+}

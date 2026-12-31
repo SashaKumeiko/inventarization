@@ -1,7 +1,5 @@
 import { ITEM_NAME_MAX_LENGTH } from "../consts/item.ts";
-import { PRIORITIES } from "../consts/priority.ts";
-import { STATUSES } from "../consts/status.ts";
-import { uk } from "../i18n/uk.ts";
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "../consts/itemFieldOptions.ts";
 import type { ItemEditorValues } from "../types/itemChanges.ts";
 import type { ItemEditorView } from "../types/itemEditor.ts";
 
@@ -17,14 +15,8 @@ export function createItemEditorView(
     priority: item.priority,
     quantity: item.quantity,
     categories,
-    statuses: STATUSES.map((value): ItemEditorView["statuses"][number] => ({
-      value,
-      label: uk.statuses[value],
-    })),
-    priorities: PRIORITIES.map((value): ItemEditorView["priorities"][number] => ({
-      value,
-      label: uk.priority[value],
-    })),
+    statuses: STATUS_OPTIONS,
+    priorities: PRIORITY_OPTIONS,
     nameMaxLength: ITEM_NAME_MAX_LENGTH,
   };
 }

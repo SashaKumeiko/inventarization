@@ -1,15 +1,14 @@
-import { PharmacyListViewModel } from "../../modules/pharmacy/composition.ts";
-import { GroceriesListViewModel } from "../../modules/groceries/composition.ts";
 import { LoginViewModel } from "../../modules/auth/composition.ts";
 import { BelongingsSectionViewModel } from "../../modules/belongings/composition.ts";
 import { belongingSectionPath } from "../../modules/belongings/index.ts";
-import { ChemicalsListViewModel } from "../../modules/chemicals/composition.ts";
 import {
   HouseholdSettingsViewModel,
   JoinViewModel,
   OnboardingViewModel,
 } from "../../modules/household/composition.ts";
 import { ShoppingListViewModel } from "../../modules/shopping/composition.ts";
+import { StocksSectionViewModel } from "../../modules/stocks/composition.ts";
+import { stockSectionPath } from "../../modules/stocks/index.ts";
 import {
   TripRoadViewModel,
   TripSectionViewModel,
@@ -21,7 +20,6 @@ import { provide, ViewModelContainer } from "../../shared/viewmodel/ViewModelCon
 import { AccessGateViewModel } from "../access/composition.ts";
 import { ErrorScreenViewModel } from "../error/composition.ts";
 import { AppLayoutViewModel, RootLayoutViewModel } from "../layout/composition.ts";
-import { CHEMICALS_PATH, GROCERIES_PATH, PHARMACY_PATH } from "../paths.ts";
 import { UpdatePromptViewModel } from "../pwa/composition.ts";
 import type { AppModule } from "../registry/types.ts";
 import { AccountViewModel } from "../settings/composition.ts";
@@ -35,9 +33,9 @@ const TRIP_SOURCE_PATHS: Record<TripItemSection, string> = {
   documents: belongingSectionPath("documents"),
   toys: belongingSectionPath("toys"),
   otherBelongings: belongingSectionPath("otherBelongings"),
-  pharmacy: PHARMACY_PATH,
-  chemicals: CHEMICALS_PATH,
-  groceries: GROCERIES_PATH,
+  pharmacy: stockSectionPath("pharmacy"),
+  chemicals: stockSectionPath("chemicals"),
+  groceries: stockSectionPath("groceries"),
 };
 
 /**
@@ -63,33 +61,15 @@ export function createAppContainer(
         new HouseholdSettingsViewModel(stores.household, stores.inviteShare),
     ),
     provide(
-      ChemicalsListViewModel,
-      (): ChemicalsListViewModel =>
-        new ChemicalsListViewModel(
-          stores.chemicals,
-          stores.chemicalsListSettings,
-          stores.inventoryColumns,
+      StocksSectionViewModel,
+      (section): StocksSectionViewModel =>
+        new StocksSectionViewModel(
+          stores.stocks,
+          stores.stocksListSettings.forSection(section),
+          stores.stocksColumns,
           stores.connectivity.state,
-        ),
-    ),
-    provide(
-      PharmacyListViewModel,
-      (): PharmacyListViewModel =>
-        new PharmacyListViewModel(
-          stores.pharmacy,
-          stores.pharmacyListSettings,
-          stores.inventoryColumns,
-          stores.connectivity.state,
-        ),
-    ),
-    provide(
-      GroceriesListViewModel,
-      (): GroceriesListViewModel =>
-        new GroceriesListViewModel(
-          stores.groceries,
-          stores.groceriesListSettings,
-          stores.inventoryColumns,
-          stores.connectivity.state,
+          stores.catalog.state,
+          section,
         ),
     ),
     provide(
@@ -100,7 +80,7 @@ export function createAppContainer(
           stores.shoppingListSettings,
           stores.connectivity.state,
           router,
-          CHEMICALS_PATH,
+          stockSectionPath("chemicals"),
         ),
     ),
     provide(

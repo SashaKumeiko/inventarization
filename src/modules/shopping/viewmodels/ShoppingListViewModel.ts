@@ -55,7 +55,7 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
   private readonly settingsStore: ShoppingListSettingsStore;
   private readonly connectivity: ConnectivitySource;
   private readonly router: RouterNavigation;
-  /** Адреса екрана хімії: модуль не імпортує `app/` і модуль `chemicals`. */
+  /** Адреса екрана хімії: модуль не імпортує `app/` і модуль `stocks`. */
   private readonly chemicalsPath: string;
   private readonly selection: StoreApi<{ id: string | null; original: ItemEditorValues | null }>;
   /** Пошук за назвою в шапці: прокручує до збігу серед видимих рядків у порядку таблиці. */
@@ -179,7 +179,7 @@ export class ShoppingListViewModel extends ViewModel<ShoppingListView> {
       .getState()
       .items.find((known): boolean => known.id === this.selection.getState().id);
     const categories = item ? this.categoryOptions(item).map(({ value }): string => value) : [];
-    const validated = validateItemInput(values, categories, uk.chemicals);
+    const validated = validateItemInput(values, categories, uk.stocks);
     if (typeof validated === "string") return validated;
     if (item && validated) {
       this.store.updateItem(

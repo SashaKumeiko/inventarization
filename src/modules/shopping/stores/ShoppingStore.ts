@@ -32,8 +32,6 @@ export class ShoppingStore {
       initialState: INITIAL_SHOPPING_STATE,
       decode: (id, raw): Item | null => mapper.toEntity(id, raw),
       filter: (item): boolean => SHOPPING_STATUSES.includes(item.status),
-      // У кеші можуть бути лише позиції «є», поки сервер ще не відповів.
-      awaitServerWhenEmpty: "items",
     });
   }
 

@@ -10,9 +10,6 @@ import { createAppModules } from "../../../composition/appModules.ts";
 import type { AppStores } from "../../../composition/appStores.ts";
 import { createFakeAppStores } from "../../../composition/__tests__/fakeAppStores.ts";
 import {
-  CHEMICALS_PATH,
-  GROCERIES_PATH,
-  PHARMACY_PATH,
   SETTINGS_ACCOUNT_PATH,
   SETTINGS_HOUSEHOLD_PATH,
   SETTINGS_START_PATH,
@@ -130,7 +127,7 @@ describe("AppLayoutViewModel", (): void => {
 
     expect(nav.stocks?.paged).toBe(false);
     expect(groupPaths(nav.stocks)).toEqual([
-      [SHOPPING_PATH, GROCERIES_PATH, CHEMICALS_PATH, PHARMACY_PATH],
+      [SHOPPING_PATH, "/stocks/groceries", "/stocks/chemicals", "/stocks/pharmacy"],
     ]);
     expect(nav.belongings).toMatchObject({ pinned: null, paged: true });
     expect(

@@ -1,7 +1,4 @@
 import { House, ShoppingCart, UserRound } from "lucide-react";
-import { PharmacyListScreen } from "../../modules/pharmacy/index.ts";
-import { GroceriesListScreen } from "../../modules/groceries/index.ts";
-import { PHARMACY_PATH, GROCERIES_PATH } from "../paths.ts";
 import { LoginScreen } from "../../modules/auth/index.ts";
 import {
   BELONGINGS_ROUTE,
@@ -9,7 +6,6 @@ import {
   BelongingsSectionScreen,
 } from "../../modules/belongings/index.ts";
 import { type CatalogSection, sectionIcon } from "../../modules/catalog/index.ts";
-import { ChemicalsListScreen } from "../../modules/chemicals/index.ts";
 import {
   HouseholdSettingsScreen,
   JOIN_PATH,
@@ -18,6 +14,12 @@ import {
   OnboardingScreen,
 } from "../../modules/household/index.ts";
 import { ShoppingListScreen } from "../../modules/shopping/index.ts";
+import {
+  STOCKS_ROUTE,
+  stockSectionPath,
+  stockSections,
+  StocksSectionScreen,
+} from "../../modules/stocks/index.ts";
 import {
   TRIP_ROAD_SECTION,
   TRIP_ROUTE,
@@ -29,7 +31,6 @@ import {
 } from "../../modules/trip/index.ts";
 import { uk } from "../../shared/i18n/uk.ts";
 import {
-  CHEMICALS_PATH,
   LOGIN_PATH,
   SETTINGS_ACCOUNT_PATH,
   SETTINGS_HOUSEHOLD_PATH,
@@ -41,16 +42,15 @@ import type { AppStores } from "./appStores.ts";
 
 /**
  * Видимі розділи каталогу на нижній панелі їхньої сторінки: назва, іконка й порядок — з каталогу
- * (ADR-039). `pathOf` дає адресу розділу або `null`, якщо екрана для нього в модулі немає.
+ * (ADR-039). `pathOf` дає адресу розділу за його id.
  */
 function catalogNav(
   sections: readonly CatalogSection[],
-  pathOf: (id: string) => string | null,
+  pathOf: (id: string) => string,
 ): readonly NavEntry[] {
-  return sections.flatMap(({ id, page, name, icon, hidden }, order): NavEntry[] => {
-    const path = hidden ? null : pathOf(id);
-    return path === null ? [] : [{ page, path, label: name, icon: sectionIcon(icon), order }];
-  });
+  return sections.flatMap(({ id, page, name, icon, hidden }, order): NavEntry[] =>
+    hidden ? [] : [{ page, path: pathOf(id), label: name, icon: sectionIcon(icon), order }],
+  );
 }
 
 /**
@@ -107,47 +107,16 @@ export function createAppModules(stores: AppStores): readonly AppModule[] {
       start: stores.shopping.start,
       reset: stores.shopping.reset,
     },
+    // Запаси й речі: один екран на всі розділи сторінки, розділ — параметр адреси.
     {
-      id: "pharmacy",
+      id: "stocks",
       routes: [
-        { path: PHARMACY_PATH, access: "member", page: "stocks", Component: PharmacyListScreen },
+        { path: STOCKS_ROUTE, access: "member", page: "stocks", Component: StocksSectionScreen },
       ],
-      nav: ({ stocks }): readonly NavEntry[] =>
-        catalogNav(stocks, (id): string | null => (id === "pharmacy" ? PHARMACY_PATH : null)),
-      start: stores.pharmacy.start,
-      reset: stores.pharmacy.reset,
+      nav: (catalog): readonly NavEntry[] => catalogNav(stockSections(catalog), stockSectionPath),
+      start: stores.stocks.start,
+      reset: stores.stocks.reset,
     },
-    {
-      id: "groceries",
-      routes: [
-        {
-          path: GROCERIES_PATH,
-          access: "member",
-          page: "stocks",
-          Component: GroceriesListScreen,
-        },
-      ],
-      nav: ({ stocks }): readonly NavEntry[] =>
-        catalogNav(stocks, (id): string | null => (id === "groceries" ? GROCERIES_PATH : null)),
-      start: stores.groceries.start,
-      reset: stores.groceries.reset,
-    },
-    {
-      id: "chemicals",
-      routes: [
-        {
-          path: CHEMICALS_PATH,
-          access: "member",
-          page: "stocks",
-          Component: ChemicalsListScreen,
-        },
-      ],
-      nav: ({ stocks }): readonly NavEntry[] =>
-        catalogNav(stocks, (id): string | null => (id === "chemicals" ? CHEMICALS_PATH : null)),
-      start: stores.chemicals.start,
-      reset: stores.chemicals.reset,
-    },
-    // Речі: один екран на всі розділи, розділ — параметр адреси.
     {
       id: "belongings",
       routes: [

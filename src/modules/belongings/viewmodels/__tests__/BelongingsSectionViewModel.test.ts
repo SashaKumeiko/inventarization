@@ -189,7 +189,7 @@ describe("BelongingsSectionViewModel", (): void => {
       expect(own.getSnapshot()).toMatchObject({
         redirect: null,
         texts: { title: "Книжки" },
-        canAdd: true,
+        hasSection: true,
         defaultCategory: OWN_CATEGORY_ID,
         rows: [
           { id: "b1", categoryLabel: "Інше", categoryTone: "neutral" },
@@ -241,13 +241,17 @@ describe("BelongingsSectionViewModel", (): void => {
     it("каталог завантажується: вбудований розділ не чекає, невідомий — лоадер без переходу, а далі власний розділ", (): void => {
       test.catalog.setState({ loading: true });
       test.notify({});
-      expect(vm.getSnapshot()).toMatchObject({ redirect: null, content: "empty", canAdd: true });
+      expect(vm.getSnapshot()).toMatchObject({
+        redirect: null,
+        content: "empty",
+        hasSection: true,
+      });
 
       const own = test.createViewModel(OWN_SECTION_ID);
       expect(own.getSnapshot()).toMatchObject({
         redirect: null,
         content: "loading",
-        canAdd: false,
+        hasSection: false,
         rows: [],
         texts: { title: uk.menu.belongings },
       });
@@ -262,7 +266,7 @@ describe("BelongingsSectionViewModel", (): void => {
       expect(start.getSnapshot()).toMatchObject({
         redirect: null,
         content: "loading",
-        canAdd: false,
+        hasSection: false,
       });
 
       test.setSections((sections): typeof sections => [ownSection, ...sections]);
@@ -291,7 +295,7 @@ describe("BelongingsSectionViewModel", (): void => {
         expect(current.getSnapshot()).toMatchObject({
           redirect: null,
           content: "noSections",
-          canAdd: false,
+          hasSection: false,
           texts: { noSections: uk.belongings.noSections },
         });
       }

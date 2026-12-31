@@ -65,8 +65,8 @@ export interface BelongingsSectionView {
   sortBy: BelongingsSortColumn;
   sortDirection: SortDirection;
   nameMaxLength: number;
-  /** Чи відомий розділ, у який додавати. */
-  canAdd: boolean;
+  /** Чи відомий розділ: без нього немає додавання. */
+  hasSection: boolean;
   /** Видимі категорії розділу для форми й картки. */
   categories: readonly BelongingCategoryOption[];
   /** Категорія нової речі у формі додавання: перша в розділі. */

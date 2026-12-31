@@ -16,7 +16,7 @@
 }
 
 .iconButton {
-  composes: iconButton from "../../../shared/inventory/components/InventoryListHeader.module.css";
+  composes: iconButton from "../../../shared/ui/listScreen.module.css";
 }
 
 .hint {

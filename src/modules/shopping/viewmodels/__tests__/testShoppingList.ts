@@ -23,7 +23,7 @@ export function createTestShoppingList(): ReturnType<typeof createTestShoppingSt
           new ShoppingListSettingsStore(),
           connectivity,
           { navigate: async (): Promise<void> => {} },
-          "/chemicals",
+          "/stocks/chemicals",
         ),
     ),
   ]);
