@@ -49,6 +49,23 @@
 }
 
 /*
+ * Копія тексту вибраного варіанта з тими ж відступами й шрифтом, що й у поля (base.css): нею міряють,
+ * чи назва влазить. Невидима, доки поле показує назву саме.
+ */
+.measure {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  padding: var(--space-2);
+  padding-right: var(--arrow-space);
+  border: 1px solid transparent;
+  font-size: max(var(--font-size-input), 1rem);
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/*
  * У сучасних Chromium-браузерах (135+) — повністю стилізований попап при збереженні нативного
  * <select>; старіші браузери й Safari лишаються на стилізованому системному списку вище.
  */
@@ -59,26 +76,21 @@
   }
 
   /*
-   * Стрілка стоїть у самому полі, після тексту, тож праворуч — лише відступ від краю. Через змінну,
-   * а не `padding`: його задає і .control (field.module.css), і результат залежав би від порядку CSS.
+   * Текст поля лежить у внутрішньому елементі браузера, і три крапки до нього не застосувати: довга
+   * назва обрізалася б на півслові й виштовхувала стрілку. Тому він прозорий, а видно його копію
+   * (.measure). Кольори стрілки й варіантів задано окремо, тож прозорість їх не зачіпає.
+   * .wrapper у селекторі — бо колір задає і .control (field.module.css), а порядок CSS не сталий.
    */
-  .wrapper {
-    --field-padding-end: var(--space-2);
-  }
-
-  .select {
+  .wrapper .select {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
+    color: transparent;
   }
 
-  /* У base-select стрілка йде окремим слотом після тексту — наповзання фізично неможливе. */
   .select::picker-icon {
-    flex: none;
-    margin-inline-start: auto;
+    position: absolute;
+    right: var(--space-2);
     color: var(--color-text-muted);
     transition: rotate 0.15s ease;
   }
@@ -89,6 +101,13 @@
 
   .select + .chevron {
     display: none;
+  }
+
+  .measure {
+    visibility: visible;
+    align-content: center;
+    line-height: 1.25;
+    text-overflow: ellipsis;
   }
 
   .select::picker(select) {
@@ -140,20 +159,6 @@
 /* Старіші браузери не знають :open — у них стрілка просто не повертається. */
 .select:open + .chevron {
   rotate: 180deg;
-}
-
-/* Невидима копія тексту вибраного варіанта з тими ж відступами й шрифтом, що й у поля (base.css). */
-.measure {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-  padding: var(--space-2);
-  padding-right: var(--arrow-space);
-  border: 1px solid transparent;
-  font-size: max(var(--font-size-input), 1rem);
-  white-space: nowrap;
-  overflow: hidden;
-  pointer-events: none;
 }
 
 .tooltip {
